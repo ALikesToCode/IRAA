@@ -9,6 +9,7 @@ from collections import Counter
 from pathlib import Path
 
 from . import ollama
+from .activity import activity
 from .controls import check
 from .evidence import records, run_pending
 from .history import historical
@@ -30,6 +31,8 @@ def parser() -> argparse.ArgumentParser:
     app = argparse.ArgumentParser(prog="iraa", description=__doc__)
     commands = app.add_subparsers(dest="command", required=True)
     commands.add_parser("list", help="list workflows and splits")
+    usage = commands.add_parser("activity", help="read T3 attempt metadata as aggregate counts")
+    usage.add_argument("database", type=Path)
     history = commands.add_parser("history", help="recount UntilProven benchmark/records/full offline")
     history.add_argument("folder", type=Path)
     _selection(commands.add_parser("check", help="challenge the grader without any model calls"), "all")
@@ -77,6 +80,8 @@ def _freeze(args: argparse.Namespace) -> dict:
 
 
 def dispatch(args: argparse.Namespace) -> dict:
+    if args.command == "activity":
+        return activity(args.database)
     if args.command == "history":
         return historical(args.folder)
     if args.command == "list":
