@@ -6,9 +6,11 @@ import argparse
 import json
 import sys
 from collections import Counter
+from collections.abc import Callable
 from pathlib import Path
 
 from . import (
+    batch,
     benchmark,
     budget_study,
     field_packets,
@@ -36,7 +38,7 @@ from .fieldwork import CATALOG, field_cases
 from .guide import build as guide_data
 from .guide import render as render_guide
 from .history import historical
-from .plan import Design, freeze, load
+from .plan import Design, Plan, freeze, load
 from .profile_view import render as render_profiles
 from .profiles import profiles
 from .study import analyze, complete
@@ -53,7 +55,15 @@ def _selection(parser: argparse.ArgumentParser, split: str) -> None:
     )
 
 
+def _batch_options(command: argparse.ArgumentParser) -> None:
+    command.add_argument("--limit", type=int, help="pause after this many new assignments")
+    command.add_argument(
+        "--batch-seconds", type=int, help="pause after this many seconds, finishing the active assignment"
+    )
+
+
 def _experiment(command: argparse.ArgumentParser, *, multiple: bool, seeds: str) -> None:
+    _batch_options(command)
     command.add_argument("folder", type=Path)
     stage = command.add_mutually_exclusive_group(required=True)
     if multiple:
@@ -128,7 +138,6 @@ def parser() -> argparse.ArgumentParser:
     collection.add_argument(
         "--include-retries", action="store_true", help="also run repair, restart and team"
     )
-    collection.add_argument("--limit", type=int, help="pause after this many new assignments")
     sizes = commands.add_parser("budgets", help="measure per-call and total token limits on fieldwork")
     judges = commands.add_parser("reviews", help="compare local reviewers on the same matched proposals")
     queue = commands.add_parser(
@@ -142,6 +151,7 @@ def parser() -> argparse.ArgumentParser:
     _experiment(sizes, multiple=False, seeds="101, 103, 107")
     _experiment(judges, multiple=True, seeds="7, 29, 53")
     study = commands.add_parser("study", help="run and verify a local study and save the offline reports")
+    _batch_options(study)
     study.add_argument("folder", type=Path)
     action = study.add_mutually_exclusive_group(required=True)
     action.add_argument("--model", action="append", help="new study, repeat once per installed tag[@effort]")
@@ -225,6 +235,16 @@ def _freeze(args: argparse.Namespace) -> dict:
     return {"sha256": plan.sha256, "planned": len(design.schedule()), "folder": str(plan.root)}
 
 
+def _collect(args: argparse.Namespace, spec: Plan | review_study.Plan, finish: Callable[..., dict]) -> dict:
+    return batch.run(
+        lambda record: finish(spec, ollama.infer, ollama.resolve, record, offline=args.verify),
+        _progress,
+        lambda: batch.status(spec),
+        limit=args.limit,
+        seconds=args.batch_seconds,
+    )
+
+
 def _study(args: argparse.Namespace) -> dict:
     if not args.model and (args.mode or args.reviewer):
         raise ValueError("mode and reviewer apply only to a new core study")
@@ -240,14 +260,12 @@ def _study(args: argparse.Namespace) -> dict:
         plan = transfer.freeze(args.folder, load(args.transfer_from), (101, 103, 107))
     else:
         plan = transfer.load(args.folder)
-    return complete(plan, ollama.infer, ollama.resolve, _progress, offline=args.verify)
+    return _collect(args, plan, complete)
 
 
 def _benchmark(args: argparse.Namespace) -> dict:
     if not args.model and (args.seed or args.include_retries or args.freeze_only):
         raise ValueError("set seeds, retries and freeze-only on a new benchmark")
-    if args.limit is not None and (args.limit < 1 or args.freeze_only or args.report or args.verify):
-        raise ValueError("a positive batch limit applies only to collection")
     if args.model:
         actors = tuple(ollama.resolve(spec) for spec in args.model)
         spec = benchmark.freeze(args.folder, actors, tuple(args.seed or (7, 29, 53)), args.include_retries)
@@ -256,7 +274,13 @@ def _benchmark(args: argparse.Namespace) -> dict:
     if args.report or args.freeze_only:
         return {**benchmark.status(spec), "status": "frozen" if args.freeze_only else "report"}
     return benchmark.collect(
-        spec, ollama.infer, ollama.resolve, _progress, limit=args.limit, offline=args.verify
+        spec,
+        ollama.infer,
+        ollama.resolve,
+        _progress,
+        limit=args.limit,
+        seconds=args.batch_seconds,
+        offline=args.verify,
     )
 
 
@@ -272,7 +296,7 @@ def _reviews(args: argparse.Namespace) -> dict:
         plan = review_study.load(args.folder)
     if args.report:
         return review_study.analyze(plan)
-    return review_study.complete(plan, ollama.infer, ollama.resolve, _progress, offline=args.verify)
+    return _collect(args, plan, review_study.complete)
 
 
 def _paired_study(args: argparse.Namespace) -> dict:
@@ -288,7 +312,7 @@ def _paired_study(args: argparse.Namespace) -> dict:
         plan = suite.load(args.folder)
     if args.report:
         return suite.analyze(plan)
-    return suite.complete(plan, ollama.infer, ollama.resolve, _progress, offline=args.verify)
+    return _collect(args, plan, suite.complete)
 
 
 def _budgets(args: argparse.Namespace) -> dict:
@@ -304,10 +328,13 @@ def _budgets(args: argparse.Namespace) -> dict:
         plan = budget_study.load(args.folder)
     if args.report:
         return budget_study.analyze(plan)
-    return budget_study.complete(plan, ollama.infer, ollama.resolve, _progress, offline=args.verify)
+    return _collect(args, plan, budget_study.complete)
 
 
 def dispatch(args: argparse.Namespace) -> dict:
+    if hasattr(args, "batch_seconds"):
+        collect = not (args.verify or getattr(args, "freeze_only", False) or getattr(args, "report", False))
+        batch.validate(args.limit, args.batch_seconds, collecting=collect)
     if args.command == "budgets":
         return _budgets(args)
     if args.command == "reviews":

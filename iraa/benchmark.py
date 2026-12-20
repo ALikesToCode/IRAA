@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from hashlib import sha256
 from pathlib import Path
 
-from . import evidence, guide, plan, review_study, study
+from . import batch, evidence, guide, plan, review_study, study
 from .domain import digest, encode
 from .protocol import Model, decode
 from .transport import Infer
@@ -96,10 +96,6 @@ def _publish(spec: Benchmark, offline: bool) -> str:
     return sha256(files["receipt.json"]).hexdigest()
 
 
-class _Paused(Exception):
-    """Raised only after a complete assignment has been recorded."""
-
-
 def collect(
     spec: Benchmark,
     infer: Infer,
@@ -107,10 +103,10 @@ def collect(
     progress: Callable[[int, int, str], None],
     *,
     limit: int | None = None,
+    seconds: int | None = None,
     offline: bool = False,
 ) -> dict:
-    if limit is not None and (offline or limit < 1):
-        raise ValueError("a positive batch limit applies only during collection")
+    batch.validate(limit, seconds, collecting=not offline)
     if load(spec.root) != spec:
         raise ValueError("benchmark changed since loading")
     start = status(spec)
@@ -124,24 +120,21 @@ def collect(
         nonlocal new
         new += 1
         progress(start["planned"] - start["remaining"] + new, start["planned"], outcome)
-        # A provider error must reach the existing stop and retention path.
-        if outcome != "provider_error" and new == limit and new < start["remaining"]:
-            raise _Paused
 
-    try:
-        work = study.complete(spec.work, infer, resolve, record, offline=offline)
-        review = review_study.complete(spec.review, infer, resolve, record, offline=offline)
-    except _Paused:
-        return {**status(spec), "status": "paused", "new_assignments": new}
-    ungraded = work["ungraded"] + review["ungraded"]
-    return {
-        **status(spec),
-        "status": "incomplete" if ungraded else "complete",
-        "ungraded": ungraded,
-        "new_assignments": new,
-        "receipt_sha256": _publish(spec, offline),
-        "guide": str(spec.root / "guide.html"),
-    }
+    def finish(emit: batch.Progress) -> dict:
+        work = study.complete(spec.work, infer, resolve, emit, offline=offline)
+        review = review_study.complete(spec.review, infer, resolve, emit, offline=offline)
+        ungraded = work["ungraded"] + review["ungraded"]
+        return {
+            **status(spec),
+            "status": "incomplete" if ungraded else "complete",
+            "ungraded": ungraded,
+            "new_assignments": new,
+            "receipt_sha256": _publish(spec, offline),
+            "guide": str(spec.root / "guide.html"),
+        }
+
+    return batch.run(finish, record, lambda: status(spec), limit=limit, seconds=seconds)
 
 
 def _exported(spec: Benchmark, counts: dict) -> bool:
