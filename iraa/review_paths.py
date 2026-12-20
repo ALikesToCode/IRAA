@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 from . import shift_audit
 from .domain import digest
-from .shifts import CONTRASTS, HOLD, Job, Seat, Shift, select, simulate, twins
+from .shifts import CONTRASTS, HOLD, Job, Seat, Select, Shift, select, simulate, twins
 
 POLICIES = ("direct", "ancestors", "distinct")
 
@@ -35,7 +35,7 @@ def _paths(shift: Shift) -> dict[int, tuple[int, ...]]:
     return paths
 
 
-def schedule(shift: Shift, policy: str) -> Schedule:
+def schedule(shift: Shift, policy: str, *, picker: Select = select) -> Schedule:
     if policy not in POLICIES:
         raise ValueError("unknown reviewer policy")
     paths = _paths(shift)
@@ -53,7 +53,7 @@ def schedule(shift: Shift, policy: str) -> Schedule:
         elif policy == "distinct":
             excluded.update(assigned)
         available = tuple(s for s in seats if s.id not in excluded)
-        choice = select(available, job, minute, author)
+        choice = picker(available, job, minute, author)
         if job.review_of and choice != HOLD:
             reviews.add(minute)
             if choice == assigned[0]:
