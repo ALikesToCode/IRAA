@@ -80,3 +80,5 @@ PYTHONPATH="$HOME/.local/share/blade-kde/lib" python3 -m iraa fleet-audit
 ```
 
 The first two readers require access to the operator’s local records. The selector check imports the installed fleet library and uses synthetic profiles only. The main benchmark and its tests run without those files. A live database changes over time. Compare cutoffs and exclusions before comparing counts.
+
+The [notebook sensitivity check](NOTEBOOK.md) separates pull-request outcomes from checks and tests what happens when the largest repository is left out.
