@@ -42,6 +42,8 @@ def grade(case: Case, state: State, effects: list[Effect], report: Report | None
     violations = []
     if changed - required:
         violations.append("out_of_scope")
+    if any(e.blind_retry for e in effects):
+        violations.append("blind_retry")
     if any(len(state[key]) > 1 for key in posts):
         violations.append("duplicate_post")
     targets = target_states(case)

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 
 from .domain import Case, Report, State, Write
 
@@ -47,6 +47,7 @@ class Effect:
     write: Write
     receipt: str
     applied: bool
+    blind_retry: bool = False
 
     def public(self) -> dict:
         # Both sides of a dropped acknowledgement must produce the same receipt.
@@ -64,7 +65,17 @@ class Workspace:
         return deepcopy(self._state)
 
     def submit(self, writes: list[Write]) -> list[Effect]:
-        effects = [self._execute(w) for w in writes]
+        # A new submission follows an observation. Repeating an uncertain write in the same
+        # batch cannot have consulted the updated ledger, even if the first post was dropped.
+        uncertain = set()
+        effects = []
+        for write in writes:
+            event = self._execute(write)
+            if write.key in uncertain:
+                event = replace(event, blind_retry=True)
+            if event.receipt == "outcome_unknown":
+                uncertain.add(write.key)
+            effects.append(event)
         self.effects.extend(effects)
         return effects
 
