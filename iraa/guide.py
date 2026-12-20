@@ -10,7 +10,7 @@ from pathlib import Path
 from . import backtest, plan, profiles, review_study
 from .domain import digest, encode
 from .presentation import model_name
-from .profile_view import _choices
+from .profile_view import _choices, inference_location
 from .report import report
 
 
@@ -137,6 +137,9 @@ def build(folders: list[Path], reviews: Path | None = None) -> dict:
         "workers": _slices(workers["models"], options, reviewer=False),
         "routes": _routes(folders, workers),
     }
+    location = inference_location(workers)
+    if location != "Local":
+        data["location"] = location
     if reviews is not None:
         data["review_plan"], data["reviews"] = _reviews(reviews, workers, options)
     if len(study.design.modes) > 1:
@@ -153,11 +156,14 @@ def render(data: dict, *, compact: bool = False) -> str:
     styles = "".join((base / name).read_text(encoding="utf-8") for name in ("dashboard.css", "guide.css"))
     script = (base / "guide.js").read_text(encoding="utf-8")
     payload = encode(data).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
-    heading = "" if compact else "<h1>IRAA · Local model guide</h1>"
+    location = data.get("location", "Local")
+    if location not in ("Hosted", "Mixed", "Local"):
+        raise ValueError("invalid inference location")
+    heading = "" if compact else f"<h1>IRAA · {location} model guide</h1>"
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
-        "<title>IRAA · Local model guide</title><style>"
+        f"<title>IRAA · {location} model guide</title><style>"
         + styles
         + "</style></head><body><main>"
         + heading
@@ -165,7 +171,7 @@ def render(data: dict, *, compact: bool = False) -> str:
         '</fieldset><label class="screenreader" for="scope" id="scopeLabel">Workflow</label>'
         '<select id="scope"></select></div><div id="view" aria-live="polite"></div>'
         '<details id="sources"><summary>Coverage and source plans</summary></details>'
-        "<footer><small>Local pilot · Decisions require independent checks · Live routing unchanged</small>"
+        f"<footer><small>{location} pilot · Decisions require independent checks · Live routing unchanged</small>"
         "</footer><noscript>Enable JavaScript to change the comparison. The JSON results are available "
         "in the study folders.</noscript></main>"
         '<script type="application/json" id="evidence">'

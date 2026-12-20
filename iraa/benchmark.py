@@ -21,10 +21,11 @@ class Benchmark:
     root: Path
     work: plan.Plan
     review: review_study.Plan
+    version: int = 2
 
     def document(self) -> dict:
         return {
-            "format": "iraa-benchmark/1",
+            "format": f"iraa-benchmark/{self.version}",
             "work": self.work.sha256,
             "review": self.review.sha256,
             "planned": len(self.work.design.schedule()) + self.review.size,
@@ -51,8 +52,10 @@ def load(root: Path) -> Benchmark:
         raise ValueError("expected plain benchmark directories and plans")
     work = plan.load(root / "work")
     review = review_study.load(root / "review")
-    spec = Benchmark(root, work, review)
-    if encode(decode(path.read_text(encoding="utf-8"))) != encode(spec.document()):
+    document = decode(path.read_text(encoding="utf-8"))
+    legacy = isinstance(document, dict) and document.get("format") == "iraa-benchmark/1"
+    spec = Benchmark(root, work, review, 1 if legacy else 2)
+    if encode(document) != encode(spec.document()):
         raise ValueError("benchmark plans changed")
     design = work.design
     if design.workers != review.reviewers or set(design.seeds) != {item.seed for item in review.items}:
@@ -77,7 +80,11 @@ def status(spec: Benchmark) -> dict:
 
 
 def _publish(spec: Benchmark, offline: bool) -> str:
-    page = guide.render(guide.build([spec.work.root], spec.review.root)).encode()
+    data = guide.build([spec.work.root], spec.review.root)
+    if spec.version == 1:
+        # The first receipt format sealed the original fixed heading along with the scores.
+        data.pop("location", None)
+    page = guide.render(data).encode()
     receipt = {
         "format": "iraa-benchmark-receipt/1",
         "benchmark_sha256": digest(spec.document()),

@@ -1,9 +1,12 @@
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
+from iraa import benchmark, guide
 from iraa.cli import dispatch, parser
+from iraa.domain import encode
 from iraa.transport import Output, ProviderError
 from tests.test_evidence import infer
 from tests.test_trial import MODEL
@@ -22,6 +25,28 @@ class BenchmarkTest(unittest.TestCase):
     def run_cli(self, *flags):
         args = parser().parse_args(["benchmark", str(self.root), *flags])
         return dispatch(args)
+
+    def test_hosted_heading_and_legacy_receipts(self):
+        hosted = replace(MODEL, backend="openai/responses")
+        self.lookup.return_value = hosted
+        self.assertEqual(self.run_cli(*self.make)["format"], "iraa-benchmark/2")
+        page = (self.root / "guide.html").read_text()
+        self.assertIn("Hosted model guide", page)
+        self.assertIn("Hosted pilot", page)
+        self.assertEqual(self.run_cli("--verify")["status"], "complete")
+
+        self.root = self.root.parent / "legacy"
+        spec = benchmark.freeze(self.root, (hosted,), (7,), retries=False)
+        manifest = self.root / "benchmark.json"
+        manifest.write_text(encode(replace(spec, version=1).document()))
+        self.assertEqual(self.run_cli("--resume")["format"], "iraa-benchmark/1")
+        self.assertIn("Local model guide", (self.root / "guide.html").read_text())
+        self.assertEqual(self.run_cli("--verify")["status"], "complete")
+        current = guide.render(guide.build([spec.work.root], spec.review.root))
+        self.assertIn("Hosted model guide", current)
+        manifest.write_text(encode(spec.document()))
+        with self.assertRaisesRegex(ValueError, "changed benchmark output"):
+            self.run_cli("--verify")
 
     def test_partial_capture_resumes_across_roles_and_verifies_offline(self):
         first = self.run_cli(*self.make, "--limit", "31")

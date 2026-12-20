@@ -45,7 +45,7 @@ python3 -m iraa benchmark runs/luna --grant --resume
 python3 -m iraa benchmark runs/luna --verify
 ```
 
-Freezing, reporting and verification work without a key. Collection requires `--grant` on each invocation. The dashboard opens from `runs/luna/guide.html`. Its worker and reviewer tabs score distinct jobs. The same flag applies to `freeze`, `run`, `study`, `reviews`, `budgets`, `review-budgets`, `shifts` and `worksheets`.
+Freezing, reporting and verification work without a key. Collection requires `--grant` on each invocation. The dashboard opens from `runs/luna/guide.html`. Its worker and reviewer tabs score distinct jobs. The original version 1 archive has a fixed “Local” heading even for the hosted study. That archive remains byte-for-byte verifiable. New guides identify the service. To view an older collection with the current labels, use `python3 -m iraa guide runs/luna/work --reviews runs/luna/review --html runs/luna-guide.html`. The same flag applies to `freeze`, `run`, `study`, `reviews`, `budgets`, `review-budgets`, `shifts` and `worksheets`.
 
 ## Frozen samples
 

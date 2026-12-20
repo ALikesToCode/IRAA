@@ -147,6 +147,13 @@ def _provenance(data: dict) -> str:
     return changes + "<details><summary>Source plans</summary>" + identifiers + "</details>"
 
 
+def inference_location(data: dict) -> str:
+    hosted = {row["worker"]["backend"] == "openai/responses" for row in data["models"].values()}
+    if len(hosted) > 1:
+        return "Mixed"
+    return "Hosted" if True in hosted else "Local"
+
+
 def render(data: dict, *, compact: bool = False) -> str:
     root = Path(__file__).parent
     styles = "".join((root / name).read_text(encoding="utf-8") for name in ("dashboard.css", "profiles.css"))
@@ -204,7 +211,7 @@ def render(data: dict, *, compact: bool = False) -> str:
         + "".join(sections)
         + "</div>"
         + ("" if compact else _provenance(data))
-        + "<footer><small>Exploratory local results · No live routing changes</small></footer></main>"
+        + f"<footer><small>Exploratory {inference_location(data).lower()} results · No live routing changes</small></footer></main>"
         + """<script>
 const task = document.getElementById("task");
 function showSelection() {
