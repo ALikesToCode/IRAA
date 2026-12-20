@@ -23,3 +23,23 @@ PYTHONPATH="$HOME/.local/share/blade-kde/lib" python3 -m iraa.reservations --ins
 ```
 
 Omit `--installed` for a self-contained replay. Use `--start` and `--count` for a different set of seeds.
+
+## Results on 3,000 new shifts
+
+**Reserving enough for the next hard job recovered 88 hard assignments, but 98 of the 99 displaced routine jobs were reviews.** Counting all assigned jobs equally hides that tradeoff. A plan that saves an implementation while dropping its required review still needs someone to review it. Do not treat a held review as a waiver.
+
+The installed selector agreed on all 36,000 reference choices. The current policy held 169 hard jobs after earlier fallback use by routine work. Replay showed only 88 additional hard assignments were possible by varying such decisions. Timing alone would have overstated that opportunity.
+
+| Rule | Hard / 8,750 | Routine / 27,250 | All / 36,000 | Routine jobs using fallback | Routine gained / lost | Shifts with a hard gain and no lower total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Current | 6,481 | 24,609 | 31,090 | 395 | 0 / 0 | 0 |
+| Next | 6,569 | 24,515 | 31,084 | 301 | 5 / 99 | 79 |
+| Queue | 6,569 | 24,515 | 31,084 | 301 | 5 / 99 | 79 |
+| Exclusive | 6,569 | 24,214 | 30,783 | 0 | 2 / 397 | 63 |
+| Upper bound | 6,569 | 24,519 | 31,088 | 305 | 8 / 98 | 81 |
+
+Next and queue made identical choices in this sample. They added a hard assignment in 88 shifts and lost none. Total assignments rose by one in three shifts, stayed flat in 76 and fell by one in nine. The five newly assigned routine jobs were all reviews. Exclusive use reduced total assignments in 267 shifts with no hard gain. Keeping capacity for the entire queue can differ from looking one job ahead in other schedules, as the [small counterexample](../tests/test_reservations.py) shows.
+
+**One trace to reproduce.** At seed 2002, expiry contrast, first side, D starts with 21 points. Hard jobs at minutes 2 and 6 leave 11. At minute 9, two routine seats have expired and the other wrote the work under review. The current rule spends five fallback points on that review. The hard job at minute 10 costs seven and cannot fit. Holding the review makes that hard job possible. This also displaces the six-point review at minute 11. Compare `FDAAEDAED-DA` with `FDAAEDAE-D-A`. A dash is a hold.
+
+The selector digest matches the [fleet audit](METHOD.md). The ordered samples and traces give SHA-256 `487a7b7d116bec2dd6ddaa1ca6e5d06aff192c0f70e0b25fbcf9897cd3764823`. Before changing a dispatcher, record the price of an unreviewed job, which reviews are mandatory and the expected cost of the next confirmed hard job. The simulation has no evidence that sacrificing a review is worthwhile.
