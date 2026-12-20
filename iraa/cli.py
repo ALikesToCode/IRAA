@@ -19,6 +19,7 @@ from . import (
     shift_audit,
     shift_packets,
     shift_study,
+    trace_reports,
     transfer,
 )
 from .activity import activity
@@ -71,6 +72,13 @@ def parser() -> argparse.ArgumentParser:
     shift.add_argument("--seed", type=int, default=83)
     shift.add_argument(
         "--installed", action="store_true", help="also compare to the installed fleet selector"
+    )
+    trace_check = commands.add_parser(
+        "trace-audit", help="replay submitted shift decisions and check balances"
+    )
+    trace_check.add_argument("folder", type=Path, help="local shift study or blind planner packet folder")
+    trace_check.add_argument(
+        "responses", type=Path, nargs="*", help="only for packets, two files in packet order"
     )
     external = commands.add_parser("open-relay", help="prepare two independent, interactive workspaces")
     external.add_argument("folder", type=Path)
@@ -271,6 +279,8 @@ def dispatch(args: argparse.Namespace) -> dict:
         return fleet_probe.installed()
     if args.command == "shift-check":
         return shift_audit.audit(args.seed) | (shift_audit.installed(args.seed) if args.installed else {})
+    if args.command == "trace-audit":
+        return trace_reports.audit(args.folder, args.responses)
     if args.command == "open-relay":
         return relay.prepare(args.folder, args.workflow, args.seed, args.label)
     if args.command == "step":
