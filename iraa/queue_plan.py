@@ -84,6 +84,10 @@ def preview(shift: Shift) -> dict:
     }
 
 
+def read_snapshot(path: Path) -> Shift:
+    return parse(_read(path))
+
+
 def _read(path: Path) -> object:
     if not path.is_file() or path.is_symlink() or path.stat().st_size > 65_536:
         raise ValueError("expected a regular JSON file up to 64 KiB")
@@ -103,7 +107,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.example:
             result = twins(4000, "priority")[0].facts()
         else:
-            result = preview(parse(_read(args.snapshot)))
+            result = preview(read_snapshot(args.snapshot))
             if args.verify and encode(_read(args.verify)) != encode(result):
                 print("queue preview changed, recompute before using it", file=sys.stderr)
                 return 1

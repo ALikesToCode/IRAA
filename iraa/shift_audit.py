@@ -51,7 +51,9 @@ def audit(seed: int) -> dict:
     }
 
 
-def _replay(shift: Shift, choice: Callable, decision: Selector) -> Forecast:
+def replay(
+    shift: Shift, choice: Callable, decision: Selector, *, routine_minimum: Callable[[Job], int] | None = None
+) -> Forecast:
     # Reconstruct each snapshot from the preceding assignments independently of simulate().
     start = datetime(2026, 12, 20, tzinfo=UTC)
     balances = {s.id: s.remaining for s in shift.seats}
@@ -59,8 +61,11 @@ def _replay(shift: Shift, choice: Callable, decision: Selector) -> Forecast:
     for minute, job in enumerate(shift.jobs, 1):
         writer = assignments[job.review_of - 1] if job.review_of else ""
         inputs = []
+        minimum = routine_minimum(job) if routine_minimum else 0
         for seat in shift.seats:
             excluded = writer in (HOLD, seat.id) or balances[seat.id] < job.points
+            if seat.tier == "routine" and balances[seat.id] < minimum:
+                excluded = True
             inputs.append(
                 choice(
                     instance=seat.id,
@@ -91,7 +96,7 @@ def installed(seed: int) -> dict:
     total = 0
     for key in CONTRASTS:
         for shift in twins(seed, key):
-            result = _replay(shift, module.Choice, module.decision)
+            result = replay(shift, module.Choice, module.decision)
             if result != simulate(shift):
                 raise ValueError(
                     f"installed selector disagrees with shift reference for {key} at seed {seed}"
