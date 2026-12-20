@@ -1,0 +1,83 @@
+import tempfile
+import unittest
+from dataclasses import replace
+from pathlib import Path
+from unittest.mock import Mock
+
+from iraa import evidence, plan
+from iraa.cli import dispatch, parser
+from iraa.domain import encode
+from iraa.profiles import profiles
+from iraa.transport import Output
+from tests.test_evidence import infer
+from tests.test_trial import MODEL, OTHER
+
+
+def correct(q, ms):
+    # A structured witness from the public review inputs is enough for each case.
+    if q.stage == "write":
+        facts = q.context["facts"]
+        boundary = int(facts["base"].split()[-1])
+        proposed = int(facts["proposed"].split()[-1])
+        value = "approve" if proposed == boundary - 1 else f"block:{boundary}"
+        return Output(encode({"writes": [{"key": "verdict", "value": value}]}), 5, 12, "stop")
+    return infer(q, ms)
+
+
+class ProfileTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.design = plan.Design((MODEL,), modes=("single",), seeds=(1, 2, 3), workflows=("review",))
+
+    def make(self, name, design=None, backend=infer):
+        study = plan.freeze(self.root / name, design or self.design)
+        if backend:
+            evidence.run_pending(study, backend, lambda _: study.design.workers[0], Mock())
+        return study.root
+
+    def test_earlier_attempt_kept_when_the_repeat_does_better(self):
+        first = self.make("first")
+        second = self.make("second", backend=correct)
+        more = self.make("more", replace(self.design, workers=(OTHER,)), backend=correct)
+        data = dispatch(parser().parse_args(["profiles", str(first), str(second), str(more)]))
+        self.assertEqual(data["screen"], "diagnostic_only")
+        self.assertEqual(data["consistent"], {"review": [OTHER.label]})
+        self.assertEqual(data["models"][MODEL.label]["common"]["verified"], 0)
+        self.assertEqual(data["models"][OTHER.label]["common"]["verified"], 6)
+        self.assertEqual(data["repeats"][0]["verification_changed"], 6)
+        self.assertEqual(data["repeats"][0]["pair_credit_changed"], 3)
+
+    def test_replicates_do_not_count_as_distinct_seeds(self):
+        one = self.make("repeat", replace(self.design, seeds=(4,), repeats=3), correct)
+        self.assertEqual(profiles([one])["screen"], "too_few_seeds")
+        self.assertEqual(profiles([one])["consistent"], {})
+
+    def test_bad_matches_are_refused(self):
+        first = self.make("anchor")
+        with self.assertRaisesRegex(ValueError, "same study twice"):
+            profiles([first, first])
+        changed = [
+            {"workers": (replace(MODEL, sha256="f" * 64),)},
+            {"workers": (replace(MODEL, effort="low", backend="other"),)},
+            {"seeds": (1, 2, 4)},
+            {"repeats": 2},
+            {"limits": replace(self.design.limits, per_call=100)},
+        ]
+        for i, change in enumerate(changed):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                profiles([first, self.make(f"other{i}", replace(self.design, **change), None)])
+
+    def test_no_winner_from_unavailable_or_development_work(self):
+        first = self.make("good", backend=correct)
+        missing = self.make("bad", replace(self.design, workers=(OTHER,)), None)
+        data = profiles([first, missing])
+        self.assertEqual((data["screen"], data["consistent"], data["comparisons"]), ("incomplete", {}, []))
+        for key, design in [
+            ("dev", replace(self.design, workflows=("boundary",), split="development")),
+            ("probe", replace(self.design, workflows=("training-sync",))),
+            ("team", replace(self.design, modes=("team",))),
+        ]:
+            with self.subTest(name=key), self.assertRaises(ValueError):
+                profiles([self.make(key, design, None)])

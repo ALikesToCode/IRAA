@@ -16,6 +16,7 @@ from .evidence import records
 from .fieldwork import CATALOG, field_cases
 from .history import historical
 from .plan import Design, freeze, load
+from .profiles import profiles
 from .report import report
 from .transport import ProviderError
 from .trial import ROUNDS, Limits
@@ -91,6 +92,8 @@ def parser() -> argparse.ArgumentParser:
     summary = commands.add_parser("report", help="replay offline and compare matched workflow outcomes")
     summary.add_argument("folder", type=Path)
     summary.add_argument("--details", action="store_true", help="include per-trial claims, checks and errors")
+    combined = commands.add_parser("profiles", help="match single-mode studies and check repeatability")
+    combined.add_argument("studies", type=Path, nargs="+", help="original first, then follow-ups")
     dashboard = commands.add_parser("dashboard", help="save a self-contained, interactive HTML report")
     dashboard.add_argument("folder", type=Path)
     dashboard.add_argument("output", type=Path)
@@ -136,6 +139,8 @@ def dispatch(args: argparse.Namespace) -> dict:
         return activity(args.database)
     if args.command == "history":
         return historical(args.folder)
+    if args.command == "profiles":
+        return profiles(args.studies)
     if args.command == "list":
         catalog = CATALOG if args.suite == "fieldwork" else WORKFLOWS
         return {k: {"skill": w.skill, "split": w.split, "source": w.source} for k, w in catalog.items()}
