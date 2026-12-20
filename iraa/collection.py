@@ -14,6 +14,7 @@ from typing import Never
 from . import (
     benchmark,
     budget_study,
+    form_study,
     plan,
     review_budgets,
     review_study,
@@ -33,6 +34,7 @@ _READERS: dict[str, Reader] = {
     "journal.json": (journal.load, journal.complete, journal.analyze),
     "transfer.json": (transfer.load, study.complete, study.analyze),
     "shifts.json": (shift_study.load, shift_study.complete, shift_study.analyze),
+    "forms.json": (form_study.load, form_study.complete, form_study.analyze),
     "worksheets.json": (worksheets.load, worksheets.complete, worksheets.analyze),
     "budget.json": (budget_study.load, budget_study.complete, budget_study.analyze),
     "reviews.json": (review_study.load, review_study.complete, review_study.analyze),
