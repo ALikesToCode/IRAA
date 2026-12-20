@@ -44,6 +44,23 @@ class RecurringTest(unittest.TestCase):
         self.assertEqual([hindsight[k] for k in ("fixed", "per_job", "per_pair")], [3, 4, 6])
         self.assertEqual(hindsight["sole_successes"], {MODEL.label: 3, OTHER.label: 3})
 
+    def test_time_breaks_a_job_tie_but_other_jobs_can_inform_it(self):
+        groups = jobs()
+        # The faster worker does well only on a. Both workers pass every a pair.
+        for i, row in enumerate(groups[MODEL.label]):
+            if row.record.trial.case.workflow == "b":
+                continue
+            trial = replace(row.record.trial, worker=OTHER)
+            usage = row.record.capture.usage
+            slower = replace(row.record.capture, usage=replace(usage, elapsed_ms=usage.elapsed_ms + 10))
+            groups[OTHER.label][i] = assess(replace(row.record, trial=trial, capture=slower))
+        data = recurring.analyze(groups)
+        jobs_in_fold = data["folds"]["53"]["workflows"]
+        self.assertEqual(set(jobs_in_fold["a"]["tied_before_time"]), set(groups))
+        self.assertEqual(jobs_in_fold["a"]["choices"]["job"], MODEL.label)
+        self.assertEqual(jobs_in_fold["a"]["choices"]["pooled_tie"], OTHER.label)
+        self.assertEqual(jobs_in_fold["b"]["tied_before_time"], [OTHER.label])
+
     def test_one_overlapping_opening_removes_whole_pair_for_every_setting(self):
         data = recurring.analyze(jobs(repeat=True))
         fold = data["folds"]["53"]

@@ -54,13 +54,19 @@ def _grid(groups: Groups) -> Grid:
     return indexed
 
 
-def _choose(grid: Grid, keys: list[Key]) -> tuple[str, TrainingCell]:
-    def score(name: str) -> TrainingCell:
-        return TrainingCell.observed([r for key in keys for r in grid[name][key]])
+def _scores(grid: Grid, keys: list[Key]) -> dict[str, TrainingCell]:
+    return {
+        name: TrainingCell.observed([r for key in keys for r in pairs[key]]) for name, pairs in grid.items()
+    }
 
-    cells = {name: score(name) for name in grid}
-    winner = min(cells, key=lambda name: (cells[name].rank(), name))
-    return winner, cells[winner]
+
+def _best(cells: dict[str, TrainingCell]) -> str:
+    return min(cells, key=lambda name: (cells[name].rank(), name))
+
+
+def _quality_ties(cells: dict[str, TrainingCell], winner: str) -> list[str]:
+    # Ignore elapsed time here. The original job rule still uses it.
+    return sorted(name for name, cell in cells.items() if cell.rank()[:3] == cells[winner].rank()[:3])
 
 
 def _screen(openings: dict[Key, set[str]], keys: list[Key], score: TrainingCell) -> bool:
@@ -75,23 +81,35 @@ def _fold(grid: Grid, openings: dict[Key, set[str]], skills: dict[str, str], see
     train = [k for k in other if held.isdisjoint(openings[k])]
     if not train:
         raise ValueError("no independent training pairs after removing repeated prompts")
-    overall, _ = _choose(grid, train)
+    totals = _scores(grid, train)
+    overall = _best(totals)
     by_skill = {}
     for skill in sorted(set(skills.values())):
         subset = [k for k in train if skills[k[0]] == skill]
-        by_skill[skill] = _choose(grid, subset)[0] if subset else overall
+        by_skill[skill] = _best(_scores(grid, subset)) if subset else overall
     selected = {}
     for job, skill in sorted(skills.items()):
         subset = [k for k in train if k[0] == job]
         screened = None
-        winner = by_skill[skill]
+        winner = pooled = by_skill[skill]
+        ties = []
         if subset:
-            winner, score = _choose(grid, subset)
-            if _screen(openings, subset, score):
+            cells = _scores(grid, subset)
+            winner = _best(cells)
+            ties = _quality_ties(cells, winner)
+            pooled = _best({name: totals[name] for name in ties})
+            if _screen(openings, subset, cells[winner]):
                 screened = winner
         selected[job] = {
             "training_seeds": sorted(s for _, s in subset),
-            "choices": {"overall": overall, "skill": by_skill[skill], "job": winner, "screened": screened},
+            "tied_before_time": ties,
+            "choices": {
+                "overall": overall,
+                "skill": by_skill[skill],
+                "job": winner,
+                "screened": screened,
+                "pooled_tie": pooled,
+            },
         }
     return {"excluded_overlaps": sorted(set(other) - set(train)), "workflows": selected}
 
@@ -148,7 +166,7 @@ def analyze(groups: Groups) -> dict:
         raise ValueError("every job needs the same seeds")
     coverage = {name: sum(row.covered for row in rows) for name, rows in groups.items()}
     result = {
-        "format": "iraa-recurring/1",
+        "format": "iraa-recurring/2",
         "seeds": seeds,
         "assigned_per_setting": len(base) * 2,
         "covered": coverage,
