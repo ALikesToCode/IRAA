@@ -11,6 +11,7 @@ from pathlib import Path
 from . import ollama
 from .controls import check
 from .evidence import records, run_pending
+from .history import historical
 from .plan import Design, freeze, load
 from .transport import ProviderError
 from .trial import ROUNDS, Limits
@@ -29,6 +30,8 @@ def parser() -> argparse.ArgumentParser:
     app = argparse.ArgumentParser(prog="iraa", description=__doc__)
     commands = app.add_subparsers(dest="command", required=True)
     commands.add_parser("list", help="list workflows and splits")
+    history = commands.add_parser("history", help="recount UntilProven benchmark/records/full offline")
+    history.add_argument("folder", type=Path)
     _selection(commands.add_parser("check", help="challenge the grader without any model calls"), "all")
     plan = commands.add_parser("freeze", help="pin a new matched plan using installed local models")
     plan.add_argument("folder", type=Path)
@@ -74,6 +77,8 @@ def _freeze(args: argparse.Namespace) -> dict:
 
 
 def dispatch(args: argparse.Namespace) -> dict:
+    if args.command == "history":
+        return historical(args.folder)
     if args.command == "list":
         return {k: {"skill": w.skill, "split": w.split, "source": w.source} for k, w in WORKFLOWS.items()}
     if args.command == "check":
