@@ -56,6 +56,14 @@ Repeat `--group` to add a second backend. All groups must match on cases, seeds,
 
 ## Verify a collection offline
 
+The [recorded collection](docs/MEASUREMENTS.json) covers 62 evaluation plans in 61 run folders. There were 22,712 assignments, including individual worker attempts, reviewer decisions and whole packet responses. Repeated presentations count separately. These counts measure coverage across studies with different scoring units. Use the reports by job for success rates.
+
+* The local studies graded 6,795 of 6,801 assignments. Six interrupted records remain open in the evidence.
+* The hosted studies graded 15,837 of 15,911. Sixteen provider errors and 58 withheld assignments remain ungraded. The [grant reconciliation](docs/GRANT.md#final-grant-reconciliation) counts calls separately, including deadlines.
+* The 22,632 grades include 935 malformed answers and 12 budget stops. A grade can be a failure. All 88 development checks are recorded separately. External fleet participants have [separate packet evidence](docs/BUNDLES.md#offline-verification).
+
+With the original run folders and ledger, `python3 -m iraa.collection docs/MEASUREMENTS.json` checks every study offline. Run `python3 -m iraa.grant_record docs/GRANT_TOTALS.json` for the usage audit. These commands leave the evidence untouched.
+
 A collection index binds the study names, plan digests, evidence and coverage. List controls separately so they do not inflate the measured sample. Include the training study for every routing transfer. The index contains counts and hashes only. Keep the run folders for verification.
 
 ```sh

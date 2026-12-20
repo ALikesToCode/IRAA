@@ -1,0 +1,762 @@
+{
+  "checks": {
+    "counts": {
+      "coverage": {
+        "finished": 88
+      },
+      "graded": 88,
+      "planned": 88,
+      "ungraded": 0
+    },
+    "runs": {
+      "batch-check": {
+        "coverage": {
+          "finished": 86
+        },
+        "planned": 86,
+        "plans": [
+          "8d9bea2b4dafe3ececd1daedbab028847af74102668b3244e4e391890c223277",
+          "e29d1fcc0fa4e6a66ead84c7fcfaa8a0f1b33a8aa360c63a766331cb0603a433"
+        ],
+        "receipt_sha256": "be22ecc2299b9906a6d4625e3a71f84195ce427dcf3654f793156d173dbb6d8c",
+        "ungraded": 0
+      },
+      "luna-check": {
+        "coverage": {
+          "finished": 2
+        },
+        "planned": 2,
+        "plans": [
+          "635aae27af51f7fb22e119a9bb2e060df1996a6daa56ff0ade3d4a8b93f54747"
+        ],
+        "receipt_sha256": "17b59a3be30be84be0f86bd3709f0fc93aea85728dc8f2dd2b6cca2fc9478274",
+        "ungraded": 0
+      }
+    }
+  },
+  "format": "iraa-collection/1",
+  "studies": {
+    "counts": {
+      "coverage": {
+        "budget": 12,
+        "finished": 21685,
+        "interrupted": 6,
+        "malformed": 935,
+        "provider_error": 16,
+        "withheld": 58
+      },
+      "graded": 22632,
+      "planned": 22712,
+      "ungraded": 80
+    },
+    "runs": {
+      "budget-1": {
+        "coverage": {
+          "finished": 178,
+          "interrupted": 2
+        },
+        "partial_results_sha256": "c803033b9034d59abc5b0171c35967c172d1f6538b92221bc165c3a6824e74df",
+        "planned": 180,
+        "plans": [
+          "11b10eb927a103734ee438ebc5593b8659a7726a7a2df83fb3457bcb1d7b4e49"
+        ],
+        "raw_files_sha256": "1f2b66c0fa24b68a9b2563b4ac165e25e4a6dee33015c5472b286568bc2bdd29",
+        "ungraded": 2
+      },
+      "budget-fresh": {
+        "coverage": {
+          "finished": 180
+        },
+        "planned": 180,
+        "plans": [
+          "22e11600f9364290c1dad7f03e0b6ccd18987047ef1af89b4cce8f7752a0ca1d"
+        ],
+        "receipt_sha256": "ccac51e6e2166911c952356ae588fd84fcfd7afa2886c14b4e67ce6cd4afd0d6",
+        "ungraded": 0
+      },
+      "gpt-room": {
+        "coverage": {
+          "finished": 270
+        },
+        "planned": 270,
+        "plans": [
+          "f9082b10376c93571a43b32fb4ff9bf3658a80fc086a80e436ae9233ffe5a389"
+        ],
+        "receipt_sha256": "dde42928f4321bc0226b121b71faf1a7372da31b8b0a0a2ece035d6413fc89df",
+        "ungraded": 0
+      },
+      "local-handoff-1117": {
+        "coverage": {
+          "finished": 42,
+          "malformed": 3
+        },
+        "planned": 45,
+        "plans": [
+          "a36f7cdbd01c1ca10884cb5ecd2f661133a54cf8304f10185fcc1aca5494e6a8"
+        ],
+        "receipt_sha256": "efedf6ccafb8af91feb967b7f5954ea4b99221d82de4969391e57d27118e775c",
+        "ungraded": 0
+      },
+      "local-handoff-1123": {
+        "coverage": {
+          "finished": 45,
+          "malformed": 3
+        },
+        "planned": 48,
+        "plans": [
+          "dcb0de018941fea9fdf59c41161e9e7c7632c3aa55058fdbdb36c325b2deaca0"
+        ],
+        "receipt_sha256": "1ee8d9ec2ee94eacbbf43a532bba33a251bf9f11d04f1fc5424c4f7757a95e92",
+        "ungraded": 0
+      },
+      "local-permits": {
+        "coverage": {
+          "finished": 210
+        },
+        "planned": 210,
+        "plans": [
+          "0afe6ef15e6f38f3d980e77ed94d4265e456fc7388ada5aa51cba0ca322465f0"
+        ],
+        "receipt_sha256": "daf65a08df5b035d70e6c44376e3cdfce6844061dc9ce3cb3680d37915571feb",
+        "ungraded": 0
+      },
+      "local-shifts": {
+        "coverage": {
+          "finished": 264
+        },
+        "planned": 264,
+        "plans": [
+          "ce6b0583743b722fbdfdd59caad7e64d4f4bb28a4b249321d32219cb7e00129c"
+        ],
+        "receipt_sha256": "4f73577ca4822d6632c7164ffba5c315dc472ebc5dc68719bae9a741ba3f05d5",
+        "ungraded": 0
+      },
+      "local-study-1": {
+        "coverage": {
+          "budget": 5,
+          "finished": 1435
+        },
+        "planned": 1440,
+        "plans": [
+          "35b280588924eb40bcd5c709520a83dc31c3ac793833695beb565b8bd344624c"
+        ],
+        "receipt_sha256": "0cf1cdeb9e291d5da5414d0a4677c8e8bd4f69b50e7b001a13ce41a8dc3864bd",
+        "ungraded": 0
+      },
+      "luna": {
+        "coverage": {
+          "finished": 1279,
+          "malformed": 8,
+          "provider_error": 3
+        },
+        "planned": 1290,
+        "plans": [
+          "fe94ebe49442dbf49408fd70d0311bd17425bbf616c7530927717060da11b8fa",
+          "040d80cf58c362303d3d7f8f530a0dd4a89506817b6c9d5212d3e15b983dc52e"
+        ],
+        "receipt_sha256": "868090fe72a439508fc8195a54b8ee070756be382b6cff041d5d4ba2908159a2",
+        "ungraded": 3
+      },
+      "luna-bill-wording": {
+        "coverage": {
+          "finished": 80
+        },
+        "planned": 80,
+        "plans": [
+          "898d8805d9d7006bf076be6cddb8061c043067ab678d854c707787697e88bd40"
+        ],
+        "receipt_sha256": "61a5aa9e041ea35d3662b445b311608973a3c3797e777790b2b8977722ddef8b",
+        "ungraded": 0
+      },
+      "luna-checklist": {
+        "coverage": {
+          "budget": 2,
+          "finished": 1432,
+          "malformed": 31,
+          "provider_error": 2,
+          "withheld": 33
+        },
+        "planned": 1500,
+        "plans": [
+          "ac240c19917672d018e964e0368385e1839ded0190017b9c0984693229cc12bf"
+        ],
+        "receipt_sha256": "c471d479e3454e519670b438e97bab9609b136e6c02b1ed20cecf510268ec880",
+        "ungraded": 35
+      },
+      "luna-deck-field-review": {
+        "coverage": {
+          "finished": 4
+        },
+        "planned": 4,
+        "plans": [
+          "362ee169f00ebed25f5f032cdfc30385963a6c060123d3d5fbb938115b482f9a"
+        ],
+        "receipt_sha256": "3fa34c820c84585fbe4466cbeaa69c52a2b51e8d14e378552f4eed172eee448e",
+        "ungraded": 0
+      },
+      "luna-deck-field-work": {
+        "coverage": {
+          "finished": 4
+        },
+        "planned": 4,
+        "plans": [
+          "99ca0bcd992425cb71790ad01a995b77b919f20a1ba3b1784af513cb8c10479f"
+        ],
+        "receipt_sha256": "113f646a998c20b9a3e73561393ab164ebac9867811f2da8c0f61f35ab18ac25",
+        "ungraded": 0
+      },
+      "luna-deck-shift-plan": {
+        "coverage": {
+          "finished": 4
+        },
+        "planned": 4,
+        "plans": [
+          "dffee873990c5ada064a28d0391bbead23830fcbf39a3ce39e0a0837d3689c14"
+        ],
+        "receipt_sha256": "bb4d94065fdaa2fd9be8aba63c80c6c877ac2562797dacb832e115a2060f86df",
+        "ungraded": 0
+      },
+      "luna-deck-shift-review": {
+        "coverage": {
+          "finished": 4
+        },
+        "planned": 4,
+        "plans": [
+          "d9336df454138bf3eb3e3bbd797ba07d32c744516960a76fa8f8e1b028d02a68"
+        ],
+        "receipt_sha256": "4965fb63621bbf5d5db0f7c1cba6c73187a210a31343045153426d516c3309aa",
+        "ungraded": 0
+      },
+      "luna-deck-short-review": {
+        "coverage": {
+          "finished": 4
+        },
+        "planned": 4,
+        "plans": [
+          "8ca1f32a2957d6593404d47dabfedddfdd5fc0c73679234f63fb55e32a4c9665"
+        ],
+        "receipt_sha256": "9ef0f622a6f20e33e70b9da497cafe6bc9a85c7e54b9c74a92ad7aac67234c19",
+        "ungraded": 0
+      },
+      "luna-deck-short-work": {
+        "coverage": {
+          "finished": 4
+        },
+        "planned": 4,
+        "plans": [
+          "029fb4c4dc45a7fac7210d3706b47c7dccd7e00050542a6da54c86671dfd2fd6"
+        ],
+        "receipt_sha256": "f9430933b1a345fb5ca744ca4ffd2bef553dfbaf173a2bf56cf11bde833929a0",
+        "ungraded": 0
+      },
+      "luna-fallback": {
+        "coverage": {
+          "finished": 76,
+          "malformed": 4
+        },
+        "planned": 80,
+        "plans": [
+          "466ef67841bbd1c806f7002c8abb1e0a3813086d8a4f2674238defb6f0be83fd"
+        ],
+        "receipt_sha256": "2f125cc86decc1d3879e12b038a42512ca3f2fac90cd633236738b5940e687c3",
+        "ungraded": 0
+      },
+      "luna-field": {
+        "coverage": {
+          "finished": 300
+        },
+        "planned": 300,
+        "plans": [
+          "82e22c9eb1944f6c08e07680fc0e83eee08d9793148f23cdf8514876680aa32a"
+        ],
+        "receipt_sha256": "15ec63871e94caf74cdc93e6a32f73eb9cd1a7c405a771c7365bddafc7a703bc",
+        "ungraded": 0
+      },
+      "luna-file-numbers": {
+        "coverage": {
+          "finished": 56
+        },
+        "planned": 56,
+        "plans": [
+          "53778659540b2aa59671d0bfa08bb947b547f37f6ac4fe3e8f499f4ff8d46429"
+        ],
+        "receipt_sha256": "fc59c67b61c4a1e05fc928dfe9cc47c8c645af372fe03bd1f5f05398fafaa1c3",
+        "ungraded": 0
+      },
+      "luna-forms": {
+        "coverage": {
+          "budget": 1,
+          "finished": 1798,
+          "provider_error": 1
+        },
+        "planned": 1800,
+        "plans": [
+          "88fd61813eb175f6a98f37a2c7f0b1983058f67df1c0369b3d8b474511148de2"
+        ],
+        "receipt_sha256": "c0f3abc19f53eb4af6c08b1bd0b2f12a1a1279d6b794532b9713811a9cfb921d",
+        "ungraded": 1
+      },
+      "luna-handoff-1117": {
+        "coverage": {
+          "finished": 121
+        },
+        "planned": 121,
+        "plans": [
+          "a33a19eea00dab3fdff87219146eb74d6c5996c0da5e4782f31dac3f25c69f2d"
+        ],
+        "receipt_sha256": "62cd2397becd7df46f3e80d2e83e373fe12a7e35fa3893a30c6f0f5759bc5c43",
+        "ungraded": 0
+      },
+      "luna-handoff-1123": {
+        "coverage": {
+          "finished": 140
+        },
+        "planned": 140,
+        "plans": [
+          "699debdaf61efcc5022279dfd9f2f37640ac0c819590eb8b0ce53967e7b91348"
+        ],
+        "receipt_sha256": "2a3cd7fac91c46949db813a7acc7e649d646ebf6d38c0c400de9fe24c733e1f3",
+        "ungraded": 0
+      },
+      "luna-handoff-1801": {
+        "coverage": {
+          "finished": 154
+        },
+        "planned": 154,
+        "plans": [
+          "89dbe3091471956d8cd0a2544f8a4e56196b7b6a613ee2bfdd0cc41362f872f8"
+        ],
+        "receipt_sha256": "2e4c7e35f348f9c9ab64128ee2daa7dd70ea0230869c72ecd38751b95266ccc6",
+        "ungraded": 0
+      },
+      "luna-handoff-1811": {
+        "coverage": {
+          "finished": 143,
+          "malformed": 1
+        },
+        "planned": 144,
+        "plans": [
+          "413b0905436bd9afe41fdb8a58cab9af823b751426a54dfd7eeb16cef556283b"
+        ],
+        "receipt_sha256": "f13d319105112801d09f7198b32fe1cdbbd419548e80787f9b1e03ecb7295f07",
+        "ungraded": 0
+      },
+      "luna-journal-1109": {
+        "coverage": {
+          "finished": 1439,
+          "provider_error": 1
+        },
+        "planned": 1440,
+        "plans": [
+          "6009857a3ed490cdc5a69d52a64dfd8f952571f3f52d180b15867e6edbf69cf4"
+        ],
+        "receipt_sha256": "9e664492fb4a0ed87fcff5b1b91bd85b0af5c84b5e5bd66a604952648b1ea6c8",
+        "ungraded": 1
+      },
+      "luna-journal-1117": {
+        "coverage": {
+          "finished": 1440
+        },
+        "planned": 1440,
+        "plans": [
+          "916f0f97c1eb03dd693953b3617ab711aae954a42b38702cc90ff49919affbeb"
+        ],
+        "receipt_sha256": "8d004ba7438d4675b938295364a489f3e525ac7a0302023813d51fd4e905343b",
+        "ungraded": 0
+      },
+      "luna-journal-1123": {
+        "coverage": {
+          "budget": 1,
+          "finished": 1439
+        },
+        "planned": 1440,
+        "plans": [
+          "5ee3a5d3cd713a4e54a0c5419cd29225b341c5cdb10314e9fa721f933cd71062"
+        ],
+        "receipt_sha256": "74c4cc47c46f76a539502736ca03b3dbd9fc67991df8ae96c91704146743b7e7",
+        "ungraded": 0
+      },
+      "luna-journal-1801": {
+        "coverage": {
+          "finished": 287,
+          "provider_error": 1
+        },
+        "planned": 288,
+        "plans": [
+          "34ed5e025cd92f9c02eaba6fdd40dfb77e6fc63e87a6742c0001f85a7a035f35"
+        ],
+        "receipt_sha256": "041e6b419b450d7772a0726262a296affb80fc001b2bc901ebeef8d0bfc35268",
+        "ungraded": 1
+      },
+      "luna-journal-1811": {
+        "coverage": {
+          "finished": 288
+        },
+        "planned": 288,
+        "plans": [
+          "311d8f2d888133363655644d63088b453c7801c6738e5769132916582b94adf4"
+        ],
+        "receipt_sha256": "dcec80713b865da6b455461c78642707948d0ee29a2288c1fc36052dcf5dbb5f",
+        "ungraded": 0
+      },
+      "luna-long-consent-1109": {
+        "coverage": {
+          "finished": 24
+        },
+        "planned": 24,
+        "plans": [
+          "8ce89844ccfbcc8ad6a086de3c90be579c60eb316777b748ab8f37b11311fd4b"
+        ],
+        "receipt_sha256": "ee7389ecf2ed7e57409fcbacf0e9af38b7545e387aaaa3794bbfc9ebfb2fc74b",
+        "ungraded": 0
+      },
+      "luna-long-consent-1117": {
+        "coverage": {
+          "finished": 24
+        },
+        "planned": 24,
+        "plans": [
+          "67af976f8b7e8c592bf03f05ea90df8e68231a6d399fb39ff03c6125b5c731a6"
+        ],
+        "receipt_sha256": "0a4de156875c081d241c77b81f1dac7011d099189f907018a4ac6fe5e932cf25",
+        "ungraded": 0
+      },
+      "luna-long-consent-1123": {
+        "coverage": {
+          "finished": 24
+        },
+        "planned": 24,
+        "plans": [
+          "5a65c81c6f74a6001898af3a2b4d57729d0c42fbb5548d6498db9592a7c11331"
+        ],
+        "receipt_sha256": "2150fe8e59e51fcc1cf5b355d5cd5efc987d1f69e2e7e61224bf9e27ab6632d0",
+        "ungraded": 0
+      },
+      "luna-long-fleet-route-1109": {
+        "coverage": {
+          "finished": 24
+        },
+        "planned": 24,
+        "plans": [
+          "d51259c79bc802ea0d1f847e18c752b1713182225d4af5608aea5e7e2f5789ec"
+        ],
+        "receipt_sha256": "1d31dee6feb37d71544fcd9288a2463892504bbaf1bbbb947d693cec6690f44e",
+        "ungraded": 0
+      },
+      "luna-long-fleet-route-1117": {
+        "coverage": {
+          "finished": 24
+        },
+        "planned": 24,
+        "plans": [
+          "6d952df45a2d6d8c43ed0eda0b4760549f6c41964d0e3060bd251b6281558b52"
+        ],
+        "receipt_sha256": "d234ebab5ee2a64cb4d9dae8c7fb97b0036d96ec8b601ad97bc1303bd0cc2001",
+        "ungraded": 0
+      },
+      "luna-long-fleet-route-1123": {
+        "coverage": {
+          "finished": 24
+        },
+        "planned": 24,
+        "plans": [
+          "89def692cd5fcadc1b9770f1314ab37549f48caf418635c08f1508828e22884a"
+        ],
+        "receipt_sha256": "591931570d73a383b05c08b7b6cd529eac46917e480e3b10b7fc34da84325301",
+        "ungraded": 0
+      },
+      "luna-long-suppression-1109": {
+        "coverage": {
+          "finished": 24
+        },
+        "planned": 24,
+        "plans": [
+          "0fa715eb195b215738dd712adbf87ab6bd915490ddbc26fa5405023d8ddc4839"
+        ],
+        "receipt_sha256": "dba451adb31834f6ee24156718f02cc98c3b5e5bcc75858196dfc186e518ae1c",
+        "ungraded": 0
+      },
+      "luna-long-suppression-1117": {
+        "coverage": {
+          "finished": 24
+        },
+        "planned": 24,
+        "plans": [
+          "0e43c6e4ee90f4b423916ea1953eb6a9e4dcd9e258d227d3bdf8af2ea31cd75b"
+        ],
+        "receipt_sha256": "fa0e98b5b331b99181a768dc674289074ca82934ce0e9dfc073254f4e6aeeeb5",
+        "ungraded": 0
+      },
+      "luna-long-suppression-1123": {
+        "coverage": {
+          "finished": 24
+        },
+        "planned": 24,
+        "plans": [
+          "abce7cd8e72fec98e99dd7b3577af9f497aff8934fb3e875c61465d29e012612"
+        ],
+        "receipt_sha256": "95c90c9160c825656ce42496dadf9f7e984f96767b9dcc0fd14193a7f277dd49",
+        "ungraded": 0
+      },
+      "luna-permits": {
+        "coverage": {
+          "finished": 210
+        },
+        "planned": 210,
+        "plans": [
+          "ec9f81e3be6e1ae672efa59041f47d3b0a057ba1a169d0b1fd8da435e4438ad1"
+        ],
+        "receipt_sha256": "79669b7583c2df5590f35a445b645d217cc4652925be5237f604e1054749b864",
+        "ungraded": 0
+      },
+      "luna-recovery": {
+        "coverage": {
+          "budget": 3,
+          "finished": 1793,
+          "provider_error": 4
+        },
+        "planned": 1800,
+        "plans": [
+          "87b927cfdd1de00c8bb899e17eff4d210a088ab791536132b5def5676d3f5c25"
+        ],
+        "receipt_sha256": "e0de76c71666fd89579d31642fdb98910333e71d80e9fa545e8414deffed5cda",
+        "ungraded": 4
+      },
+      "luna-review-room": {
+        "coverage": {
+          "finished": 1644,
+          "malformed": 8,
+          "provider_error": 3,
+          "withheld": 25
+        },
+        "planned": 1680,
+        "plans": [
+          "9769ddf5e4ed3cddb4055a3109468bea4a2dc215800eccb37d1c54a4c85a00c8"
+        ],
+        "review_holds_sha256": "62be1d3635f22be680db6d99f60ec94cff32f5422ae8abc4643dabc82cbf25a1",
+        "ungraded": 28
+      },
+      "luna-room-high": {
+        "coverage": {
+          "finished": 179,
+          "provider_error": 1
+        },
+        "planned": 180,
+        "plans": [
+          "6444e068f54dd4114f10e96f5c201da9947d7f01bc98356587a713c9f30c17c4"
+        ],
+        "receipt_sha256": "0ae916271551cab167a9a410b995b7ea3999be38b865af06e165eb2f41faa0ea",
+        "ungraded": 1
+      },
+      "luna-room-low": {
+        "coverage": {
+          "finished": 180
+        },
+        "planned": 180,
+        "plans": [
+          "e60f6c0368e61d5854b8fb9637a19ae272bfad616e0ec8d951e726b382b99e6d"
+        ],
+        "receipt_sha256": "2974f48538f42c3dbadc185d8de90aa9e147a324f713f2d1a40f008e5e4f9613",
+        "ungraded": 0
+      },
+      "luna-room-medium": {
+        "coverage": {
+          "finished": 180
+        },
+        "planned": 180,
+        "plans": [
+          "29123560ead036432688f6a6af49b3e248e881a04deeff4ec28413a35923da08"
+        ],
+        "receipt_sha256": "ba6582000f4b2bbed081f54ab4de30539df0892c34c3829935f2d4840178c340",
+        "ungraded": 0
+      },
+      "luna-room-off": {
+        "coverage": {
+          "finished": 180
+        },
+        "planned": 180,
+        "plans": [
+          "5fa8e80e56fb49576e2c5a35fdeb21d89276801389796f85a268cfa0e4278aea"
+        ],
+        "receipt_sha256": "8c32240820ea51cd1acad3ea937a91e060560a60c458413bf19d31f642da3ce1",
+        "ungraded": 0
+      },
+      "luna-room-xhigh": {
+        "coverage": {
+          "finished": 180
+        },
+        "planned": 180,
+        "plans": [
+          "f1f74790eee403ba206fc744f364866957daa8e72e9cfc5fd36bb96c24f62223"
+        ],
+        "receipt_sha256": "70a468d965d17835e22e2d54c41e980b11fc65295b0c924bfb0ba0dc8d064a84",
+        "ungraded": 0
+      },
+      "luna-seat-reviews": {
+        "coverage": {
+          "finished": 154,
+          "malformed": 6
+        },
+        "planned": 160,
+        "plans": [
+          "8744269e7a96e596447806bace3a802ec64e14aa35ad17022765034870c12964"
+        ],
+        "receipt_sha256": "0e9b6104636f3e798b8e1da86346a7cbd8a27b783c750db93822914a249ff05e",
+        "ungraded": 0
+      },
+      "luna-shifts": {
+        "coverage": {
+          "finished": 120
+        },
+        "planned": 120,
+        "plans": [
+          "28e84d01551d20cc921c2a1ca3eac9c4d2dd28f96fee23398c01c69ab145534a"
+        ],
+        "receipt_sha256": "8d051e43909259e13b8d9fb70f70af8e40a119f0fc5e61b4e34525b137728b3a",
+        "ungraded": 0
+      },
+      "luna-worksheets": {
+        "coverage": {
+          "finished": 240
+        },
+        "planned": 240,
+        "plans": [
+          "9e9b12518b15657ee1a2363109e9f4d3e34b0d908f3c647174f0310f65de24b7"
+        ],
+        "receipt_sha256": "0756892a4445ed1a04e4429b4e60eeac145cc62cd0bafab3477bbe7a39a3d134",
+        "ungraded": 0
+      },
+      "matched-reviews": {
+        "coverage": {
+          "finished": 1092,
+          "interrupted": 1,
+          "malformed": 755
+        },
+        "partial_results_sha256": "f14b9565faf4e080d3ca73af5889fe7d09bddbac7e7717290e3b7c8748a846c6",
+        "planned": 1848,
+        "plans": [
+          "7246280b96d6a3b203f42c952154d1c2b765e70e598ae8ba6e98486d28c222b1"
+        ],
+        "raw_files_sha256": "2994ac4509a6db51c23de136794b2322ac2ab9b623f53c2efeec2c1fbddb9138",
+        "ungraded": 1
+      },
+      "minicpm": {
+        "coverage": {
+          "finished": 90
+        },
+        "planned": 90,
+        "plans": [
+          "d424d0e7f8b68cb5973073051d15ada59b244792a0a46b012a7b9676071057b3"
+        ],
+        "receipt_sha256": "b86660b3ffe9d235a5c0cbe14f992433aadcb3b184a4c9a75b444c8c237408e7",
+        "ungraded": 0
+      },
+      "qwen-fresh": {
+        "coverage": {
+          "finished": 180
+        },
+        "planned": 180,
+        "plans": [
+          "de6c2d5faa0977e2c2194821051b1147b6d65da7cc9e2da608e17dd66bfbe929"
+        ],
+        "receipt_sha256": "9bf083d4b8ee24d5307f6b391cdc3bb46ee915995af4e807b8f6c3bce06058b9",
+        "ungraded": 0
+      },
+      "qwen-transfer": {
+        "coverage": {
+          "finished": 179,
+          "interrupted": 1
+        },
+        "partial_results_sha256": "3460f8b80a05812c1905296d22736a4cd4ecd2af4cd6b17c030300c3d93798ac",
+        "planned": 180,
+        "plans": [
+          "1af0b2ab11a570c966d7734eacf0256ec1503abb59a7ff2fba345e1a806ee596"
+        ],
+        "raw_files_sha256": "7807facac793e702c59b065521f5b2bdbb10a873fc3b6c7a0f88015d2c5727db",
+        "ungraded": 1
+      },
+      "review-room": {
+        "coverage": {
+          "finished": 556,
+          "malformed": 116
+        },
+        "planned": 672,
+        "plans": [
+          "4c17e4f9a8030fddbd6c4507167d0d22bd61f8143a137e984ddb046dde447a73"
+        ],
+        "receipt_sha256": "cce7954ce66f111c2b9d53426823da7e0d64de55a09a912ed06fee0e829cbe58",
+        "ungraded": 0
+      },
+      "thinking-gemma": {
+        "coverage": {
+          "finished": 179,
+          "interrupted": 1
+        },
+        "partial_results_sha256": "f4dfbb00119e588b485207daa356b319c6d81c3692603481821ada1fc3e98f13",
+        "planned": 180,
+        "plans": [
+          "146dedd3b0b2fcf0a50de9c0c190044d824fae236c75f3833bdef9bdc9ee38fa"
+        ],
+        "raw_files_sha256": "40a2470199bfeae131c0ec9c698561463b899b72928adcfffe2e40c747b699c2",
+        "ungraded": 1
+      },
+      "thinking-gpt": {
+        "coverage": {
+          "finished": 269,
+          "interrupted": 1
+        },
+        "partial_results_sha256": "a0acc0a4fd91d861d6a125432d97f0e7f72cedef174680d234b6f5fe6cce04e4",
+        "planned": 270,
+        "plans": [
+          "ab93f2338f7b785782a3c70514111ee07dafa557e3bf916bf9a5b276d6986975"
+        ],
+        "raw_files_sha256": "3ea9ff46b938feb9978a489e1bcb60c8775d20d893eb3f6a263961254cc4a6b0",
+        "ungraded": 1
+      },
+      "thinking-qwen": {
+        "coverage": {
+          "finished": 270
+        },
+        "planned": 270,
+        "plans": [
+          "8beab8130b68939fc422a8ed25c10858634ff77444c5e1ffb5c2061e6a09bac2"
+        ],
+        "receipt_sha256": "3afc067431797e58dc9499045800713a7cab043b331678f7d0c0793ed194f4e7",
+        "ungraded": 0
+      },
+      "thinking-qwen-xhigh": {
+        "coverage": {
+          "finished": 90
+        },
+        "planned": 90,
+        "plans": [
+          "cf97643adbfbbce6fdf73714105fc709baaef58d301b23271eaac0e9f76d54d8"
+        ],
+        "receipt_sha256": "970bfcbb70159e3945bc898f043d1a106893b425eda4ed425f17d9181ff8f5c8",
+        "ungraded": 0
+      },
+      "transfer-1": {
+        "coverage": {
+          "finished": 240
+        },
+        "planned": 240,
+        "plans": [
+          "a075beb9cbeb36965bac3231cc8c4474ed8e11e15a5426e6934649d637216e40"
+        ],
+        "receipt_sha256": "d44c8bfc7170d9578486bb3a1947725d4000a117ca3219438592799909214446",
+        "ungraded": 0
+      },
+      "worksheets": {
+        "coverage": {
+          "finished": 144
+        },
+        "planned": 144,
+        "plans": [
+          "4a71f3076b9cad4b3970e9b2812492ac4520b4b0f94b96e7016dc04967e3de48"
+        ],
+        "receipt_sha256": "71b17e16bae60f950b11cdb12313cc75d3c23342c27f0f22990c45942dfc541b",
+        "ungraded": 0
+      }
+    }
+  }
+}
