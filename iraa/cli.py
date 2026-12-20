@@ -19,6 +19,7 @@ from . import (
     ollama,
     packets,
     relay,
+    review_budgets,
     review_study,
     shift_audit,
     shift_packets,
@@ -140,6 +141,8 @@ def parser() -> argparse.ArgumentParser:
     )
     sizes = commands.add_parser("budgets", help="measure per-call and total token limits on fieldwork")
     judges = commands.add_parser("reviews", help="compare local reviewers on the same matched proposals")
+    limits = commands.add_parser("review-budgets", help="compare responses to the same reviews at two limits")
+    _experiment(limits, multiple=True, seeds=", ".join(map(str, review_budgets.SEEDS)))
     queue = commands.add_parser(
         "shifts", help="compare local planning and first-error review on whole shifts"
     )
@@ -285,18 +288,25 @@ def _benchmark(args: argparse.Namespace) -> dict:
 
 
 def _reviews(args: argparse.Namespace) -> dict:
+    suite, seeds = (
+        (review_budgets, review_budgets.SEEDS)
+        if args.command == "review-budgets"
+        else (review_study, (7, 29, 53))
+    )
     if not args.model and (args.seed or args.freeze_only):
         raise ValueError("use seed and freeze-only for a new review study")
     if args.model:
         actors = tuple(ollama.resolve(spec) for spec in args.model)
-        plan = review_study.freeze(args.folder, actors, tuple(args.seed or (7, 29, 53)))
+        plan = suite.freeze(args.folder, actors, tuple(args.seed or seeds))
         if args.freeze_only:
             return {"plan_sha256": plan.sha256, "planned": plan.size}
     else:
-        plan = review_study.load(args.folder)
+        plan = suite.load(args.folder)
     if args.report:
+        if isinstance(plan, review_budgets.Plan):
+            return review_budgets.analyze(plan)
         return review_study.analyze(plan)
-    return _collect(args, plan, review_study.complete)
+    return _collect(args, plan, suite.complete)
 
 
 def _paired_study(args: argparse.Namespace) -> dict:
@@ -337,7 +347,7 @@ def dispatch(args: argparse.Namespace) -> dict:
         batch.validate(args.limit, args.batch_seconds, collecting=collect)
     if args.command == "budgets":
         return _budgets(args)
-    if args.command == "reviews":
+    if args.command in ("reviews", "review-budgets"):
         return _reviews(args)
     if args.command in ("shifts", "worksheets"):
         return _paired_study(args)
@@ -427,9 +437,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"iraa: {exc}", file=sys.stderr)
         return 2
     print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
-    if args.command in ("study", "benchmark", "reviews", "budgets", "shifts", "worksheets") and result.get(
-        "ungraded"
-    ):
+    if hasattr(args, "batch_seconds") and result.get("ungraded"):
         return 1
     if args.command == "fleet-audit" and result["matched"] != result["assigned"]:
         return 1

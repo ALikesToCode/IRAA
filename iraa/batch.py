@@ -6,7 +6,7 @@ from collections import Counter
 from collections.abc import Callable
 from time import monotonic
 
-from . import evidence, plan, review_study
+from . import evidence, plan, review_budgets, review_study
 
 Progress = Callable[[int, int, str], None]
 
@@ -18,7 +18,9 @@ def validate(limit: int | None, seconds: int | None, *, collecting: bool) -> Non
 
 
 def status(spec: plan.Plan | review_study.Plan) -> dict:
-    if isinstance(spec, review_study.Plan):
+    if isinstance(spec, review_budgets.Plan):
+        counts = Counter(r.status for r in review_budgets.records(spec))
+    elif isinstance(spec, review_study.Plan):
         counts = Counter(r.status for r in review_study._read_all(spec))
     else:
         counts = Counter(r.status for r in evidence.records(spec))
