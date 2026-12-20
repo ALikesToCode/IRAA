@@ -9,6 +9,8 @@ from contextlib import closing
 from pathlib import Path
 
 from . import benchmark, collection, evidence, grant, review_budgets, review_holds, review_study
+from .checklist_study import Plan as ChecklistPlan
+from .checklist_study import records as checklist_records
 from .collection import Study
 from .grant_budget import Budget
 from .protocol import Model, decode
@@ -31,7 +33,9 @@ def _charges(spec: Study) -> Iterator[tuple[Model, Turn]]:
     if isinstance(spec, review_study.Plan):
         records: Iterator[review_study.Decision]
         marker = spec.root / review_holds.MARKER
-        if isinstance(spec, review_budgets.Plan) and (marker.exists() or marker.is_symlink()):
+        if isinstance(spec, ChecklistPlan):
+            records = (row for row in checklist_records(spec) if row.status != "withheld")
+        elif isinstance(spec, review_budgets.Plan) and (marker.exists() or marker.is_symlink()):
             review_holds.verify(spec)
             rows, holds = review_holds.classify(spec)
             records = (row for row in rows if row.index not in holds)
