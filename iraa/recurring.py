@@ -195,7 +195,9 @@ def analyze(groups: Groups) -> dict:
     }
 
 
-def replay(paths: list[Path], allowance: int | None = None) -> dict:
+def load_samples(
+    paths: list[Path], allowance: int | None = None
+) -> tuple[Groups, dict[str, str], list[dict]]:
     if allowance is not None:
         groups = {}
         sources = {}
@@ -218,6 +220,11 @@ def replay(paths: list[Path], allowance: int | None = None) -> dict:
         repeats = []
     else:
         groups, sources, repeats = profiles.matched_samples(paths)
+    return groups, sources, repeats
+
+
+def replay(paths: list[Path], allowance: int | None = None) -> dict:
+    groups, sources, repeats = load_samples(paths, allowance)
     return {**analyze(groups), "sources": sources, "repeats": repeats}
 
 
