@@ -35,3 +35,5 @@ python3 -m iraa.handoff_study runs/local-handoff-1123 --verify
 ```
 
 To run the two presentations on the grant, use a separate study folder, omit `--local-reviewer` at freeze and pass `--grant` with `--resume`. Use seed 1117 for a separate set of proposals where available. Local calls never enter the grant ledger.
+
+Replay the two sealed reviews with `python3 -m iraa.review_overlap runs/luna-handoff-1123 runs/local-handoff-1123`. Each column of approvals counts both the assignments affected and the distinct proposals. A shared verdict on three identical submissions affects three jobs and consumes one review call. The comparison checks every selected record and its proposed change against the other presentation before counting.
