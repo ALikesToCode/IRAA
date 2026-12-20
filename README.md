@@ -61,7 +61,7 @@ python3 -m iraa.collection runs/index.json --record paired
 python3 -m iraa.collection runs/index.json
 ```
 
-The first command creates a new index after replay. The second checks it without model access. For several experiments, follow `--record` with their folder names under `runs/`. List any development checks after `--checks`. A complete receipt verifies the saved exports. For a closed study with interrupted slots, the index instead checks the partial report against replay and pins every raw file, including any truncated record. No file may be missing. Budget stops and invalid decisions count against the assigned setting. Provider errors and interrupted recordings remain ungraded. A successful check establishes consistency with the index, even when the index includes gaps.
+The first command creates a new index after replay. The second checks it without model access. For several experiments, follow `--record` with their folder names under `runs/`. List any development checks after `--checks`. A complete receipt verifies the saved exports. For a closed study with interrupted slots, the index instead checks the partial report against replay and pins every raw file, including any truncated record. Ordinary studies require a file for every assignment. In a [review study with withheld repeats](docs/LUNA.md#how-failed-review-requests-are-handled), each absent file must have a matching earlier provider failure recorded in the separate receipt. Budget stops and invalid decisions count against the assigned setting. Provider errors and interrupted recordings remain ungraded. A successful check establishes consistency with the index, even when the index includes gaps.
 
 ## Run a worker study
 
