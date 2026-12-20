@@ -1,4 +1,4 @@
-"""Collect untouched journal and review assignments after offline verification of input counts."""
+"""Collect untouched hosted assignments using full reservations or verified input counts."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from . import bill_wording, collection, deck_study, grant, handoff_study, permit_study
-from .count_budget import CountedBudget
+from .count_budget import CountedBudget, FullReservationBudget
 from .dockets import study as journals
 from .grant_counts import parse_slots, verify
 from .protocol import Query
@@ -17,11 +17,14 @@ from .transport import Output, ProviderError
 
 
 def collect(
-    folder: Path, proof: list[tuple[Path, int]], *, workers: int = 1, limit: int | None = None
+    folder: Path, proof: list[tuple[Path, int]] | None, *, workers: int = 1, limit: int | None = None
 ) -> dict:
     root = Path.cwd()
-    budget = CountedBudget(root)
-    verify(budget, proof)
+    if proof is None:
+        budget = FullReservationBudget(root)
+    else:
+        budget = CountedBudget(root)
+        verify(budget, proof)
     budget.check_room()
     grant._credential(root / ".env")
     _, spec = collection.read(folder)
@@ -58,12 +61,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("study", type=Path)
     parser.add_argument("--grant", action="store_true", required=True)
     parser.add_argument("--resume", action="store_true", required=True)
-    parser.add_argument("--proof", nargs="+", required=True, metavar="STUDY:INDEX")
+    accounting = parser.add_mutually_exclusive_group(required=True)
+    accounting.add_argument("--proof", nargs="+", metavar="STUDY:INDEX")
+    accounting.add_argument("--full-reserve", action="store_true", help="for ledgers without input counts")
     parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--limit", type=int)
     args = parser.parse_args(argv)
     try:
-        result = collect(args.study, parse_slots(args.proof), workers=args.workers, limit=args.limit)
+        slots = None if args.full_reserve else parse_slots(args.proof)
+        result = collect(args.study, slots, workers=args.workers, limit=args.limit)
     except (OSError, sqlite3.Error, ValueError, TypeError, ProviderError) as exc:
         print(f"counted study: {exc}", file=sys.stderr)
         return 2

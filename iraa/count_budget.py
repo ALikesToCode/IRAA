@@ -53,6 +53,17 @@ def _bounds(db: sqlite3.Connection) -> dict:
     }
 
 
+class FullReservationBudget(Budget):
+    """Keep the original full-context holds on ledgers without input counts."""
+
+    @staticmethod
+    def _totals(db: sqlite3.Connection) -> dict:
+        # Recheck inside each reservation transaction in case calibration started after preflight.
+        if _exists(db):
+            raise ValueError("this ledger has input counts, supply --proof with every receipt")
+        return Budget._totals(db)
+
+
 class CountedBudget(Budget):
     """Use an exact input count plus the model's entire output window on eligible calls."""
 

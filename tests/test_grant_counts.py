@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 from iraa import counted_study, grant, grant_audit, grant_counts
-from iraa.count_budget import MAX_GENERATION, CountedBudget
+from iraa.count_budget import MAX_GENERATION, CountedBudget, FullReservationBudget
 from iraa.dockets import study
 from iraa.domain import digest, encode
 from iraa.grant_budget import CAP, CONTEXT, Budget
@@ -42,6 +42,21 @@ class CountTests(unittest.TestCase):
             except ProviderError:
                 pass
         return grant_counts._requests(self.plan.root, 1)[0][0]
+
+    def test_full_reservations_refuse_switching_after_calibration(self):
+        baseline = FullReservationBudget(self.root)
+        self.assertEqual(baseline.status(), self.budget.status())
+        baseline.check_room()
+        self.initialize()
+        before = self.budget.status()
+        with self.assertRaisesRegex(ValueError, "supply --proof"):
+            baseline.reserve("unopened", "high")
+        with patch("iraa.grant._send") as send, self.assertRaisesRegex(ValueError, "supply --proof"):
+            counted_study.collect(self.plan.root, None)
+        send.assert_not_called()
+        self.assertEqual(before, self.budget.status())
+        with self.assertRaisesRegex(ValueError, "missing inputs"):
+            counted_study.collect(self.plan.root, [])
 
     def test_measured_control_and_exact_receipts_leave_original_log_unchanged(self):
         self.initialize()

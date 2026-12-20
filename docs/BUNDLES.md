@@ -23,8 +23,8 @@ A timeout or a truncated generation loses its entire document. An otherwise read
 
 ```sh
 python3 -m iraa.deck_study runs/luna-deck-shift-plan --freeze shift-plan
-python3 -m iraa.counted_study runs/luna-deck-shift-plan --grant --resume --proof "$@"
+python3 -m iraa.counted_study runs/luna-deck-shift-plan --grant --resume --full-reserve
 python3 -m iraa.deck_study runs/luna-deck-shift-plan --verify
 ```
 
-The middle line needs the full list of [count and receipt slots](GRANT.md#accounting-after-a-lost-connection) as shell arguments. Only that line can contact the grant provider. The final line checks the source, all calls, grading and exported bytes offline.
+Only the middle line contacts the grant provider. The final line checks the source, all calls, grading and exported bytes offline. Use `--full-reserve` with a [grant ledger](GRANT.md#local-setup) that has no input counts. If the ledger already holds counts, replace `--full-reserve` with `--proof` and the full list of [count and receipt slots](GRANT.md#accounting-after-a-lost-connection). The collector checks the existing ledger before opening any document.

@@ -62,6 +62,8 @@ python3 -m iraa grant-budget
 
 To register an offline match, pass the unknown slot followed by its earlier reference, for example `python3 -m iraa.grant_counts --link-prior runs/luna-review-room:101 runs/luna-review-room:41`. This command requires an idle ledger with a measured control. It rejects ambiguous evidence, conflicting usage, a later reference or a second link to the same hold. It only adds links. Both original receipts and the ungraded outcome stay unchanged.
 
+For a ledger without input counts, `python3 -m iraa.counted_study runs/STUDY --grant --resume --full-reserve` collects a frozen journal, handoff, permit, bill wording or packet study under the original full-context reservations. This works without any prior failures or calibration. Once the ledger has a count receipt or an open count, the command refuses this mode. Keep the same ledger and supply the proofs.
+
 After registration use `python3 -m iraa.counted_study runs/STUDY --grant --resume --proof runs/luna-check:0 runs/luna-recovery:109` for a journal or its hosted handoff. List the control, **all** counted slots and both sides of every offline link for verification and collection. This entry point checks the request fingerprints offline before opening new assignments. It uses the frozen generation transport and trial logic. Ordinary collection commands use the original ledger rules and cannot apply the tighter bounds. Keep the original offline `--verify` commands for each experiment.
 
 ## Matched design

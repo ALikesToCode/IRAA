@@ -1,3 +1,5 @@
+import contextlib
+import io
 import json
 import tempfile
 import unittest
@@ -155,6 +157,28 @@ class DeckStudyTest(unittest.TestCase):
         plan.file(0).write_text(plan.file(1).read_text())
         with self.assertRaisesRegex(ValueError, "reservation"):
             list(deck_study.records(plan))
+
+    def test_new_workspace_runs_without_lost_connection_or_count_control(self):
+        spec = deck_study.freeze(self.root / "fresh", "field-review")
+        budget = CountedBudget(self.root)
+        budget.initialize()
+        args = [str(spec.root), "--grant", "--resume", "--full-reserve"]
+        with (
+            patch("pathlib.Path.cwd", return_value=self.root),
+            patch("iraa.grant._credential", return_value=b"private-test"),
+            patch("iraa.grant._send", return_value=response()) as send,
+            contextlib.redirect_stdout(io.StringIO()),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            for invalid in (args[:-1], args + ["--proof", "control:0"], args[:1] + args[2:]):
+                with self.assertRaises(SystemExit):
+                    counted_study.main(invalid)
+            send.assert_not_called()
+            self.assertEqual(counted_study.main(args), 0)
+            self.assertEqual(counted_study.main(args), 0)
+            self.assertEqual(deck_study.main([str(spec.root), "--verify"]), 0)
+            self.assertEqual(send.call_count, 4)
+        self.assertTrue(grant_audit.reconcile(budget, [spec.root])["balanced"])
 
     def test_counted_study_and_grant_audit_reconcile_all_calls_offline(self):
         spec = deck_study.freeze(self.root / "study", "short-work")
