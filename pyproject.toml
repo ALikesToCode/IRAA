@@ -5,6 +5,9 @@ description = "Reproducible work samples for comparing agents by verified outcom
 requires-python = ">=3.12"
 dependencies = []
 
+[project.scripts]
+iraa = "iraa.cli:main"
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
