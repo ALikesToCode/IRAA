@@ -12,6 +12,7 @@ from . import (
     bill_wording,
     collection,
     deck_study,
+    fallback_study,
     grant,
     handoff_study,
     number_study,
@@ -52,6 +53,11 @@ def collect(
         if done % 10 == 0 or done == total or status != "finished":
             print(f"trial {done}/{total} {status}", file=sys.stderr, flush=True)
 
+    if isinstance(spec, fallback_study.Plan) and workers == 1 and limit is None:
+        used = sum(seat_study._used(r) for r in fallback_study.records(spec))
+        if budget.status()["remaining"] + used < fallback_study.MIN_START:
+            raise ValueError("insufficient allowance for the fallback study")
+        return fallback_study.complete(spec, infer, grant.resolve, progress)
     if isinstance(spec, seat_study.Plan) and workers == 1 and limit is None:
         used = sum(seat_study._used(r) for r in seat_study.records(spec))
         if budget.status()["remaining"] + used < seat_study.MIN_START:

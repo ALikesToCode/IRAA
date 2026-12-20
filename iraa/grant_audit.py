@@ -13,6 +13,7 @@ from . import (
     collection,
     deck_study,
     evidence,
+    fallback_study,
     grant,
     handoff_study,
     permit_study,
@@ -53,7 +54,9 @@ def _charges(spec: Study) -> Iterator[tuple[Model, Turn]]:
     if isinstance(spec, review_study.Plan):
         records: Iterator[review_study.Decision]
         marker = spec.root / review_holds.MARKER
-        if isinstance(spec, seat_study.Plan):
+        if isinstance(spec, fallback_study.Plan):
+            records = (row for row in fallback_study.records(spec) if row.status != "withheld")
+        elif isinstance(spec, seat_study.Plan):
             records = (row for row in seat_study.records(spec) if row.status != "withheld")
         elif isinstance(spec, handoff_study.Plan):
             records = (row for row in handoff_study.records(spec) if row.status != "withheld")
