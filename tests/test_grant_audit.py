@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from iraa import grant
 from iraa.grant_budget import Budget
+from iraa.transport import ProviderError
 from tests.test_grant import NAME, cli, response
 
 
@@ -64,6 +65,22 @@ class ReconciliationTest(unittest.TestCase):
         self.assertFalse(changed["balanced"])
         self.assertEqual((changed["unmatched_usage"], changed["unmatched_evidence"]), (1, 1))
 
+    def test_equal_numbers_of_failed_calls_and_holds_do_not_prove_a_match(self):
+        self.send.return_value = (400, b"")
+        with self.assertRaises(ProviderError):
+            cli("shifts", "failed", *self.flags)
+        self.send.return_value = response()
+        cli("shifts", "failed", "--grant", "--resume")
+        first = cli(*self.audit, "failed")
+        self.assertEqual(first["matched_without_usage"], 1)
+        with closing(sqlite3.connect(self.budget.path)) as db, db:
+            db.execute("UPDATE calls SET effort='medium' WHERE status='http_400'")
+        result = cli(*self.audit, "failed")
+        self.assertEqual(result["matched_without_usage"], 0)
+        self.assertEqual((result["holds_without_evidence"], result["no_output_without_hold"]), (1, 1))
+        self.assertEqual(first["held"], result["held"])
+        self.assertFalse(result["balanced"])
+
     def test_incomplete_tampered_or_unsettled_evidence_is_never_balanced(self):
         cli("shifts", "shift", *self.flags, "--limit", "1")
         with self.assertRaisesRegex(ValueError, "unsealed"):
@@ -71,7 +88,10 @@ class ReconciliationTest(unittest.TestCase):
         cli("shifts", "shift", "--grant", "--resume")
         self.assertTrue(cli(*self.audit, "shift")["balanced"])
         self.budget.reserve("unknown", "low")
-        self.assertFalse(cli(*self.audit, "shift")["balanced"])
+        report = cli(*self.audit, "shift")
+        self.assertFalse(report["balanced"])
+        self.assertEqual(report["holds_without_evidence"], 1)
+        self.assertEqual(report["matched_without_usage"], 0)
         evidence = Path("shift/trials/000000.jsonl")
         evidence.write_text(evidence.read_text().replace('"output_tokens":50', '"output_tokens":51'))
         with self.assertRaisesRegex(ValueError, "invalid evidence"):

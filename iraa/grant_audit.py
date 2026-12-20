@@ -15,6 +15,7 @@ from .protocol import Model, decode
 from .transport import Turn
 
 type Charge = tuple[str, str, int, int]
+type Request = tuple[str, str]
 
 
 def _plans(root: Path) -> Iterator[Study]:
@@ -60,7 +61,7 @@ def _charges(spec: Study) -> Iterator[tuple[Model, Turn]]:
             yield actor, evidence._turn(item)
 
 
-def _count(spec: Study, charges: Counter[Charge]) -> dict:
+def _count(spec: Study, charges: Counter[Charge], errors_seen: Counter[Request]) -> dict:
     calls = inputs = outputs = errors = 0
     checked = set()
     for actor, turn in _charges(spec):
@@ -71,6 +72,7 @@ def _count(spec: Study, charges: Counter[Charge]) -> dict:
         calls += 1
         if turn.output is None:
             errors += 1
+            errors_seen[turn.request_sha256, actor.effort] += 1
             continue
         answer = turn.output
         inputs += answer.input_tokens
@@ -84,21 +86,24 @@ def reconcile(budget: Budget, folders: list[Path]) -> dict:
         raise ValueError("provide all grant studies")
     start = budget.status()
     seen: Counter[Charge] = Counter()
+    no_output: Counter[Request] = Counter()
     studies = {}
     for root in folders:
         for spec in _plans(root):
             if spec.sha256 in studies:
                 raise ValueError("duplicate grant study")
-            studies[spec.sha256] = _count(spec, seen)
+            studies[spec.sha256] = _count(spec, seen, no_output)
 
     uri = budget.path.absolute().as_uri() + "?mode=ro"
     with closing(sqlite3.connect(uri, uri=True)) as db:
+        db.execute("BEGIN")
         charged = Counter(
             db.execute(
                 """SELECT request_sha256, effort, input_tokens, output_tokens
                FROM calls WHERE status='measured'"""
             )
         )
+        held = Counter(db.execute("SELECT request_sha256, effort FROM calls WHERE status!='measured'"))
     if start != budget.status():
         raise ValueError("ledger changed during audit")
     unmatched_usage = (charged - seen).total()
@@ -113,5 +118,9 @@ def reconcile(budget: Budget, folders: list[Path]) -> dict:
         "matched_calls": (charged & seen).total(),
         "unmatched_usage": unmatched_usage,
         "unmatched_evidence": unmatched_evidence,
+        "matched_without_usage": (held & no_output).total(),
+        "holds_without_evidence": (held - no_output).total(),
+        "no_output_without_hold": (no_output - held).total(),
+        "maximum_accounted_tokens": start["measured"] + start["held"],
         "balanced": balanced,
     }

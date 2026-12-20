@@ -32,6 +32,8 @@ python3 -m iraa grant-budget --audit runs/luna-check runs/luna
 
 The audit replays each sealed trial and review and matches every request fingerprint, effort and pair of token counts to the ledger. Repeated calls count repeatedly. Unfinished files, a different adapter, an unresolved reservation or a missing study prevent a clean result. The audit never reads the key. It checks local consistency. It cannot verify provider billing.
 
+`matched_without_usage` counts failed turns whose request fingerprint and effort match a reservation without measured usage. `holds_without_evidence` and `no_output_without_hold` expose gaps in either direction. A match does not recover a missing token count or release the reservation. `maximum_accounted_tokens` includes every outstanding reservation at its full size. Only `measured` reports actual token receipts. A local decision to withhold a repeated review input spends no tokens and creates no remote call.
+
 The frozen version 1 plan and raw result schema carry a local-only `external_fee_usd` placeholder of zero. Ignore it for hosted calls. The current `report` command and grant reconciliation return `null` for an unknown hosted fee. Obtain any monetary amount from the provider's billing record. The token ledger is the accounting source for this experiment.
 
 ## Matched design
