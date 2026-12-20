@@ -8,7 +8,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from . import field_packets, ollama, packets
+from . import field_packets, fleet_probe, ollama, packets
 from .activity import activity
 from .controls import check
 from .dashboard import render
@@ -33,6 +33,7 @@ def _selection(parser: argparse.ArgumentParser, split: str) -> None:
 def parser() -> argparse.ArgumentParser:
     app = argparse.ArgumentParser(prog="iraa", description=__doc__)
     commands = app.add_subparsers(dest="command", required=True)
+    commands.add_parser("fleet-audit", help="check the installed selector on synthetic profiles offline")
     listing = commands.add_parser("list", help="list workflows and splits")
     listing.add_argument("--suite", choices=("core", "fieldwork"), default="core")
     packet = commands.add_parser("packets", help="export separate blinded worker or review packets")
@@ -102,6 +103,8 @@ def _freeze(args: argparse.Namespace) -> dict:
 
 
 def dispatch(args: argparse.Namespace) -> dict:
+    if args.command == "fleet-audit":
+        return fleet_probe.installed()
     if args.command == "packets":
         suite = field_packets if args.suite == "fieldwork" else packets
         return suite.prepare(args.folder, args.seed, args.role)
@@ -145,4 +148,6 @@ def main(argv: list[str] | None = None) -> int:
         print(f"iraa: {exc}", file=sys.stderr)
         return 2
     print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
+    if args.command == "fleet-audit" and result["matched"] != result["assigned"]:
+        return 1
     return 0
