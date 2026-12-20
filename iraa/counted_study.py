@@ -1,0 +1,69 @@
+"""Collect untouched journal assignments after offline verification of input counts."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sqlite3
+import sys
+from pathlib import Path
+
+from . import collection, grant, handoff_study
+from .count_budget import CountedBudget
+from .dockets import study as journals
+from .grant_counts import parse_slots, verify
+from .protocol import Query
+from .transport import Output, ProviderError
+
+
+def collect(
+    folder: Path, proof: list[tuple[Path, int]], *, workers: int = 1, limit: int | None = None
+) -> dict:
+    root = Path.cwd()
+    budget = CountedBudget(root)
+    verify(budget, proof)
+    budget.check_room()
+    grant._credential(root / ".env")
+    _, spec = collection.read(folder)
+
+    def infer(request: Query, remaining_ms: int) -> Output:
+        if remaining_ms <= 0 or request.token_limit < 16:
+            raise TimeoutError("insufficient allowance for generation")
+        try:
+            return grant._call(request, remaining_ms, budget, grant._credential(root / ".env"))
+        except TimeoutError:
+            raise
+        except (OSError, sqlite3.Error, ValueError):
+            raise ProviderError("check grant configuration and count receipts") from None
+
+    def progress(done: int, total: int, status: str) -> None:
+        if done % 10 == 0 or done == total or status != "finished":
+            print(f"trial {done}/{total} {status}", file=sys.stderr, flush=True)
+
+    if isinstance(spec, journals.Study):
+        return journals.complete(spec, infer, grant.resolve, progress, workers=workers, limit=limit)
+    if isinstance(spec, handoff_study.Plan) and not spec.selected_only and workers == 1:
+        return handoff_study.complete(spec, infer, grant.resolve, progress, limit=limit)
+    raise ValueError("expected a journal or single-worker hosted handoff study")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("study", type=Path)
+    parser.add_argument("--grant", action="store_true", required=True)
+    parser.add_argument("--resume", action="store_true", required=True)
+    parser.add_argument("--proof", nargs="+", required=True, metavar="STUDY:INDEX")
+    parser.add_argument("--workers", type=int, default=1)
+    parser.add_argument("--limit", type=int)
+    args = parser.parse_args(argv)
+    try:
+        result = collect(args.study, parse_slots(args.proof), workers=args.workers, limit=args.limit)
+    except (OSError, sqlite3.Error, ValueError, TypeError, ProviderError) as exc:
+        print(f"counted study: {exc}", file=sys.stderr)
+        return 2
+    print(json.dumps(result, indent=2, sort_keys=True))
+    return int(bool(result.get("ungraded") or result.get("worker_ungraded")))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

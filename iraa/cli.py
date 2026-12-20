@@ -36,11 +36,11 @@ from .activity import activity
 from .allowances import compare as compare_limits
 from .backtest import backtest
 from .controls import check
+from .count_budget import CountedBudget
 from .dashboard import render
 from .diagnostics import diagnostics
 from .evidence import records
 from .fieldwork import CATALOG, field_cases
-from .grant_budget import Budget
 from .guide import build as guide_data
 from .guide import render as render_guide
 from .history import historical
@@ -373,7 +373,7 @@ def _budgets(args: argparse.Namespace) -> dict:
 
 def dispatch(args: argparse.Namespace) -> dict:
     if args.command == "grant-budget":
-        budget = Budget(Path.cwd())
+        budget = CountedBudget(Path.cwd())
         try:
             if args.init:
                 budget.initialize()
