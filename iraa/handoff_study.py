@@ -12,7 +12,7 @@ from datetime import UTC, datetime
 from hashlib import sha256
 from pathlib import Path
 
-from . import evidence, grant, review_changes, review_handoff, review_study, study
+from . import evidence, grant, ollama, review_changes, review_handoff, review_study, study
 from .dockets import study as journals
 from .domain import digest, encode
 from .protocol import Model, decode
@@ -29,18 +29,26 @@ class Plan(review_study.Plan):
     jobs: tuple[review_handoff.Job, ...]
     groups: tuple[str, ...]
 
+    @property
+    def selected_only(self) -> bool:
+        return self.reviewers[0].backend.startswith("ollama/")
 
-def _prepare(root: Path, source: str, actor: Model, created: str) -> tuple[Plan, dict]:
+
+def _prepare(
+    root: Path, source: str, actor: Model, created: str, local: Model | None = None
+) -> tuple[Plan, dict]:
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}", source):
         raise ValueError("use the journal folder name beside the review")
     if datetime.fromisoformat(created).utcoffset() is None or grant.resolve(actor.label) != actor:
         raise ValueError("unknown settings or missing time zone")
+    if local and (not local.backend.startswith("ollama/") or "cloud" in local.name.lower()):
+        raise ValueError("expected a local reviewer")
     original = journals.load(root.parent / source)
     if actor not in original.design.workers:
         raise ValueError("review setting must match a worker")
     receipt = journals._publish(original, journals.analyze(original), offline=True)
     rows = [assess(r) for r in evidence.records(original) if r.trial.worker == actor]
-    items, jobs, groups = review_handoff.prepare(rows)
+    items, jobs, groups = review_handoff.prepare(rows, selected_only=local is not None)
     if not jobs or len(jobs) * 2 != len(rows):
         raise ValueError("missing journal positions")
     modules = (
@@ -55,10 +63,14 @@ def _prepare(root: Path, source: str, actor: Model, created: str) -> tuple[Plan,
         "grant",
         "grant_budget",
     )
+    if local:
+        modules += ("ollama",)
     manifest = {
         "format": "iraa-handoff-review/1",
         "created_utc": created,
-        "reviewer": asdict(actor),
+        "reviewer": asdict(local or actor),
+        "worker": asdict(actor),
+        "selected_only": local is not None,
         "source": source,
         "journal": receipt,
         "deadline_ms": DEADLINE_MS,
@@ -69,12 +81,12 @@ def _prepare(root: Path, source: str, actor: Model, created: str) -> tuple[Plan,
         "mapping_sha256": digest([[asdict(j) for j in jobs], groups]),
         "code": {m: sha256(Path(__file__).with_name(m + ".py").read_bytes()).hexdigest() for m in modules},
     }
-    plan = Plan(root, (actor,), items, digest(manifest), jobs, groups)
+    plan = Plan(root, (local or actor,), items, digest(manifest), jobs, groups)
     return plan, {"manifest": manifest, "sha256": plan.sha256}
 
 
-def freeze(root: Path, source: str, actor: Model) -> Plan:
-    plan, doc = _prepare(root, source, actor, datetime.now(UTC).isoformat())
+def freeze(root: Path, source: str, actor: Model, *, local: Model | None = None) -> Plan:
+    plan, doc = _prepare(root, source, actor, datetime.now(UTC).isoformat(), local)
     root.mkdir(mode=0o700, exist_ok=False)
     (root / "decisions").mkdir(mode=0o700)
     with (root / _FILE).open("x", encoding="utf-8") as out:
@@ -91,8 +103,9 @@ def load(root: Path) -> Plan:
         if not isinstance(doc, dict):
             raise TypeError("expected a manifest")
         manifest = doc["manifest"]
-        actor = Model(**manifest["reviewer"])
-        plan, expected = _prepare(root, manifest["source"], actor, manifest["created_utc"])
+        actor = Model(**manifest["worker"])
+        local = Model(**manifest["reviewer"]) if manifest["selected_only"] else None
+        plan, expected = _prepare(root, manifest["source"], actor, manifest["created_utc"], local)
     except (KeyError, AttributeError, TypeError) as exc:
         raise ValueError("invalid handoff review plan") from exc
     if encode(doc) != encode(expected):
@@ -126,7 +139,10 @@ def records(spec: Plan) -> Iterator[Decision]:
 def _export(spec: Plan, rows: list[Decision], offline: bool) -> dict:
     if any(r.status in ("interrupted", "missing") for r in rows):
         raise ValueError("incomplete handoff review")
-    result = {"plan_sha256": spec.sha256, **review_handoff.report(spec.jobs, rows)}
+    result = {
+        "plan_sha256": spec.sha256,
+        **review_handoff.report(spec.jobs, rows, selected_only=spec.selected_only),
+    }
     scores = study._json(result)
     files = [(r.index, study._hash(spec.path(r.index))) for r in rows if r.turn is not None]
     receipt = {
@@ -199,24 +215,31 @@ def main(argv: list[str] | None = None) -> int:
     action.add_argument("--source", help="freeze from this sibling journal folder")
     action.add_argument("--resume", action="store_true")
     action.add_argument("--verify", action="store_true")
-    parser.add_argument("--setting")
+    parser.add_argument("--setting", help="journal worker to review")
+    parser.add_argument("--local-reviewer", help="freeze a local review of signed rows only")
     parser.add_argument("--grant", action="store_true")
     parser.add_argument("--limit", type=int)
     args = parser.parse_args(argv)
-    if args.resume != args.grant or (not args.resume and args.limit is not None):
-        parser.error("only --resume requires --grant and accepts --limit")
+    if not args.resume and (args.grant or args.limit is not None):
+        parser.error("use --grant and --limit only for collection")
+    if args.local_reviewer is not None and not args.source:
+        parser.error("choose the local reviewer when freezing the study")
     if bool(args.setting) != bool(args.source):
         parser.error("use --setting with --source only")
     try:
         if args.source:
-            plan = freeze(args.study, args.source, grant.resolve(args.setting))
+            reviewer = ollama.resolve(args.local_reviewer) if args.local_reviewer is not None else None
+            plan = freeze(args.study, args.source, grant.resolve(args.setting), local=reviewer)
             result = {"planned": plan.size, "jobs": len(plan.jobs), "plan_sha256": plan.sha256}
         else:
             plan = load(args.study)
-            if args.resume:
+            if args.resume and args.grant == plan.selected_only:
+                parser.error("use --grant only for hosted review collection")
+            adapter = ollama if plan.selected_only else grant
+            if args.grant:
                 grant.preflight()
             result = complete(
-                plan, grant.infer, grant.resolve, _progress, offline=args.verify, limit=args.limit
+                plan, adapter.infer, adapter.resolve, _progress, offline=args.verify, limit=args.limit
             )
     except (OSError, ValueError, ProviderError) as exc:
         print(f"handoff review: {exc}", file=sys.stderr)

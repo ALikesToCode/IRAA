@@ -65,6 +65,44 @@ class HandoffTest(unittest.TestCase):
             sibling = samples("review", 1123, 12)[case.variant]
             self.assertEqual(selected.facts, sibling.facts)
 
+    def test_local_reader_only_sees_identical_selected_proposals(self):
+        hosted = self.prepare()
+        reviewer = replace(ACTOR, name="local:1", backend="ollama/test")
+        folder = self.root / "second-reader"
+        plan = handoff_study.freeze(folder, "journal", ACTOR, local=reviewer)
+        self.assertEqual((plan.size, len(plan.jobs)), (2, 6))
+        self.assertEqual(plan.items, tuple(p for p in hosted.items if p.condition == "selected"))
+        for job, original in zip(plan.jobs, hosted.jobs, strict=True):
+            assert job.decisions and original.decisions
+            self.assertEqual(len(job.decisions), 1)
+            self.assertEqual(replace(job, decisions=original.decisions), original)
+            self.assertEqual(plan.items[job.decisions[0]], hosted.items[original.decisions[1]])
+        with self.assertRaisesRegex(ValueError, "expected a local reviewer"):
+            handoff_study.freeze(self.root / "bad", "journal", ACTOR, local=ACTOR)
+        with self.assertRaisesRegex(ValueError, "reviewer changed"):
+            handoff_study.complete(plan, self.judge, lambda _: ACTOR, Mock())
+        self.judge.assert_not_called()
+        with (
+            patch("iraa.grant.preflight", side_effect=AssertionError),
+            patch("iraa.grant.infer", side_effect=AssertionError),
+            patch("iraa.ollama.resolve", return_value=reviewer) as lookup,
+            patch("iraa.ollama.infer", self.judge),
+            patch("sys.stdout"),
+            patch("sys.stderr"),
+        ):
+            for flags in ([str(folder), "--resume", "--grant"], [str(hosted.root), "--resume"]):
+                with self.assertRaises(SystemExit):
+                    handoff_study.main(flags)
+            self.assertEqual(handoff_study.main([str(folder), "--resume"]), 0)
+            self.assertEqual(handoff_study.main([str(folder), "--verify"]), 0)
+            lookup.assert_called_once_with(reviewer.label)
+        self.assertEqual(self.judge.call_count, 2)
+        data = json.loads((folder / "results.json").read_bytes())
+        self.assertEqual(list(data["presentations"]), ["selected"])
+        self.assertEqual(data["presentations"]["selected"]["jobs"], {"accept_correct": 6})
+        self.assertIsNone(data["contrast"])
+        self.assertEqual(collection.snapshot(self.root, [folder.name], [])["studies"]["counts"]["planned"], 2)
+
     def test_pause_then_finish_and_verify_distinct_requests(self):
         spec = self.prepare()
         partial = handoff_study.complete(spec, self.judge, grant.resolve, Mock(), limit=3)

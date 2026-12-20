@@ -28,7 +28,7 @@ class Job:
     verified: bool
     damage: bool
     # A job that cannot go to review keeps its place and has no decision index.
-    decisions: tuple[int, int] | None
+    decisions: tuple[int, ...] | None
 
 
 def _select(case: Case) -> Case:
@@ -77,7 +77,9 @@ def _proposals(row: Outcome) -> list[LimitedProposal]:
     return proposals
 
 
-def prepare(rows: list[Outcome]) -> tuple[tuple[LimitedProposal, ...], tuple[Job, ...], tuple[str, ...]]:
+def prepare(
+    rows: list[Outcome], *, selected_only: bool = False
+) -> tuple[tuple[LimitedProposal, ...], tuple[Job, ...], tuple[str, ...]]:
     """Share one decision per distinct presentation, even across record positions."""
     unique = {}
     group = {}
@@ -89,13 +91,15 @@ def prepare(rows: list[Outcome]) -> tuple[tuple[LimitedProposal, ...], tuple[Job
             continue
         keys = []
         for item in _proposals(row):
+            if selected_only and item.condition != "selected":
+                continue
             key = digest(item.public)
             if key in unique and unique[key].correct != item.correct:
                 raise ValueError("identical review evidence has conflicting grades")
             unique[key] = item
             keys.append(key)
         for key in keys:
-            if group.setdefault(key, keys[1]) != keys[1]:
+            if group.setdefault(key, keys[-1]) != keys[-1]:
                 raise ValueError("a full proposal maps to more than one selected record")
         sub = row.submissions[0] if row.submissions else None
         claim = sub.report.status if sub and sub.report else None
@@ -105,13 +109,13 @@ def prepare(rows: list[Outcome]) -> tuple[tuple[LimitedProposal, ...], tuple[Job
     order = sorted(unique, key=lambda key: digest(["review-handoff/1", key]))
     indexes = {key: i for i, key in enumerate(order)}
     jobs = tuple(
-        replace(job, decisions=(indexes[keys[0]], indexes[keys[1]])) if keys else job for job, keys in links
+        replace(job, decisions=tuple(indexes[k] for k in keys)) if keys else job for job, keys in links
     )
     return tuple(unique[k] for k in order), jobs, tuple(group[k] for k in order)
 
 
-def _arm(jobs: tuple[Job, ...], rows: list[Decision], arm: int) -> dict:
-    unique = [r for r in rows if r.proposal.condition == PRESENTATIONS[arm]]
+def _arm(jobs: tuple[Job, ...], rows: list[Decision], arm: int, name: str) -> dict:
+    unique = [r for r in rows if r.proposal.condition == name]
     counts = Counter()
     for job in jobs:
         if job.decisions is None:
@@ -157,7 +161,10 @@ def _contrast(jobs: tuple[Job, ...], rows: list[Decision]) -> dict:
     }
 
 
-def report(jobs: tuple[Job, ...], rows: list[Decision]) -> dict:
+def report(jobs: tuple[Job, ...], rows: list[Decision], *, selected_only: bool = False) -> dict:
+    views = ("selected",) if selected_only else PRESENTATIONS
+    if any(j.decisions and len(j.decisions) != len(views) for j in jobs):
+        raise ValueError("unexpected handoff presentation count")
     if [d.index for d in rows] != list(range(len(rows))):
         raise ValueError("review decisions are out of order")
     gaps = sum(not d.covered for d in rows)
@@ -171,8 +178,8 @@ def report(jobs: tuple[Job, ...], rows: list[Decision]) -> dict:
         "worker_ungraded": missing,
         "worker_holds": sum(j.decisions is None for j in jobs),
         "submitted_wrong": sum(not j.verified and j.decisions is not None for j in jobs),
-        "presentations": {name: _arm(jobs, rows, i) for i, name in enumerate(PRESENTATIONS)},
-        "contrast": None if gaps or missing else _contrast(jobs, rows),
+        "presentations": {name: _arm(jobs, rows, i, name) for i, name in enumerate(views)},
+        "contrast": None if selected_only or gaps or missing else _contrast(jobs, rows),
         "assignments": [asdict(j) for j in jobs],
         "decisions": [d.detail() for d in rows],
     }
