@@ -8,7 +8,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from . import field_packets, fleet_probe, ollama, packets, relay, review_study, transfer
+from . import budget_study, field_packets, fleet_probe, ollama, packets, relay, review_study, transfer
 from .activity import activity
 from .backtest import backtest
 from .controls import check
@@ -32,6 +32,20 @@ def _selection(parser: argparse.ArgumentParser, split: str) -> None:
     parser.add_argument(
         "--seed", action="append", type=int, help="case seed, repeat for multiple instances (default 7)"
     )
+
+
+def _experiment(command: argparse.ArgumentParser, *, multiple: bool, seeds: str) -> None:
+    command.add_argument("folder", type=Path)
+    stage = command.add_mutually_exclusive_group(required=True)
+    if multiple:
+        stage.add_argument("--model", action="append", help="repeat once per installed reviewer tag[@effort]")
+    else:
+        stage.add_argument("--model", help="new study for one installed tag[@effort]")
+    stage.add_argument("--resume", action="store_true", help="run untouched assignments")
+    stage.add_argument("--verify", action="store_true", help="replay and check exports offline")
+    stage.add_argument("--report", action="store_true", help="inspect even incomplete coverage offline")
+    command.add_argument("--seed", type=int, action="append", help=f"new studies only, default {seeds}")
+    command.add_argument("--freeze-only", action="store_true", help="prepare without inference")
 
 
 def parser() -> argparse.ArgumentParser:
@@ -68,15 +82,10 @@ def parser() -> argparse.ArgumentParser:
     calibration = commands.add_parser("check", help="challenge the grader without any model calls")
     _selection(calibration, "all")
     calibration.add_argument("--suite", choices=("core", "fieldwork"), default="core")
+    sizes = commands.add_parser("budgets", help="measure per-call and total token limits on fieldwork")
     judges = commands.add_parser("reviews", help="compare local reviewers on the same matched proposals")
-    judges.add_argument("folder", type=Path)
-    stage = judges.add_mutually_exclusive_group(required=True)
-    stage.add_argument("--model", action="append", help="repeat once per installed reviewer tag[@effort]")
-    stage.add_argument("--resume", action="store_true", help="capture untouched decisions")
-    stage.add_argument("--verify", action="store_true", help="replay all decisions and check exports offline")
-    stage.add_argument("--report", action="store_true", help="inspect even incomplete coverage offline")
-    judges.add_argument("--seed", type=int, action="append", help="new studies only, default 7, 29, 53")
-    judges.add_argument("--freeze-only", action="store_true", help="prepare a new study without inference")
+    _experiment(sizes, multiple=False, seeds="101, 103, 107")
+    _experiment(judges, multiple=True, seeds="7, 29, 53")
     study = commands.add_parser("study", help="run and verify a local study and save the offline reports")
     study.add_argument("folder", type=Path)
     action = study.add_mutually_exclusive_group(required=True)
@@ -184,7 +193,25 @@ def _reviews(args: argparse.Namespace) -> dict:
     return review_study.complete(plan, ollama.infer, ollama.resolve, _progress, offline=args.verify)
 
 
+def _budgets(args: argparse.Namespace) -> dict:
+    if not args.model and (args.seed or args.freeze_only):
+        raise ValueError("use seed and freeze-only for a new budget study")
+    if args.model:
+        plan = budget_study.freeze(
+            args.folder, ollama.resolve(args.model), tuple(args.seed or (101, 103, 107))
+        )
+        if args.freeze_only:
+            return {"plan_sha256": plan.sha256, "planned": len(plan.design.schedule())}
+    else:
+        plan = budget_study.load(args.folder)
+    if args.report:
+        return budget_study.analyze(plan)
+    return budget_study.complete(plan, ollama.infer, ollama.resolve, _progress, offline=args.verify)
+
+
 def dispatch(args: argparse.Namespace) -> dict:
+    if args.command == "budgets":
+        return _budgets(args)
     if args.command == "reviews":
         return _reviews(args)
     if args.command == "study":
@@ -257,7 +284,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"iraa: {exc}", file=sys.stderr)
         return 2
     print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
-    if args.command in ("study", "reviews") and result.get("ungraded"):
+    if args.command in ("study", "reviews", "budgets") and result.get("ungraded"):
         return 1
     if args.command == "fleet-audit" and result["matched"] != result["assigned"]:
         return 1
