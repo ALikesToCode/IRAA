@@ -16,6 +16,7 @@ from . import (
     budget_study,
     checklist_study,
     form_study,
+    handoff_study,
     plan,
     review_budgets,
     review_holds,
@@ -43,6 +44,7 @@ _READERS: dict[str, Reader] = {
     "review-budgets.json": (review_budgets.load, review_budgets.complete, review_budgets.analyze),
     "benchmark.json": (benchmark.load, benchmark.collect, None),
     "checklist.json": (checklist_study.load, checklist_study.complete, None),
+    "handoff-review.json": (handoff_study.load, handoff_study.complete, None),
 }
 
 

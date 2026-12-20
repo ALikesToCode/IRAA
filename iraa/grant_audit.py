@@ -8,7 +8,16 @@ from collections.abc import Iterator
 from contextlib import closing
 from pathlib import Path
 
-from . import benchmark, collection, evidence, grant, review_budgets, review_holds, review_study
+from . import (
+    benchmark,
+    collection,
+    evidence,
+    grant,
+    handoff_study,
+    review_budgets,
+    review_holds,
+    review_study,
+)
 from .checklist_study import Plan as ChecklistPlan
 from .checklist_study import records as checklist_records
 from .collection import Study
@@ -33,7 +42,9 @@ def _charges(spec: Study) -> Iterator[tuple[Model, Turn]]:
     if isinstance(spec, review_study.Plan):
         records: Iterator[review_study.Decision]
         marker = spec.root / review_holds.MARKER
-        if isinstance(spec, ChecklistPlan):
+        if isinstance(spec, handoff_study.Plan):
+            records = (row for row in handoff_study.records(spec) if row.status != "withheld")
+        elif isinstance(spec, ChecklistPlan):
             records = (row for row in checklist_records(spec) if row.status != "withheld")
         elif isinstance(spec, review_budgets.Plan) and (marker.exists() or marker.is_symlink()):
             review_holds.verify(spec)
