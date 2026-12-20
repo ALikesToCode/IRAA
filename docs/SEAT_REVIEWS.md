@@ -66,3 +66,13 @@ The first command replays the transcripts without a key or the Blade installatio
 ## Follow-up decision
 
 The initial plan ended here. The shared error on the 9% seat raises a narrower question about wording. This study is closed. The [separate wording test](FALLBACK.md#what-changed) used fresh labels and row orders. Its result leaves these grades unchanged.
+
+## Inspect a proposal offline
+
+```sh
+python3 -m iraa.seat_view runs/luna-seat-reviews runs/luna-fallback --html runs/fleet-review.html
+```
+
+Open the HTML file and select a rule. Switch the changed fact to see the other snapshot. The highlighted row is the selector’s answer. Each column below it shows how reviewers judged one proposal on the same facts. A check mark means the judgment was right, including a correct rejection. The bars count complete rules across all 32 decisions per setting.
+
+On the fallback rule, select either proposed seat to compare the two instructions on ten renamed versions. These versions test the same allocation decision. The view verifies both studies offline, requires all assignments to be graded and creates a new file. It keeps missing verdicts visible and never dispatches work.

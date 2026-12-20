@@ -1,0 +1,84 @@
+:root {
+  color-scheme: light dark;
+  --ink: var(--foreground, light-dark(#192130, #eceef4));
+  --sub: color-mix(in srgb, var(--muted-foreground, light-dark(#586371, #abb5c6)) 82%, var(--ink));
+  --line: var(--border, light-dark(#dce2e5, #394352));
+  --good: light-dark(#036552, #64e5c3);
+  --bad: light-dark(#ad3326, #ff998f);
+  --shade: color-mix(in srgb, var(--good) 9%, transparent);
+}
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  color: var(--ink);
+  font: 14px/1.4 var(--font-sans, system-ui, sans-serif);
+  font-variant-numeric: tabular-nums;
+}
+main { max-width: 750px; margin: 0 auto; padding-block: 6px 10px }
+header, .repeat-head { display: flex; gap: 10px; align-items: end }
+label { flex: 1 1 0; min-width: 0; color: var(--sub); font-weight: 500; font-size: 12px }
+select {
+  display: block;
+  width: 100%;
+  font: 500 14px/1.35 var(--font-sans, system-ui, sans-serif);
+  color: var(--ink);
+  background: var(--card, light-dark(#fbfcfd, #1c222a));
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius, 6px);
+  cursor: pointer;
+}
+label select { margin-top: 4px }
+select:focus-visible, summary:focus-visible { outline: 2px solid var(--ring, var(--good)); outline-offset: 2px }
+h2, h3 { font-weight: 620; line-height: 1.26; letter-spacing: -.015em }
+h2 { font-size: 21px; margin: 17px 0 5px }
+.work { font: 400 13px var(--font-sans, system-ui, sans-serif); color: var(--sub); margin-left: 12px; letter-spacing: 0 }
+h3 { margin: 19px 0 7px; font-size: 16px }
+p { margin: 5px 0 9px }
+table { width: 100%; border-collapse: collapse; white-space: nowrap }
+caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+td, th { text-align: right; border-bottom: 1px solid var(--line); padding: 5px 8px; font-weight: 430 }
+th { font-weight: 560 }
+thead th, .tier, .fine, details { color: var(--sub); font-size: 12px }
+th:first-child, .seats td:nth-child(2), .seats th:nth-child(2) { text-align: left }
+.tier { margin-left: 10px; font-weight: 400 }
+.chosen { background: var(--shade) }
+.chosen th, .chosen .tier, .right { color: var(--good) }
+.chosen th { font-weight: 700 }
+.wrong { color: var(--bad); font-weight: 560 }
+.missing { color: var(--sub) }
+.votes :is(th, td):is(:nth-child(2), :nth-child(3)) { text-align: center; width: 24% }
+.votes thead :is(:nth-child(2), :nth-child(3)) { color: var(--ink) }
+.votes small { display: block; color: var(--sub); font-size: 11px; font-weight: 400 }
+.action { display: inline-block; text-transform: capitalize }
+.action::before { display: inline-block; margin-right: 5px; font-weight: bold }
+.right .action::before { content: "✓" }
+.wrong .action::before { content: "×" }
+.missing .action::before { content: "–" }
+strong { display: inline-block; min-width: 2.9em; font-weight: 560 }
+.track { display: inline-block; vertical-align: middle; width: 88px; border-radius: 3px; background: var(--line) }
+.track span { display: block; height: 6px; border-radius: inherit; background: var(--good) }
+.fine { margin-top: 8px }
+.repeat-head { justify-content: space-between; align-items: center; margin: 16px 0 6px }
+.repeat-head h3 { margin: 0 }
+.repeat-head select { width: auto; font-size: 13px }
+details { margin-top: 13px }
+summary { color: var(--ink); cursor: pointer; font-size: 13px; font-weight: 510 }
+code { display: block; overflow-wrap: anywhere; font-size: 11px; font-family: var(--font-mono, monospace) }
+@media (max-width: 560px) {
+  header, .repeat-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px }
+  .repeat-head select { width: 100% }
+  select { padding: 6px; font-size: 13px }
+  .work { display: block; margin: 3px 0 0 }
+  table { font-size: 13px }
+  td, th { padding: 5px 4px }
+  .track { width: 43px }
+  .tier { display: block; margin: 0; font-size: 11px }
+}
+@media (max-width: 400px) {
+  .track { display: none }
+  td, th { padding: 5px 3px }
+  table { font-size: 12px }
+  thead th { font-size: 11px; white-space: normal }
+  .action::before { margin-right: 3px }
+}
