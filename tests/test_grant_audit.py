@@ -31,6 +31,8 @@ class ReconciliationTest(unittest.TestCase):
         self.assertTrue(result["balanced"])
         self.assertEqual(len(result["studies"]), 4)
         self.assertEqual(result["matched_calls"], 232)
+        self.assertIsNone(result["external_fee_usd"])
+        self.assertIsNone(cli("report", "first/work")["external_fee_usd"])
         self.assertEqual(result["measured"], 232 * 180)
         self.assertEqual(cli(*self.audit, "first")["unmatched_usage"], 116)
         with self.assertRaisesRegex(ValueError, "duplicate"):

@@ -464,6 +464,9 @@ def dispatch(args: argparse.Namespace) -> dict:
     if args.command in ("report", "dashboard"):
         data = analyze(plan, details=args.command == "report" and args.details)
         if args.command == "report":
+            actors = (*plan.design.workers, plan.design.reviewer)
+            if any(actor and actor.backend == "openai/responses" for actor in actors):
+                data["external_fee_usd"] = None
             return data
         page = render(data, compact=args.compact)
         with args.output.open("x", encoding="utf-8") as stream:

@@ -32,6 +32,8 @@ python3 -m iraa grant-budget --audit runs/luna-check runs/luna
 
 The audit replays each sealed trial and review and matches every request fingerprint, effort and pair of token counts to the ledger. Repeated calls count repeatedly. Unfinished files, a different adapter, an unresolved reservation or a missing study prevent a clean result. The audit never reads the key. It checks local consistency. It cannot verify provider billing.
 
+The frozen version 1 plan and raw result schema carry a local-only `external_fee_usd` placeholder of zero. Ignore it for hosted calls. The current `report` command and grant reconciliation return `null` for an unknown hosted fee. Obtain any monetary amount from the provider's billing record. The token ledger is the accounting source for this experiment.
+
 ## Matched design
 
 The first measurement uses five effort settings on the same tasks, facts, action schemas and verification rules. `off` sends `none`. Low, medium, high and xhigh map directly. Hosts can change what an identifier serves. The recorded fingerprint covers the identifier, destination and local transport and accounting code. It cannot identify the weights. The provider accepts a [strict response schema](https://developers.openai.com/api/docs/guides/structured-outputs). No temperature or sampling seed is sent. The case seed controls the task. Repeated generations can differ. Keep comparisons with local models descriptive because parsing constraints, sampling, tokenization and service latency differ.

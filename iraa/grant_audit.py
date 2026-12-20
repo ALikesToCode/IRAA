@@ -126,6 +126,7 @@ def reconcile(budget: Budget, folders: list[Path]) -> dict:
     balanced = not (unmatched_usage or unmatched_evidence or missing or start["held"])
     return {
         "format": "iraa-grant-audit/1",
+        "external_fee_usd": None,
         **start,
         "studies": studies,
         "matched_calls": (charged & seen).total(),
