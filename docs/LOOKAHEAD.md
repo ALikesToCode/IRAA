@@ -30,3 +30,18 @@ Of the 1,152 suggested switches from the opposite versions, 691 still had the sa
 * At seed 4007, priority, side 0, a switch from D to F at minute 5 filled an extra review. On side 1, D started with 14 points instead of 15. The same switch was still feasible, but changed `EGDEDGEF---D` to `EGDEFGED----`, losing the last job. Replanning on this version kept the original schedule.
 
 The [installed selector](METHOD.md) matched 108,000 proposed choices with the indicated exclusions. The ordered sample digest was `3b47a0ab86ec1f8f765e05e78de63ab591b63f1011b39b2db0b2048044067752`. Reproduce with `python3 -m iraa.lookahead_audit`. Add `--installed` with the local Blade library on `PYTHONPATH` to repeat the independent check. Neither command assigns real jobs. Real queue costs, stale status, tasks arriving later and work finishing early can change the result.
+
+## Try a de-identified queue offline
+
+Run these commands in a new directory for outputs, with IRAA installed or from the repository using new filenames. The snapshot and plan stay local. Verification recomputes the entire decision and compares the snapshot digest. It exits with status 1 on a changed plan or input, even if the new trace happens to be identical. Status 2 indicates an invalid file or command.
+
+```sh
+set -C
+python3 -m iraa.queue_plan --example > queue.json
+python3 -m iraa.queue_plan --snapshot queue.json > proposal.json
+python3 -m iraa.queue_plan --snapshot queue.json --verify proposal.json
+```
+
+Use the column order from the example. Replace account names with distinct single uppercase letters and use exactly one fallback. Provide integer points, days to reset, active jobs and the first minute the seat is no longer available. Supply one to twelve requests in order. Each costs positive points. Reviews reference an earlier job by its one-based position. Other jobs have zero in that column. The simulation assumes no refill or job completion during the shift. Its points are a planning input. They cannot predict the provider charge.
+
+The example should add job 11 and leave job 10 waiting. A switch is the one intentional change. Read the entire proposed trace before using it because later decisions can also move. If there is no qualifying switch, the proposed and baseline schedules match. The command never connects to a provider.
