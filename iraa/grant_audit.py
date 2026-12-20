@@ -11,6 +11,7 @@ from pathlib import Path
 from . import (
     benchmark,
     collection,
+    deck_study,
     evidence,
     grant,
     handoff_study,
@@ -40,6 +41,14 @@ def _plans(root: Path) -> Iterator[Study]:
 
 
 def _charges(spec: Study) -> Iterator[tuple[Model, Turn]]:
+    if isinstance(spec, deck_study.Plan):
+        for i, (status, turn) in enumerate(deck_study.records(spec)):
+            if status == "withheld":
+                continue
+            if turn is None:
+                raise ValueError("unsealed grant packet")
+            yield spec.request(i).actor, turn
+        return
     if isinstance(spec, review_study.Plan):
         records: Iterator[review_study.Decision]
         marker = spec.root / review_holds.MARKER

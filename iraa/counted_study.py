@@ -8,7 +8,7 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from . import bill_wording, collection, grant, handoff_study, permit_study
+from . import bill_wording, collection, deck_study, grant, handoff_study, permit_study
 from .count_budget import CountedBudget
 from .dockets import study as journals
 from .grant_counts import parse_slots, verify
@@ -40,6 +40,8 @@ def collect(
         if done % 10 == 0 or done == total or status != "finished":
             print(f"trial {done}/{total} {status}", file=sys.stderr, flush=True)
 
+    if isinstance(spec, deck_study.Plan) and workers == 1 and limit is None:
+        return deck_study.complete(spec, infer, grant.resolve, progress)
     if isinstance(spec, bill_wording.Study) and workers == 1 and limit is None:
         return bill_wording.complete(spec, infer, grant.resolve, progress)
     if isinstance(spec, journals.Study):

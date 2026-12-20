@@ -11,7 +11,7 @@ from http.client import HTTPException, HTTPSConnection
 from itertools import batched
 from pathlib import Path
 
-from . import collection, evidence, grant, review_study, trial
+from . import collection, deck_study, evidence, grant, review_study, trial
 from .count_budget import CountedBudget
 from .domain import digest, encode
 from .prior_inputs import Match
@@ -60,6 +60,13 @@ def _count(body: dict, key: bytes) -> int:
 def _requests(folder: Path, index: int) -> list[tuple[Query, Turn]]:
     """Reconstruct each request from a verified reservation and its prior turns."""
     _, spec = collection.read(folder)
+    if isinstance(spec, deck_study.Plan):
+        if not 0 <= index < len(spec.order):
+            raise ValueError("no such document")
+        _, turn = list(deck_study.records(spec))[index]
+        if turn is None:
+            raise ValueError("unsealed document")
+        return [(spec.request(index), turn)]
     if isinstance(spec, review_study.Plan):
         if not 0 <= index < spec.size:
             raise ValueError("no such review")

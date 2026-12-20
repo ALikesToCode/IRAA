@@ -16,6 +16,7 @@ from . import (
     bill_wording,
     budget_study,
     checklist_study,
+    deck_study,
     form_study,
     handoff_study,
     permit_study,
@@ -32,7 +33,7 @@ from .dockets import study as journal
 from .domain import digest, encode
 from .protocol import decode
 
-type Study = plan.Plan | review_study.Plan
+type Study = plan.Plan | review_study.Plan | deck_study.Plan
 type Reader = tuple[Callable, Callable, Callable | None]
 _READERS: dict[str, Reader] = {
     "plan.json": (plan.load, study.complete, study.analyze),
@@ -42,6 +43,7 @@ _READERS: dict[str, Reader] = {
     "forms.json": (form_study.load, form_study.complete, form_study.analyze),
     "worksheets.json": (worksheets.load, worksheets.complete, worksheets.analyze),
     bill_wording.FILE: (bill_wording.load, bill_wording.complete, bill_wording.analyze),
+    deck_study.FILE: (deck_study.load, deck_study.complete, None),
     "budget.json": (budget_study.load, budget_study.complete, budget_study.analyze),
     "reviews.json": (review_study.load, review_study.complete, review_study.analyze),
     permit_study.FILE: (permit_study.load, permit_study.complete, permit_study.analyze),
