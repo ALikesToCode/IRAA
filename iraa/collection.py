@@ -13,6 +13,7 @@ from typing import Never
 
 from . import (
     benchmark,
+    bill_wording,
     budget_study,
     checklist_study,
     form_study,
@@ -40,6 +41,7 @@ _READERS: dict[str, Reader] = {
     "shifts.json": (shift_study.load, shift_study.complete, shift_study.analyze),
     "forms.json": (form_study.load, form_study.complete, form_study.analyze),
     "worksheets.json": (worksheets.load, worksheets.complete, worksheets.analyze),
+    bill_wording.FILE: (bill_wording.load, bill_wording.complete, bill_wording.analyze),
     "budget.json": (budget_study.load, budget_study.complete, budget_study.analyze),
     "reviews.json": (review_study.load, review_study.complete, review_study.analyze),
     permit_study.FILE: (permit_study.load, permit_study.complete, permit_study.analyze),
