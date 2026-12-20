@@ -9,6 +9,7 @@ from collections import Counter
 from pathlib import Path
 
 from . import (
+    benchmark,
     budget_study,
     field_packets,
     fleet_probe,
@@ -110,6 +111,14 @@ def parser() -> argparse.ArgumentParser:
     calibration = commands.add_parser("check", help="challenge the grader without any model calls")
     _selection(calibration, "all")
     calibration.add_argument("--suite", choices=("core", "fieldwork"), default="core")
+    collection = commands.add_parser(
+        "benchmark", help="run matched workers and reviewers, then build a guide"
+    )
+    _experiment(collection, multiple=True, seeds="7, 29, 53")
+    collection.add_argument(
+        "--include-retries", action="store_true", help="also run repair, restart and team"
+    )
+    collection.add_argument("--limit", type=int, help="pause after this many new assignments")
     sizes = commands.add_parser("budgets", help="measure per-call and total token limits on fieldwork")
     judges = commands.add_parser("reviews", help="compare local reviewers on the same matched proposals")
     queue = commands.add_parser(
@@ -220,6 +229,23 @@ def _study(args: argparse.Namespace) -> dict:
     return complete(plan, ollama.infer, ollama.resolve, _progress, offline=args.verify)
 
 
+def _benchmark(args: argparse.Namespace) -> dict:
+    if not args.model and (args.seed or args.include_retries or args.freeze_only):
+        raise ValueError("set seeds, retries and freeze-only on a new benchmark")
+    if args.limit is not None and (args.limit < 1 or args.freeze_only or args.report or args.verify):
+        raise ValueError("a positive batch limit applies only to collection")
+    if args.model:
+        actors = tuple(ollama.resolve(spec) for spec in args.model)
+        spec = benchmark.freeze(args.folder, actors, tuple(args.seed or (7, 29, 53)), args.include_retries)
+    else:
+        spec = benchmark.load(args.folder)
+    if args.report or args.freeze_only:
+        return {**benchmark.status(spec), "status": "frozen" if args.freeze_only else "report"}
+    return benchmark.collect(
+        spec, ollama.infer, ollama.resolve, _progress, limit=args.limit, offline=args.verify
+    )
+
+
 def _reviews(args: argparse.Namespace) -> dict:
     if not args.model and (args.seed or args.freeze_only):
         raise ValueError("use seed and freeze-only for a new review study")
@@ -273,6 +299,8 @@ def dispatch(args: argparse.Namespace) -> dict:
         return _reviews(args)
     if args.command == "shifts":
         return _shifts(args)
+    if args.command == "benchmark":
+        return _benchmark(args)
     if args.command == "study":
         return _study(args)
     if args.command == "fleet-audit":
@@ -355,7 +383,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"iraa: {exc}", file=sys.stderr)
         return 2
     print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
-    if args.command in ("study", "reviews", "budgets", "shifts") and result.get("ungraded"):
+    if args.command in ("study", "benchmark", "reviews", "budgets", "shifts") and result.get("ungraded"):
         return 1
     if args.command == "fleet-audit" and result["matched"] != result["assigned"]:
         return 1

@@ -1,0 +1,152 @@
+"""Run a matched worker and reviewer collection without manual handoffs."""
+
+from __future__ import annotations
+
+from collections import Counter
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from hashlib import sha256
+from pathlib import Path
+
+from . import evidence, guide, plan, review_study, study
+from .domain import digest, encode
+from .protocol import Model, decode
+from .transport import Infer
+from .trial import ROUNDS
+
+
+@dataclass(frozen=True)
+class Benchmark:
+    root: Path
+    work: plan.Plan
+    review: review_study.Plan
+
+    def document(self) -> dict:
+        return {
+            "format": "iraa-benchmark/1",
+            "work": self.work.sha256,
+            "review": self.review.sha256,
+            "planned": len(self.work.design.schedule()) + self.review.size,
+        }
+
+
+def freeze(root: Path, models: tuple[Model, ...], seeds: tuple[int, ...], retries: bool) -> Benchmark:
+    design = plan.Design(models, tuple(ROUNDS) if retries else ("single",), seeds)
+    # Validate both assignment counts before creating any directory.
+    design.schedule()
+    review_study._prepare(root / "review", models, seeds, datetime.now(UTC).isoformat())
+    root.mkdir(mode=0o700, parents=True, exist_ok=False)
+    work = plan.freeze(root / "work", design)
+    review = review_study.freeze(root / "review", models, seeds)
+    spec = Benchmark(root, work, review)
+    with (root / "benchmark.json").open("x", encoding="utf-8") as stream:
+        stream.write(encode(spec.document()) + "\n")
+    return spec
+
+
+def load(root: Path) -> Benchmark:
+    path = root / "benchmark.json"
+    if any(p.is_symlink() for p in (path, root / "work", root / "review", root / "work" / "plan.json")):
+        raise ValueError("expected plain benchmark directories and plans")
+    work = plan.load(root / "work")
+    review = review_study.load(root / "review")
+    spec = Benchmark(root, work, review)
+    if encode(decode(path.read_text(encoding="utf-8"))) != encode(spec.document()):
+        raise ValueError("benchmark plans changed")
+    design = work.design
+    if design.workers != review.reviewers or set(design.seeds) != {item.seed for item in review.items}:
+        raise ValueError("expected matched workers, reviewers and seeds")
+    if design.modes not in (("single",), tuple(ROUNDS)) or design != plan.Design(
+        design.workers, design.modes, design.seeds
+    ):
+        raise ValueError("expected the complete evaluation design")
+    return spec
+
+
+def status(spec: Benchmark) -> dict:
+    counts = {
+        "work": dict(Counter(r.status for r in evidence.records(spec.work))),
+        "review": dict(Counter(r.status for r in review_study._read_all(spec.review))),
+    }
+    return {
+        **spec.document(),
+        "coverage": counts,
+        "remaining": sum(c.get("missing", 0) for c in counts.values()),
+    }
+
+
+def _publish(spec: Benchmark, offline: bool) -> str:
+    page = guide.render(guide.build([spec.work.root], spec.review.root)).encode()
+    receipt = {
+        "format": "iraa-benchmark-receipt/1",
+        "benchmark_sha256": digest(spec.document()),
+        "work_receipt_sha256": study._hash(spec.work.root / "receipt.json"),
+        "review_receipt_sha256": study._hash(spec.review.root / "receipt.json"),
+        "guide_sha256": sha256(page).hexdigest(),
+    }
+    files = {"guide.html": page, "receipt.json": study._json(receipt)}
+    if offline:
+        for name, data in files.items():
+            path = spec.root / name
+            if path.is_symlink() or not path.is_file() or path.read_bytes() != data:
+                raise ValueError(f"missing or changed benchmark output: {name}")
+    else:
+        study._publish(spec.root, files)
+    return sha256(files["receipt.json"]).hexdigest()
+
+
+class _Paused(Exception):
+    """Raised only after a complete assignment has been recorded."""
+
+
+def collect(
+    spec: Benchmark,
+    infer: Infer,
+    resolve: Callable[[str], Model],
+    progress: Callable[[int, int, str], None],
+    *,
+    limit: int | None = None,
+    offline: bool = False,
+) -> dict:
+    if limit is not None and (offline or limit < 1):
+        raise ValueError("a positive batch limit applies only during collection")
+    if load(spec.root) != spec:
+        raise ValueError("benchmark changed since loading")
+    start = status(spec)
+    if any(counts.get("interrupted") for counts in start["coverage"].values()):
+        raise ValueError("interrupted or active assignment, inspect with --report")
+    if start["remaining"] and (offline or _exported(spec, start["coverage"])):
+        raise ValueError("missing assignments during verification or after export")
+    new = 0
+
+    def record(_position: int, _size: int, outcome: str) -> None:
+        nonlocal new
+        new += 1
+        progress(start["planned"] - start["remaining"] + new, start["planned"], outcome)
+        # A provider error must reach the existing stop and retention path.
+        if outcome != "provider_error" and new == limit and new < start["remaining"]:
+            raise _Paused
+
+    try:
+        work = study.complete(spec.work, infer, resolve, record, offline=offline)
+        review = review_study.complete(spec.review, infer, resolve, record, offline=offline)
+    except _Paused:
+        return {**status(spec), "status": "paused", "new_assignments": new}
+    ungraded = work["ungraded"] + review["ungraded"]
+    return {
+        **status(spec),
+        "status": "incomplete" if ungraded else "complete",
+        "ungraded": ungraded,
+        "new_assignments": new,
+        "receipt_sha256": _publish(spec, offline),
+        "guide": str(spec.root / "guide.html"),
+    }
+
+
+def _exported(spec: Benchmark, counts: dict) -> bool:
+    paths = [spec.root / "guide.html", spec.root / "receipt.json"]
+    for role in ("work", "review"):
+        if counts[role].get("missing"):
+            paths.extend(spec.root / role / name for name in ("receipt.json", "results.json"))
+    return any(path.exists() or path.is_symlink() for path in paths)
