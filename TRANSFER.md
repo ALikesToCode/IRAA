@@ -39,3 +39,18 @@ python3 -m iraa check-training runs/qwen-transfer runs/thinking-qwen
 python3 -m iraa study runs/qwen-transfer --resume
 python3 -m iraa study runs/qwen-transfer --verify
 ```
+
+## Incomplete transfer and separate replication
+
+On 20 December 2026 the original follow-up stopped at index 73, `visits-103-0` for low. The process exited with status 143. The reservation contains no response. Preserve it with SHA-256 `0ab6d66f77f51d42202c254cfc27d6b40f6b585f4cb5b2750d12289201c26832`. Run only the 106 untouched assignments with the `run` command. Use `report --details` on the resulting evidence. The original comparison and complete receipt remain unavailable.
+
+Before examining follow-up scores, freeze a separate study with the same training evidence, model identities, budgets, rule choices and analysis. Use seeds 151, 157 and 163. The 60 initial observations are distinct from each other and from all 60 earlier observations. The generator families are the same. Run all three settings on all 60 examples. Keep all 180 assignments separate. Do not combine the two samples or fill the gap in the first study. This is an exploratory replication after an interruption.
+
+The new plan digest is `de6c2d5faa0977e2c2194821051b1147b6d65da7cc9e2da608e17dd66bfbe929`.
+
+```sh
+python3 -m iraa transfer runs/thinking-qwen runs/qwen-fresh --seed 151 --seed 157 --seed 163
+python3 -m iraa check-training runs/qwen-fresh runs/thinking-qwen
+python3 -m iraa study runs/qwen-fresh --resume
+python3 -m iraa study runs/qwen-fresh --verify
+```
