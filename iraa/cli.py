@@ -93,6 +93,9 @@ def parser() -> argparse.ArgumentParser:
     heldout.add_argument("training", type=Path)
     heldout.add_argument("folder", type=Path)
     heldout.add_argument("--seed", type=int, action="append", help="repeat for multiple seeds")
+    source = commands.add_parser("check-training", help="verify frozen choices against original evidence")
+    source.add_argument("folder", type=Path)
+    source.add_argument("training", type=Path)
     run = commands.add_parser("run", help="execute previously unstarted trials from a frozen plan")
     run.add_argument("folder", type=Path)
     run.add_argument("--limit", type=int, help="stop after this many new trials")
@@ -197,6 +200,8 @@ def dispatch(args: argparse.Namespace) -> dict:
         study = transfer.freeze(args.folder, load(args.training), tuple(args.seed or [101, 103, 107]))
         return {"sha256": study.sha256, "planned": len(study.design.schedule()), "choices": study.choices}
     plan = transfer.load(args.folder)
+    if args.command == "check-training":
+        return transfer.check_training(plan, load(args.training))
     if args.command == "shortcuts":
         return diagnostics(plan)
     if args.command in ("report", "dashboard"):

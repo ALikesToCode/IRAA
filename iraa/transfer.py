@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -39,6 +40,10 @@ class Transfer(plan.Plan):
 def _document(design: plan.Design, training: dict, created: str) -> dict:
     if set(training) != {"study", "observations", "cells"}:
         raise ValueError("invalid training record")
+    for field in ("study", "observations"):
+        value = training[field]
+        if not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{64}", value):
+            raise ValueError(f"invalid training {field} digest")
     if set(training["cells"]) != {worker.label for worker in design.workers}:
         raise ValueError("training and evaluation workers differ")
     choices = policies.choose(training["cells"])
@@ -92,6 +97,26 @@ def load(root: Path) -> plan.Plan:
         return Transfer(root, design, expected["sha256"], training, manifest["choices"])
     except (KeyError, TypeError, AttributeError) as exc:
         raise ValueError("malformed transfer plan") from exc
+
+
+def check_training(study: plan.Plan, original: plan.Plan) -> dict:
+    """Verify the source of the frozen choices when the original evidence is available."""
+    if not isinstance(study, Transfer) or load(study.root) != study:
+        raise ValueError("expected a frozen transfer study")
+    if plan.load(original.root) != original or original.sha256 != study.training["study"]:
+        raise ValueError("wrong training study")
+    if (
+        original.design.workers != study.design.workers
+        or original.design.limits != study.design.limits
+        or encode(policies.training(original)) != encode(study.training)
+    ):
+        raise ValueError("training evidence, workers or limits changed")
+    return {
+        "transfer_sha256": study.sha256,
+        "training_sha256": original.sha256,
+        "observations_sha256": study.training["observations"],
+        "choices": study.choices,
+    }
 
 
 def run_pending(

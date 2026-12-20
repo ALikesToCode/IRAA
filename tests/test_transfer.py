@@ -153,6 +153,26 @@ class TransferTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "changed transfer"):
             transfer.load(self.destination)
 
+    def test_recompute_choices_and_inputs_from_the_original_traces(self):
+        study = self.prepare()
+        args = parser().parse_args(["check-training", str(study.root), str(self.training.root)])
+        self.assertEqual(dispatch(args)["choices"], study.choices)
+        other = plan.freeze(self.root / "other", self.training.design)
+        with self.assertRaisesRegex(ValueError, "wrong training study"):
+            transfer.check_training(study, other)
+        path = self.destination / "transfer.json"
+        data = json.loads(path.read_text())
+        for value in ("", "x" * 64, "a" * 63, None, "e" * 64):
+            data["manifest"]["training"]["observations"] = value
+            data["sha256"] = digest(data["manifest"])
+            path.write_text(json.dumps(data))
+            if value == "e" * 64:
+                with self.assertRaisesRegex(ValueError, "training evidence"):
+                    dispatch(args)
+            else:
+                with self.assertRaisesRegex(ValueError, "invalid training observations digest"):
+                    transfer.load(self.destination)
+
     def test_wrong_model_or_outage_cannot_produce_extra_attempts(self):
         study = self.prepare()
         backend = Mock(side_effect=ProviderError("offline"))
