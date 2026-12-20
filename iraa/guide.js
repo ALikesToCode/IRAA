@@ -92,6 +92,11 @@ function expanded(group, review) {
   ]);
   return disclosure(review ? "Verdicts and abstentions" : "Changes, stops and response limits", makeTable(headers, rows));
 }
+function coverageWarning(scores) {
+  if (scores.some(row => row.assigned !== row.covered)) {
+    view.append(element("p", "Missing evidence. An ellipsis marks a row with incomplete coverage.", "warning"));
+  }
+}
 function showProfiles() {
   const section = sample[active].find(t => t.id === selector.value);
   const review = active === "reviews";
@@ -100,9 +105,7 @@ function showProfiles() {
   const what = review ? "judgments" : "cases";
   const meta = count.pairs + " pairs · " + count.assigned + " " + what + " per setting";
   view.append(element("p", meta, "meta"));
-  if (scores.some(row => row.assigned !== row.covered)) {
-    view.append(element("p", "Missing evidence. An ellipsis marks a setting with incomplete coverage.", "warning"));
-  }
+  coverageWarning(scores);
   view.append(ranked(section.rows, review));
   const note = review ?
     "A pair requires accepting good work and rejecting the flawed version. Missed errors are approvals out of all flawed proposals. Good refused shows rejections out of all correct proposals." :
@@ -121,18 +124,22 @@ function showModes() {
   const order = Object.keys(modeLabels).filter(key => group[key]);
   const rows = order.map(key => {
     const s = group[key];
+    const coverage = ratio(s.covered, s.assigned);
+    if (s.covered !== s.assigned) return [name(key), coverage, "…", "…", "…", "…", "…"];
     const counts = key === "single" ? ["—", "—"] : [ratio(...s.fixed), ratio(...s.lost)];
-    return [name(key), ratio(...s.first), ratio(s.passed, s.assigned), ...counts, s.damage];
+    return [name(key), coverage, ratio(...s.first), ratio(s.passed, s.assigned), ...counts, s.damage];
   });
   view.append(element("p", "Original study · common workflows · last scheduled submission counts", "meta"));
-  view.append(makeTable(["Mode", "First", "Final", "Fixed", "Lost", "Damage"], rows));
-  view.append(element("p", "Fixed counts first failures that finished correctly. Lost counts first successes that failed later. Damage includes earlier rounds. First outcomes can vary across modes."));
+  coverageWarning(Object.values(group));
+  view.append(makeTable(["Mode", "Covered", "First", "Final", "Fixed", "Lost", "Damage"], rows));
+  view.append(element("p", "First and final use all assignments, including budget stops. Fixed and lost count changes from an observed first report. Damage includes earlier rounds. First outcomes can vary across modes."));
   const costs = order.map(key => {
     const s = group[key];
+    if (s.covered !== s.assigned) return [name(key), "…", "…", "…"];
     return [name(key), ratio(s.credit, s.pairs), ratio(s.wrong, s.claims),
-      s.seconds === null ? "n/a" : s.seconds.toFixed(1) + "s", ratio(s.covered, s.assigned)];
+      s.seconds === null ? "n/a" : s.seconds.toFixed(1) + "s"];
   });
-  view.append(makeTable(["Mode", "Pairs", "False done", "Time / pass", "Covered"], costs));
+  view.append(makeTable(["Mode", "Pairs", "False done", "Time / pass"], costs));
   view.append(element("p", "False done includes every recorded submission. The lost acknowledgement probe is separate."));
 }
 function showRoutes() {

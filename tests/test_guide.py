@@ -7,6 +7,7 @@ from unittest.mock import Mock, patch
 
 from iraa import evidence, guide, plan, review_study
 from iraa.cli import dispatch, parser
+from iraa.transport import Output
 from tests.test_evidence import infer
 from tests.test_transfer import resolve
 from tests.test_trial import MODEL, OTHER
@@ -51,9 +52,33 @@ class GuideTest(unittest.TestCase):
         self.assertNotIn("advice", json.dumps(data))
         self.assertNotIn("worker_report", page)
 
+    def test_first_denominator_includes_budget_stops_before_a_report(self):
+        study = plan.freeze(
+            self.root / "budget",
+            plan.Design((MODEL,), ("single", "repair"), seeds=(7,), workflows=("review",)),
+        )
+
+        def exceed_limit_on_defect(query, deadline):
+            if query.stage != "write":
+                return infer(query, deadline)
+            facts = query.context["facts"]
+            if int(facts["proposed"].split()[-1]) == int(facts["base"].split()[-1]) - 1:
+                return Output('{"writes":[{"key":"verdict","value":"approve"}]}', 5, 12, "stop")
+            return Output("{", 5, query.token_limit + 1, "length")
+
+        evidence.run_pending(study, exceed_limit_on_defect, resolve, Mock())
+        stats = guide.build([study.root])["modes"][MODEL.label]["repair"]
+        self.assertEqual(stats["covered"], 2)
+        self.assertEqual(stats["first"], [1, 2])
+        self.assertEqual(stats["fixed"], [0, 0])
+        self.assertEqual(stats["lost"], [0, 1])
+
     def test_no_rank_from_partial_or_single_setting(self):
         partial = guide.build([self.original.root])
         self.assertNotIn("reviews", partial)
+        retry = partial["modes"][MODEL.label]["repair"]
+        self.assertEqual((retry["covered"], retry["assigned"]), (0, 28))
+        self.assertEqual(retry["first"], [0, 28])
         self.assertEqual(partial["workers"][0]["rows"][MODEL.label]["covered"], 0)
         self.assertEqual(partial["routes"]["status"], "withheld")
         self.assertEqual(partial["routes"]["rules"], {})

@@ -49,7 +49,7 @@ def _review(s: dict) -> dict:
 def _mode(s: dict) -> dict:
     return {
         **_work(s),
-        "first": [s["first_verified"], s["first_observed"]],
+        "first": [s["first_verified"], s["planned"]],
         "fixed": [s["recovered"], s["initial_failures"]],
         "lost": [s["lost"], s["initial_successes"]],
     }
