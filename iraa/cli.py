@@ -24,6 +24,7 @@ from . import (
     relay,
     review_budgets,
     review_study,
+    roles,
     shift_audit,
     shift_packets,
     shift_study,
@@ -212,6 +213,16 @@ def parser() -> argparse.ArgumentParser:
     summary = commands.add_parser("report", help="replay offline and compare matched workflow outcomes")
     summary.add_argument("folder", type=Path)
     summary.add_argument("--details", action="store_true", help="include per-trial claims, checks and errors")
+    role = commands.add_parser("roles", help="compare matched work and review by task and backend")
+    role.add_argument(
+        "--group",
+        type=Path,
+        nargs="+",
+        action="append",
+        required=True,
+        help="review folder then worker studies for one backend, repeat for each group",
+    )
+    role.add_argument("--html", type=Path, required=True)
     guide = commands.add_parser("guide", help="save an offline guide to work, review, retries and routing")
     guide.add_argument("studies", type=Path, nargs="+", help="original study first, then follow-ups")
     guide.add_argument("--reviews", type=Path, help="matched reviewer study")
@@ -407,6 +418,12 @@ def dispatch(args: argparse.Namespace) -> dict:
         return activity(args.database)
     if args.command == "history":
         return historical(args.folder)
+    if args.command == "roles":
+        data = roles.build(args.group)
+        page = roles.render(data)
+        with args.html.open("x", encoding="utf-8") as stream:
+            stream.write(page)
+        return {"roles": str(args.html), "settings": len(data["names"]), "groups": len(data["groups"])}
     if args.command == "guide":
         data = guide_data(args.studies, args.reviews)
         page = render_guide(data, compact=args.compact)
