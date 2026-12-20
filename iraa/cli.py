@@ -18,7 +18,7 @@ from .history import historical
 from .plan import Design, freeze, load
 from .profile_view import render as render_profiles
 from .profiles import profiles
-from .report import report
+from .study import analyze, complete
 from .transport import ProviderError
 from .trial import ROUNDS, Limits
 from .workflows import WORKFLOWS, cases
@@ -66,6 +66,15 @@ def parser() -> argparse.ArgumentParser:
     calibration = commands.add_parser("check", help="challenge the grader without any model calls")
     _selection(calibration, "all")
     calibration.add_argument("--suite", choices=("core", "fieldwork"), default="core")
+    study = commands.add_parser("study", help="run and verify a local study and save the offline reports")
+    study.add_argument("folder", type=Path)
+    action = study.add_mutually_exclusive_group(required=True)
+    action.add_argument("--model", action="append", help="new study, repeat once per installed tag[@effort]")
+    action.add_argument("--transfer-from", type=Path, help="new fieldwork study from prior local results")
+    action.add_argument("--resume", action="store_true", help="run only untouched trials and save reports")
+    action.add_argument("--verify", action="store_true", help="check evidence and saved reports offline")
+    study.add_argument("--mode", action="append", choices=list(ROUNDS), help="new core study only")
+    study.add_argument("--reviewer", help="fixed team reviewer for a new core study")
     plan = commands.add_parser("freeze", help="pin a new matched plan using installed local models")
     plan.add_argument("folder", type=Path)
     _selection(plan, "evaluation")
@@ -124,7 +133,27 @@ def _freeze(args: argparse.Namespace) -> dict:
     return {"sha256": plan.sha256, "planned": len(design.schedule()), "folder": str(plan.root)}
 
 
+def _study(args: argparse.Namespace) -> dict:
+    if not args.model and (args.mode or args.reviewer):
+        raise ValueError("mode and reviewer apply only to a new core study")
+    if args.model:
+        design = Design(
+            tuple(ollama.resolve(spec) for spec in args.model),
+            tuple(args.mode or ROUNDS),
+            (7, 29, 53),
+            reviewer=ollama.resolve(args.reviewer) if args.reviewer else None,
+        )
+        plan = freeze(args.folder, design)
+    elif args.transfer_from:
+        plan = transfer.freeze(args.folder, load(args.transfer_from), (101, 103, 107))
+    else:
+        plan = transfer.load(args.folder)
+    return complete(plan, ollama.infer, ollama.resolve, _progress, offline=args.verify)
+
+
 def dispatch(args: argparse.Namespace) -> dict:
+    if args.command == "study":
+        return _study(args)
     if args.command == "fleet-audit":
         return fleet_probe.installed()
     if args.command == "open-relay":
@@ -166,9 +195,7 @@ def dispatch(args: argparse.Namespace) -> dict:
         return {"sha256": study.sha256, "planned": len(study.design.schedule()), "choices": study.choices}
     plan = transfer.load(args.folder)
     if args.command in ("report", "dashboard"):
-        data = report(plan, details=args.command == "report" and args.details)
-        if isinstance(plan, transfer.Transfer):
-            data["transfer"] = transfer.analyze(plan)
+        data = analyze(plan, details=args.command == "report" and args.details)
         if args.command == "report":
             return data
         page = render(data, compact=args.compact)
@@ -189,6 +216,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"iraa: {exc}", file=sys.stderr)
         return 2
     print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
+    if args.command == "study" and result["ungraded"]:
+        return 1
     if args.command == "fleet-audit" and result["matched"] != result["assigned"]:
         return 1
     return 0
