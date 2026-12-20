@@ -1,0 +1,187 @@
+"""Record or verify a set of study receipts offline, with gaps and controls kept separate."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from collections import Counter
+from collections.abc import Callable
+from pathlib import Path
+from typing import Never
+
+from . import (
+    benchmark,
+    budget_study,
+    plan,
+    review_budgets,
+    review_study,
+    shift_study,
+    study,
+    transfer,
+    worksheets,
+)
+from .domain import digest, encode
+from .protocol import decode
+
+type Study = plan.Plan | review_study.Plan
+type Reader = tuple[Callable, Callable, Callable | None]
+_READERS: dict[str, Reader] = {
+    "plan.json": (plan.load, study.complete, study.analyze),
+    "transfer.json": (transfer.load, study.complete, study.analyze),
+    "shifts.json": (shift_study.load, shift_study.complete, shift_study.analyze),
+    "worksheets.json": (worksheets.load, worksheets.complete, worksheets.analyze),
+    "budget.json": (budget_study.load, budget_study.complete, budget_study.analyze),
+    "reviews.json": (review_study.load, review_study.complete, review_study.analyze),
+    "review-budgets.json": (review_budgets.load, review_budgets.complete, review_budgets.analyze),
+    "benchmark.json": (benchmark.load, benchmark.collect, None),
+}
+
+
+def read(root: Path) -> tuple[str, Study | benchmark.Benchmark]:
+    markers = [key for key in _READERS if (root / key).exists() or (root / key).is_symlink()]
+    if root.is_symlink() or len(markers) != 1 or (root / markers[0]).is_symlink():
+        raise ValueError("choose a plain study folder with exactly one manifest")
+    key = markers[0]
+    return key, _READERS[key][0](root)
+
+
+def _offline(*args, **kwargs) -> Never:
+    raise ValueError("collection verification cannot run a model or start a trial")
+
+
+def _partial(spec: Study, analyze: Callable) -> tuple[dict, dict]:
+    path = spec.root / "results.json"
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("expected the saved partial report")
+    data = analyze(spec, details=True) if analyze is study.analyze else analyze(spec)
+    if not data["coverage"].get("interrupted") or data["coverage"].get("missing"):
+        raise ValueError("expected completed collection with explicit interrupted slots")
+    if encode(decode(path.read_text(encoding="utf-8"))) != encode(data):
+        raise ValueError("partial report differs from replay")
+    file = spec.path if isinstance(spec, review_study.Plan) else spec.file
+    # Include every byte of the ungraded prefixes, without giving them a completion receipt.
+    return data, {
+        "partial_results_sha256": study._hash(path),
+        "raw_files_sha256": digest([study._hash(file(i)) for i in range(data["planned"])]),
+    }
+
+
+def _inspect(kind: str, spec: Study | benchmark.Benchmark) -> dict:
+    _, verify, analyze = _READERS[kind]
+    receipt = spec.root / "receipt.json"
+    if receipt.is_symlink():
+        raise ValueError("unexpected receipt link")
+    if receipt.is_file():
+        data = verify(spec, _offline, _offline, _offline, offline=True)
+        hashes = {"receipt_sha256": study._hash(receipt)}
+    elif analyze is not None and not isinstance(spec, benchmark.Benchmark):
+        data, hashes = _partial(spec, analyze)
+    else:
+        raise ValueError("missing benchmark receipt")
+    if isinstance(spec, benchmark.Benchmark):
+        coverage = Counter(data["coverage"]["work"]) + Counter(data["coverage"]["review"])
+        ids = [spec.work.sha256, spec.review.sha256]
+    else:
+        coverage = Counter(data["coverage"])
+        ids = [spec.sha256]
+    if coverage.total() != data["planned"] or coverage["missing"]:
+        raise ValueError("open or mismatched assignment counts")
+    graded = sum(coverage[key] for key in ("finished", "budget", "malformed"))
+    return {
+        "plans": ids,
+        "planned": data["planned"],
+        "coverage": dict(coverage),
+        "ungraded": data["planned"] - graded,
+        **hashes,
+    }
+
+
+def _total(group: dict) -> dict:
+    coverage = Counter()
+    for row in group.values():
+        coverage.update(row["coverage"])
+    missing = sum(row["ungraded"] for row in group.values())
+    return {
+        "planned": coverage.total(),
+        "graded": coverage.total() - missing,
+        "ungraded": missing,
+        "coverage": dict(coverage),
+    }
+
+
+def snapshot(root: Path, studies: list[str], checks: list[str]) -> dict:
+    if not studies or root.is_symlink():
+        raise ValueError("supply studies and a plain runs directory")
+    seen = set()
+    training: dict[str, plan.Plan] = {}
+    transfers = []
+    result = {"format": "iraa-collection/1"}
+    for category, names in (("studies", studies), ("checks", checks)):
+        rows = {}
+        for name in names:
+            if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}", name):
+                raise ValueError("use one directory name per study")
+            kind, spec = read(root / name)
+            row = _inspect(kind, spec)
+            if seen.intersection(row["plans"]):
+                raise ValueError("study included twice")
+            seen.update(row["plans"])
+            if isinstance(spec, transfer.Transfer):
+                transfers.append(spec)
+            elif isinstance(spec, benchmark.Benchmark):
+                training[spec.work.sha256] = spec.work
+            elif isinstance(spec, plan.Plan) and kind == "plan.json":
+                training[spec.sha256] = spec
+            rows[name] = row
+        result[category] = {"counts": _total(rows), "runs": rows}
+    for evaluation in transfers:
+        source = training.get(evaluation.training["study"])
+        if source is None:
+            raise ValueError("include the worker study used for transfer")
+        transfer.check_training(evaluation, source)
+    return result
+
+
+def check(root: Path, index: Path) -> dict:
+    if index.is_symlink() or not index.is_file():
+        raise ValueError("expected a plain collection index")
+    data = decode(index.read_text(encoding="utf-8"))
+    if not isinstance(data, dict) or data.get("format") != "iraa-collection/1":
+        raise ValueError("expected a collection index")
+    try:
+        groups = [list(data[group]["runs"].keys()) for group in ("studies", "checks")]
+    except (AttributeError, KeyError, TypeError) as exc:
+        raise ValueError("invalid collection groups") from exc
+    actual = snapshot(root, *groups)
+    if encode(actual) != encode(data):
+        raise ValueError("collection differs from the recorded plans, evidence or counts")
+    return actual
+
+
+def main(argv: list[str] | None = None) -> int:
+    app = argparse.ArgumentParser(description=__doc__)
+    app.add_argument("index", type=Path)
+    app.add_argument("--root", type=Path, default=Path("runs"))
+    app.add_argument("--record", nargs="+", help="create an index from these study directories")
+    app.add_argument("--checks", nargs="+", help="additional checks excluded from study totals")
+    args = app.parse_args(argv)
+    try:
+        if args.record:
+            result = snapshot(args.root, args.record, args.checks or [])
+            with args.index.open("x", encoding="utf-8") as stream:
+                stream.write(json.dumps(result, indent=2, sort_keys=True) + "\n")
+        elif args.checks:
+            raise ValueError("use --checks only when recording a new collection")
+        else:
+            result = check(args.root, args.index)
+    except (ValueError, OSError) as exc:
+        print(f"collection: {exc}", file=sys.stderr)
+        return 2
+    print(json.dumps({key: result[key]["counts"] for key in ("studies", "checks")}, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

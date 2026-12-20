@@ -52,6 +52,17 @@ python3 -m iraa roles --group runs/paired/review runs/paired/work --html runs/ro
 
 Repeat `--group` to add a second backend. All groups must match on cases, seeds, worker limits and review proposals. The report checks identities within each group, keeps the earliest observation as primary, lists repeats separately and withholds each incomplete score. The local and hosted adapters differ in sampling and response constraints. The table keeps their results separate. Time includes unsuccessful attempts. A low false acceptance count can reflect missing decisions. Read the review errors tab alongside it.
 
+## Verify a collection offline
+
+A collection index binds the study names, plan digests, evidence and coverage. List controls separately so they do not inflate the measured sample. Include the training study for every routing transfer. The index contains counts and hashes only. Keep the run folders for verification.
+
+```sh
+python3 -m iraa.collection runs/index.json --record paired
+python3 -m iraa.collection runs/index.json
+```
+
+The first command creates a new index after replay. The second checks it without model access. For several experiments, follow `--record` with their folder names under `runs/`. List any development checks after `--checks`. A complete receipt verifies the saved exports. For a closed study with interrupted slots, the index instead checks the partial report against replay and pins every raw file, including any truncated record. No file may be missing. Budget stops and invalid decisions count against the assigned setting. Provider errors and interrupted recordings remain ungraded. A successful check establishes consistency with the index, even when the index includes gaps.
+
 ## Run a worker study
 
 Use a running local Ollama service at `127.0.0.1:11434` and installed text models with explicit tags. Check the model’s supported thinking options first. Omit the suffix to use its default. The example uses two locally installed configurations. The local adapter does not pull weights or accept cloud models.

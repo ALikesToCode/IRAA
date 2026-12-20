@@ -8,41 +8,17 @@ from collections.abc import Iterator
 from contextlib import closing
 from pathlib import Path
 
-from . import (
-    benchmark,
-    budget_study,
-    evidence,
-    grant,
-    review_budgets,
-    review_study,
-    shift_study,
-    transfer,
-    worksheets,
-)
+from . import benchmark, collection, evidence, grant, review_budgets, review_study
+from .collection import Study
 from .grant_budget import Budget
-from .plan import Plan
 from .protocol import Model, decode
 from .transport import Turn
 
-type Study = Plan | review_study.Plan
 type Charge = tuple[str, str, int, int]
 
 
 def _plans(root: Path) -> Iterator[Study]:
-    loaders = {
-        "plan.json": transfer.load,
-        "transfer.json": transfer.load,
-        "shifts.json": shift_study.load,
-        "worksheets.json": worksheets.load,
-        "budget.json": budget_study.load,
-        "reviews.json": review_study.load,
-        "review-budgets.json": review_budgets.load,
-        "benchmark.json": benchmark.load,
-    }
-    markers = [root / name for name in loaders if (root / name).exists()]
-    if root.is_symlink() or len(markers) != 1 or markers[0].is_symlink():
-        raise ValueError("choose a plain study folder with exactly one manifest")
-    spec = loaders[markers[0].name](root)
+    _, spec = collection.read(root)
     if isinstance(spec, benchmark.Benchmark):
         yield spec.work
         yield spec.review
