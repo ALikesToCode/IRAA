@@ -22,6 +22,7 @@ from . import (
     transfer,
 )
 from .activity import activity
+from .allowances import compare as compare_limits
 from .backtest import backtest
 from .controls import check
 from .dashboard import render
@@ -155,6 +156,11 @@ def parser() -> argparse.ArgumentParser:
     guide.add_argument("--reviews", type=Path, help="matched reviewer study")
     guide.add_argument("--html", type=Path, required=True)
     guide.add_argument("--compact", action="store_true")
+    caps = commands.add_parser(
+        "compare-limits", help="compare larger token limits on matched single submissions"
+    )
+    caps.add_argument("expanded", type=Path, help="study with a larger allowance")
+    caps.add_argument("baseline", nargs="+", type=Path, help="original studies, earliest first")
     routing = commands.add_parser("backtest", help="test routing rules with each workflow held out")
     routing.add_argument("studies", type=Path, nargs="+", help="original first, then follow-ups")
     combined = commands.add_parser("profiles", help="match single-mode studies and check repeatability")
@@ -286,6 +292,8 @@ def dispatch(args: argparse.Namespace) -> dict:
         with args.html.open("x", encoding="utf-8") as stream:
             stream.write(page)
         return {"guide": str(args.html), "settings": len(data["names"]), "sources": data["sources"]}
+    if args.command == "compare-limits":
+        return compare_limits(args.expanded, args.baseline)
     if args.command == "backtest":
         return backtest(args.studies)
     if args.command == "profiles":

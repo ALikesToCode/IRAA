@@ -41,4 +41,7 @@ python3 -m iraa freeze runs/room-example --split evaluation --mode single \
   --seed 7 --seed 29 --seed 53 --per-call 4096 --tokens 8192
 python3 -m iraa study runs/room-example --resume
 python3 -m iraa study runs/room-example --verify
+python3 -m iraa compare-limits runs/room-example runs/local-study-1 runs/thinking-gpt
 ```
+
+The final command needs both baseline folders from this collection. Substitute your own original studies in freeze order for another comparison. It reads the transcripts offline and compares only common single submissions. Inspect the recovery probe separately in each study report.
