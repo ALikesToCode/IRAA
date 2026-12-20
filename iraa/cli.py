@@ -1,9 +1,10 @@
-"""Command line for local calibration, trial capture and offline verification."""
+"""Command line for calibration, trial capture and offline verification."""
 
 from __future__ import annotations
 
 import argparse
 import json
+import sqlite3
 import sys
 from collections import Counter
 from collections.abc import Callable
@@ -15,6 +16,7 @@ from . import (
     budget_study,
     field_packets,
     fleet_probe,
+    grant,
     handoff,
     ollama,
     packets,
@@ -36,6 +38,7 @@ from .dashboard import render
 from .diagnostics import diagnostics
 from .evidence import records
 from .fieldwork import CATALOG, field_cases
+from .grant_budget import Budget
 from .guide import build as guide_data
 from .guide import render as render_guide
 from .history import historical
@@ -56,7 +59,16 @@ def _selection(parser: argparse.ArgumentParser, split: str) -> None:
     )
 
 
+def _provider_option(command: argparse.ArgumentParser) -> None:
+    command.add_argument("--grant", action="store_true", help="use the metered gpt-6-luna grant")
+
+
+def _backend(args: argparse.Namespace):
+    return grant if args.grant else ollama
+
+
 def _batch_options(command: argparse.ArgumentParser) -> None:
+    _provider_option(command)
     command.add_argument("--limit", type=int, help="pause after this many new assignments")
     command.add_argument(
         "--batch-seconds", type=int, help="pause after this many seconds, finishing the active assignment"
@@ -68,9 +80,9 @@ def _experiment(command: argparse.ArgumentParser, *, multiple: bool, seeds: str)
     command.add_argument("folder", type=Path)
     stage = command.add_mutually_exclusive_group(required=True)
     if multiple:
-        stage.add_argument("--model", action="append", help="repeat once per installed tag[@effort]")
+        stage.add_argument("--model", action="append", help="repeat once per model tag[@effort]")
     else:
-        stage.add_argument("--model", help="new study for one installed tag[@effort]")
+        stage.add_argument("--model", help="new study for one model tag[@effort]")
     stage.add_argument("--resume", action="store_true", help="run untouched assignments")
     stage.add_argument("--verify", action="store_true", help="replay and check exports offline")
     stage.add_argument("--report", action="store_true", help="inspect even incomplete coverage offline")
@@ -81,6 +93,8 @@ def _experiment(command: argparse.ArgumentParser, *, multiple: bool, seeds: str)
 def parser() -> argparse.ArgumentParser:
     app = argparse.ArgumentParser(prog="iraa", description=__doc__)
     commands = app.add_subparsers(dest="command", required=True)
+    ledger = commands.add_parser("grant-budget", help="show grant usage and unsettled reservations offline")
+    ledger.add_argument("--init", action="store_true", help="initialize the workspace budget once")
     commands.add_parser("fleet-audit", help="check the installed selector on synthetic profiles offline")
     shift = commands.add_parser("shift-check", help="check a simulated queue against shortcuts and controls")
     shift.add_argument("--seed", type=int, default=83)
@@ -140,12 +154,10 @@ def parser() -> argparse.ArgumentParser:
         "--include-retries", action="store_true", help="also run repair, restart and team"
     )
     sizes = commands.add_parser("budgets", help="measure per-call and total token limits on fieldwork")
-    judges = commands.add_parser("reviews", help="compare local reviewers on the same matched proposals")
+    judges = commands.add_parser("reviews", help="compare reviewers on the same matched proposals")
     limits = commands.add_parser("review-budgets", help="compare responses to the same reviews at two limits")
     _experiment(limits, multiple=True, seeds=", ".join(map(str, review_budgets.SEEDS)))
-    queue = commands.add_parser(
-        "shifts", help="compare local planning and first-error review on whole shifts"
-    )
+    queue = commands.add_parser("shifts", help="compare planning and first-error review on whole shifts")
     sheets = commands.add_parser(
         "worksheets", help="compare the same jobs with and without calculation sheets"
     )
@@ -153,17 +165,18 @@ def parser() -> argparse.ArgumentParser:
     _experiment(queue, multiple=True, seeds="733")
     _experiment(sizes, multiple=False, seeds="101, 103, 107")
     _experiment(judges, multiple=True, seeds="7, 29, 53")
-    study = commands.add_parser("study", help="run and verify a local study and save the offline reports")
+    study = commands.add_parser("study", help="run and verify a study and save the offline reports")
     _batch_options(study)
     study.add_argument("folder", type=Path)
     action = study.add_mutually_exclusive_group(required=True)
-    action.add_argument("--model", action="append", help="new study, repeat once per installed tag[@effort]")
+    action.add_argument("--model", action="append", help="new study, repeat once per model tag[@effort]")
     action.add_argument("--transfer-from", type=Path, help="new fieldwork study from prior local results")
     action.add_argument("--resume", action="store_true", help="run only untouched trials and save reports")
     action.add_argument("--verify", action="store_true", help="check evidence and saved reports offline")
     study.add_argument("--mode", action="append", choices=list(ROUNDS), help="new core study only")
     study.add_argument("--reviewer", help="fixed team reviewer for a new core study")
-    plan = commands.add_parser("freeze", help="pin a new matched plan using installed local models")
+    plan = commands.add_parser("freeze", help="pin a new matched plan")
+    _provider_option(plan)
     plan.add_argument("folder", type=Path)
     _selection(plan, "evaluation")
     plan.add_argument(
@@ -184,6 +197,7 @@ def parser() -> argparse.ArgumentParser:
     source.add_argument("folder", type=Path)
     source.add_argument("training", type=Path)
     run = commands.add_parser("run", help="execute previously unstarted trials from a frozen plan")
+    _provider_option(run)
     run.add_argument("folder", type=Path)
     run.add_argument("--limit", type=int, help="stop after this many new trials")
     traces = commands.add_parser("shortcuts", help="audit duplicate prompts and matches to naive decisions")
@@ -225,22 +239,23 @@ def _progress(done: int, total: int, status: str) -> None:
 
 def _freeze(args: argparse.Namespace) -> dict:
     design = Design(
-        tuple(ollama.resolve(spec) for spec in args.model),
+        tuple(_backend(args).resolve(spec) for spec in args.model),
         tuple(args.mode or ROUNDS),
         tuple(args.seed or [7]),
         args.repeats,
         args.split,
         tuple(args.workflow or ()),
         Limits(args.calls, args.tokens, args.seconds * 1000, args.per_call),
-        ollama.resolve(args.reviewer) if args.reviewer else None,
+        _backend(args).resolve(args.reviewer) if args.reviewer else None,
     )
     plan = freeze(args.folder, design)
     return {"sha256": plan.sha256, "planned": len(design.schedule()), "folder": str(plan.root)}
 
 
 def _collect(args: argparse.Namespace, spec: Plan | review_study.Plan, finish: Callable[..., dict]) -> dict:
+    backend = _backend(args)
     return batch.run(
-        lambda record: finish(spec, ollama.infer, ollama.resolve, record, offline=args.verify),
+        lambda record: finish(spec, backend.infer, backend.resolve, record, offline=args.verify),
         _progress,
         lambda: batch.status(spec),
         limit=args.limit,
@@ -253,10 +268,10 @@ def _study(args: argparse.Namespace) -> dict:
         raise ValueError("mode and reviewer apply only to a new core study")
     if args.model:
         design = Design(
-            tuple(ollama.resolve(spec) for spec in args.model),
+            tuple(_backend(args).resolve(spec) for spec in args.model),
             tuple(args.mode or ROUNDS),
             (7, 29, 53),
-            reviewer=ollama.resolve(args.reviewer) if args.reviewer else None,
+            reviewer=_backend(args).resolve(args.reviewer) if args.reviewer else None,
         )
         plan = freeze(args.folder, design)
     elif args.transfer_from:
@@ -270,16 +285,17 @@ def _benchmark(args: argparse.Namespace) -> dict:
     if not args.model and (args.seed or args.include_retries or args.freeze_only):
         raise ValueError("set seeds, retries and freeze-only on a new benchmark")
     if args.model:
-        actors = tuple(ollama.resolve(spec) for spec in args.model)
+        actors = tuple(_backend(args).resolve(spec) for spec in args.model)
         spec = benchmark.freeze(args.folder, actors, tuple(args.seed or (7, 29, 53)), args.include_retries)
     else:
         spec = benchmark.load(args.folder)
     if args.report or args.freeze_only:
         return {**benchmark.status(spec), "status": "frozen" if args.freeze_only else "report"}
+    backend = _backend(args)
     return benchmark.collect(
         spec,
-        ollama.infer,
-        ollama.resolve,
+        backend.infer,
+        backend.resolve,
         _progress,
         limit=args.limit,
         seconds=args.batch_seconds,
@@ -296,7 +312,7 @@ def _reviews(args: argparse.Namespace) -> dict:
     if not args.model and (args.seed or args.freeze_only):
         raise ValueError("use seed and freeze-only for a new review study")
     if args.model:
-        actors = tuple(ollama.resolve(spec) for spec in args.model)
+        actors = tuple(_backend(args).resolve(spec) for spec in args.model)
         plan = suite.freeze(args.folder, actors, tuple(args.seed or seeds))
         if args.freeze_only:
             return {"plan_sha256": plan.sha256, "planned": plan.size}
@@ -314,7 +330,7 @@ def _paired_study(args: argparse.Namespace) -> dict:
     if not args.model and (args.seed or args.freeze_only):
         raise ValueError(f"use seed and freeze-only for a new {args.command} study")
     if args.model:
-        actors = tuple(ollama.resolve(spec) for spec in args.model)
+        actors = tuple(_backend(args).resolve(spec) for spec in args.model)
         plan = suite.freeze(args.folder, actors, tuple(args.seed or seeds))
         if args.freeze_only:
             return {"plan_sha256": plan.sha256, "planned": len(plan.design.schedule())}
@@ -330,7 +346,7 @@ def _budgets(args: argparse.Namespace) -> dict:
         raise ValueError("use seed and freeze-only for a new budget study")
     if args.model:
         plan = budget_study.freeze(
-            args.folder, ollama.resolve(args.model), tuple(args.seed or (101, 103, 107))
+            args.folder, _backend(args).resolve(args.model), tuple(args.seed or (101, 103, 107))
         )
         if args.freeze_only:
             return {"plan_sha256": plan.sha256, "planned": len(plan.design.schedule())}
@@ -342,9 +358,19 @@ def _budgets(args: argparse.Namespace) -> dict:
 
 
 def dispatch(args: argparse.Namespace) -> dict:
+    if args.command == "grant-budget":
+        budget = Budget(Path.cwd())
+        try:
+            if args.init:
+                budget.initialize()
+            return budget.status()
+        except sqlite3.Error:
+            raise ValueError("unavailable or invalid grant ledger") from None
     if hasattr(args, "batch_seconds"):
         collect = not (args.verify or getattr(args, "freeze_only", False) or getattr(args, "report", False))
         batch.validate(args.limit, args.batch_seconds, collecting=collect)
+        if args.grant and collect:
+            grant.preflight()
     if args.command == "budgets":
         return _budgets(args)
     if args.command in ("reviews", "review-budgets"):
@@ -424,7 +450,10 @@ def dispatch(args: argparse.Namespace) -> dict:
             stream.write(page)
         return {"dashboard": str(args.output), "sha256": plan.sha256}
     if args.command == "run":
-        count = transfer.run_pending(plan, ollama.infer, ollama.resolve, _progress, args.limit)
+        backend = _backend(args)
+        if args.grant:
+            grant.preflight()
+        count = transfer.run_pending(plan, backend.infer, backend.resolve, _progress, args.limit)
         return {"sha256": plan.sha256, "new_trials": count}
     return {"sha256": plan.sha256, "counts": dict(Counter(r.status for r in records(plan)))}
 
