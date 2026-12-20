@@ -14,6 +14,7 @@ from .controls import check
 from .evidence import records, run_pending
 from .history import historical
 from .plan import Design, freeze, load
+from .report import report
 from .transport import ProviderError
 from .trial import ROUNDS, Limits
 from .workflows import WORKFLOWS, cases
@@ -56,6 +57,9 @@ def parser() -> argparse.ArgumentParser:
         "replay", help="verify the manifest, turn hashes and state transitions offline"
     )
     replay.add_argument("folder", type=Path)
+    summary = commands.add_parser("report", help="replay offline and compare matched workflow outcomes")
+    summary.add_argument("folder", type=Path)
+    summary.add_argument("--details", action="store_true", help="include per-trial claims, checks and errors")
     return app
 
 
@@ -92,6 +96,8 @@ def dispatch(args: argparse.Namespace) -> dict:
     if args.command == "freeze":
         return _freeze(args)
     plan = load(args.folder)
+    if args.command == "report":
+        return report(plan, details=args.details)
     if args.command == "run":
         count = run_pending(plan, ollama.infer, ollama.resolve, _progress, args.limit)
         return {"sha256": plan.sha256, "new_trials": count}
