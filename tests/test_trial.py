@@ -105,6 +105,14 @@ class TrialTest(unittest.TestCase):
             self.assertEqual(capture.stop, "budget")
             self.assertEqual(capture.submissions[0].state, CASE.initial())
 
+    def test_stop_between_rounds_preserves_the_last_real_submission(self):
+        for mode in ("repair", "restart"):
+            for limits in (Limits(calls=2), Limits(generated=10), Limits(elapsed_ms=6)):
+                capture = execute(replace(sample(mode), limits=limits), Script(WRITE, DONE))
+                self.assertEqual(capture.stop, "budget")
+                self.assertEqual(marks(capture), [True])
+                self.assertEqual(capture.usage.calls, 2)
+
     def test_malformed_is_a_worker_failure_and_recovery_is_observable(self):
         script = Script("not json", DONE, WRITE, DONE, EMPTY, DONE)
         capture = execute(sample("repair"), script)
