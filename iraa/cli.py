@@ -13,6 +13,7 @@ from . import (
     budget_study,
     field_packets,
     fleet_probe,
+    handoff,
     ollama,
     packets,
     relay,
@@ -81,6 +82,14 @@ def parser() -> argparse.ArgumentParser:
     trace_check.add_argument(
         "responses", type=Path, nargs="*", help="only for packets, two files in packet order"
     )
+    peer = commands.add_parser(
+        "handoff", help="review real planner disagreements with the same reported balances"
+    )
+    peer.add_argument("folder", type=Path)
+    peer.add_argument(
+        "--source", type=Path, action="append", required=True, nargs=3, metavar=("PACKETS", "LEFT", "RIGHT")
+    )
+    peer.add_argument("--score", type=Path, nargs=2, help="two reviewer responses, in packet order")
     external = commands.add_parser("open-relay", help="prepare two independent, interactive workspaces")
     external.add_argument("folder", type=Path)
     external.add_argument("--workflow", choices=sorted(WORKFLOWS), default="training-sync")
@@ -309,6 +318,8 @@ def dispatch(args: argparse.Namespace) -> dict:
         return shift_audit.audit(args.seed) | (shift_audit.installed(args.seed) if args.installed else {})
     if args.command == "trace-audit":
         return trace_reports.audit(args.folder, args.responses)
+    if args.command == "handoff":
+        return handoff.run(args.folder, [tuple(group) for group in args.source], args.score)
     if args.command == "open-relay":
         return relay.prepare(args.folder, args.workflow, args.seed, args.label)
     if args.command == "step":
