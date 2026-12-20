@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
 from iraa.dashboard import render
@@ -37,3 +38,17 @@ class DashboardTest(unittest.TestCase):
             page = render(report(plan))
             self.assertIn("Lost acknowledgement test", page)
             self.assertNotIn("Which tasks went well?", page)
+
+    def test_tables_identify_each_setting_and_fixed_reviewer(self):
+        models = tuple(replace(MODEL, effort=effort) for effort in ("off", "low"))
+        reviewer = replace(MODEL, name="verifier", effort="high")
+        design = Design(models, ("team",), split="development", workflows=("boundary",), reviewer=reviewer)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "study"
+            plan = freeze(root, design)
+            page = render(report(plan))
+            for model in models:
+                self.assertGreaterEqual(page.count(f"{model.name} · {model.effort}"), 5)
+            self.assertIn("Fixed reviewer · verifier · high", page)
+            self.assertIn("Tokens / success", page)
+            self.assertIn("Safe stops", page)
