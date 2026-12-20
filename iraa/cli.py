@@ -23,6 +23,7 @@ from . import (
     shift_study,
     trace_reports,
     transfer,
+    worksheets,
 )
 from .activity import activity
 from .allowances import compare as compare_limits
@@ -133,6 +134,10 @@ def parser() -> argparse.ArgumentParser:
     queue = commands.add_parser(
         "shifts", help="compare local planning and first-error review on whole shifts"
     )
+    sheets = commands.add_parser(
+        "worksheets", help="compare the same jobs with and without calculation sheets"
+    )
+    _experiment(sheets, multiple=True, seeds=", ".join(map(str, worksheets.SEEDS)))
     _experiment(queue, multiple=True, seeds="733")
     _experiment(sizes, multiple=False, seeds="101, 103, 107")
     _experiment(judges, multiple=True, seeds="7, 29, 53")
@@ -270,19 +275,20 @@ def _reviews(args: argparse.Namespace) -> dict:
     return review_study.complete(plan, ollama.infer, ollama.resolve, _progress, offline=args.verify)
 
 
-def _shifts(args: argparse.Namespace) -> dict:
+def _paired_study(args: argparse.Namespace) -> dict:
+    suite, seeds = (worksheets, worksheets.SEEDS) if args.command == "worksheets" else (shift_study, (733,))
     if not args.model and (args.seed or args.freeze_only):
-        raise ValueError("use seed and freeze-only for a new shift study")
+        raise ValueError(f"use seed and freeze-only for a new {args.command} study")
     if args.model:
         actors = tuple(ollama.resolve(spec) for spec in args.model)
-        plan = shift_study.freeze(args.folder, actors, tuple(args.seed or (733,)))
+        plan = suite.freeze(args.folder, actors, tuple(args.seed or seeds))
         if args.freeze_only:
             return {"plan_sha256": plan.sha256, "planned": len(plan.design.schedule())}
     else:
-        plan = shift_study.load(args.folder)
+        plan = suite.load(args.folder)
     if args.report:
-        return shift_study.analyze(plan)
-    return shift_study.complete(plan, ollama.infer, ollama.resolve, _progress, offline=args.verify)
+        return suite.analyze(plan)
+    return suite.complete(plan, ollama.infer, ollama.resolve, _progress, offline=args.verify)
 
 
 def _budgets(args: argparse.Namespace) -> dict:
@@ -306,8 +312,8 @@ def dispatch(args: argparse.Namespace) -> dict:
         return _budgets(args)
     if args.command == "reviews":
         return _reviews(args)
-    if args.command == "shifts":
-        return _shifts(args)
+    if args.command in ("shifts", "worksheets"):
+        return _paired_study(args)
     if args.command == "benchmark":
         return _benchmark(args)
     if args.command == "study":
@@ -394,7 +400,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"iraa: {exc}", file=sys.stderr)
         return 2
     print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
-    if args.command in ("study", "benchmark", "reviews", "budgets", "shifts") and result.get("ungraded"):
+    if args.command in ("study", "benchmark", "reviews", "budgets", "shifts", "worksheets") and result.get(
+        "ungraded"
+    ):
         return 1
     if args.command == "fleet-audit" and result["matched"] != result["assigned"]:
         return 1
