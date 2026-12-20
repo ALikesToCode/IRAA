@@ -8,7 +8,18 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from . import budget_study, field_packets, fleet_probe, ollama, packets, relay, review_study, transfer
+from . import (
+    budget_study,
+    field_packets,
+    fleet_probe,
+    ollama,
+    packets,
+    relay,
+    review_study,
+    shift_audit,
+    shift_packets,
+    transfer,
+)
 from .activity import activity
 from .backtest import backtest
 from .controls import check
@@ -54,6 +65,11 @@ def parser() -> argparse.ArgumentParser:
     app = argparse.ArgumentParser(prog="iraa", description=__doc__)
     commands = app.add_subparsers(dest="command", required=True)
     commands.add_parser("fleet-audit", help="check the installed selector on synthetic profiles offline")
+    shift = commands.add_parser("shift-check", help="check a simulated queue against shortcuts and controls")
+    shift.add_argument("--seed", type=int, default=83)
+    shift.add_argument(
+        "--installed", action="store_true", help="also compare to the installed fleet selector"
+    )
     external = commands.add_parser("open-relay", help="prepare two independent, interactive workspaces")
     external.add_argument("folder", type=Path)
     external.add_argument("--workflow", choices=sorted(WORKFLOWS), default="training-sync")
@@ -72,7 +88,7 @@ def parser() -> argparse.ArgumentParser:
     packet.add_argument("folder", type=Path)
     packet.add_argument("--role", choices=("worker", "reviewer"), required=True)
     packet.add_argument("--seed", type=int, default=83)
-    packet.add_argument("--suite", choices=("core", "fieldwork"), default="core")
+    packet.add_argument("--suite", choices=("core", "fieldwork", "shift"), default="core")
     judge = commands.add_parser("score-packets", help="score two response files locally in packet order")
     judge.add_argument("folder", type=Path)
     judge.add_argument("responses", nargs=2, type=Path)
@@ -225,6 +241,8 @@ def dispatch(args: argparse.Namespace) -> dict:
         return _study(args)
     if args.command == "fleet-audit":
         return fleet_probe.installed()
+    if args.command == "shift-check":
+        return shift_audit.audit(args.seed) | (shift_audit.installed(args.seed) if args.installed else {})
     if args.command == "open-relay":
         return relay.prepare(args.folder, args.workflow, args.seed, args.label)
     if args.command == "step":
@@ -232,10 +250,10 @@ def dispatch(args: argparse.Namespace) -> dict:
     if args.command == "score-relay":
         return relay.score(args.folder)
     if args.command == "packets":
-        suite = field_packets if args.suite == "fieldwork" else packets
+        suite = {"core": packets, "fieldwork": field_packets, "shift": shift_packets}[args.suite]
         return suite.prepare(args.folder, args.seed, args.role)
     if args.command == "score-packets":
-        return field_packets.score(args.folder, args.responses, args.label)
+        return shift_packets.score(args.folder, args.responses, args.label)
     if args.command == "activity":
         return activity(args.database)
     if args.command == "history":
