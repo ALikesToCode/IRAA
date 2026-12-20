@@ -8,11 +8,11 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from . import field_packets, fleet_probe, ollama, packets
+from . import field_packets, fleet_probe, ollama, packets, transfer
 from .activity import activity
 from .controls import check
 from .dashboard import render
-from .evidence import records, run_pending
+from .evidence import records
 from .fieldwork import CATALOG, field_cases
 from .history import historical
 from .plan import Design, freeze, load
@@ -65,6 +65,10 @@ def parser() -> argparse.ArgumentParser:
     plan.add_argument("--tokens", type=int, default=3072)
     plan.add_argument("--seconds", type=int, default=120)
     plan.add_argument("--per-call", type=int, default=1024)
+    heldout = commands.add_parser("transfer", help="freeze routing choices and a new fieldwork evaluation")
+    heldout.add_argument("training", type=Path)
+    heldout.add_argument("folder", type=Path)
+    heldout.add_argument("--seed", type=int, action="append", help="repeat for multiple seeds")
     run = commands.add_parser("run", help="execute previously unstarted trials from a frozen plan")
     run.add_argument("folder", type=Path)
     run.add_argument("--limit", type=int, help="stop after this many new trials")
@@ -126,16 +130,22 @@ def dispatch(args: argparse.Namespace) -> dict:
         return check(items)
     if args.command == "freeze":
         return _freeze(args)
-    plan = load(args.folder)
+    if args.command == "transfer":
+        study = transfer.freeze(args.folder, load(args.training), tuple(args.seed or [101, 103, 107]))
+        return {"sha256": study.sha256, "planned": len(study.design.schedule()), "choices": study.choices}
+    plan = transfer.load(args.folder)
     if args.command == "dashboard":
         page = render(report(plan), compact=args.compact)
         with args.output.open("x", encoding="utf-8") as stream:
             stream.write(page)
         return {"dashboard": str(args.output), "sha256": plan.sha256}
     if args.command == "report":
-        return report(plan, details=args.details)
+        data = report(plan, details=args.details)
+        if isinstance(plan, transfer.Transfer):
+            data["transfer"] = transfer.analyze(plan)
+        return data
     if args.command == "run":
-        count = run_pending(plan, ollama.infer, ollama.resolve, _progress, args.limit)
+        count = transfer.run_pending(plan, ollama.infer, ollama.resolve, _progress, args.limit)
         return {"sha256": plan.sha256, "new_trials": count}
     return {"sha256": plan.sha256, "counts": dict(Counter(r.status for r in records(plan)))}
 
