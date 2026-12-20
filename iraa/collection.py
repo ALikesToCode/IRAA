@@ -17,6 +17,7 @@ from . import (
     form_study,
     plan,
     review_budgets,
+    review_holds,
     review_study,
     shift_study,
     study,
@@ -77,7 +78,13 @@ def _inspect(kind: str, spec: Study | benchmark.Benchmark) -> dict:
     receipt = spec.root / "receipt.json"
     if receipt.is_symlink():
         raise ValueError("unexpected receipt link")
-    if receipt.is_file():
+    holds = spec.root / review_holds.MARKER
+    if holds.exists() or holds.is_symlink():
+        if not isinstance(spec, review_budgets.Plan):
+            raise ValueError("unexpected held reviews")
+        data = review_holds.verify(spec)
+        hashes = {"review_holds_sha256": study._hash(holds)}
+    elif receipt.is_file():
         data = verify(spec, _offline, _offline, _offline, offline=True)
         hashes = {"receipt_sha256": study._hash(receipt)}
     elif analyze is not None and not isinstance(spec, benchmark.Benchmark):

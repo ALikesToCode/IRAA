@@ -8,7 +8,7 @@ from collections.abc import Iterator
 from contextlib import closing
 from pathlib import Path
 
-from . import benchmark, collection, evidence, grant, review_budgets, review_study
+from . import benchmark, collection, evidence, grant, review_budgets, review_holds, review_study
 from .collection import Study
 from .grant_budget import Budget
 from .protocol import Model, decode
@@ -28,11 +28,16 @@ def _plans(root: Path) -> Iterator[Study]:
 
 def _charges(spec: Study) -> Iterator[tuple[Model, Turn]]:
     if isinstance(spec, review_study.Plan):
-        records = (
-            review_budgets.records(spec)
-            if isinstance(spec, review_budgets.Plan)
-            else review_study._read_all(spec)
-        )
+        records: Iterator[review_study.Decision]
+        marker = spec.root / review_holds.MARKER
+        if isinstance(spec, review_budgets.Plan) and (marker.exists() or marker.is_symlink()):
+            review_holds.verify(spec)
+            rows, holds = review_holds.classify(spec)
+            records = (row for row in rows if row.index not in holds)
+        elif isinstance(spec, review_budgets.Plan):
+            records = review_budgets.records(spec)
+        else:
+            records = review_study._read_all(spec)
         for decision in records:
             if decision.turn is None:
                 raise ValueError("unsealed grant review")
