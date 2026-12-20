@@ -50,6 +50,27 @@ class ProfileTest(unittest.TestCase):
         self.assertEqual(data["repeats"][0]["verification_changed"], 6)
         self.assertEqual(data["repeats"][0]["pair_credit_changed"], 3)
 
+    def test_reversed_repeats_cannot_replace_the_original_or_hide_missing_coverage(self):
+        first = self.make("original", backend=correct)
+        later = self.make("followup", backend=None)
+        with self.assertRaisesRegex(ValueError, "original freeze order"):
+            profiles([later, first])
+        scores = profiles([first, later])
+        page = render(scores)
+        self.assertIn("Observed / assigned", page)
+        self.assertIn("0/6", page)
+        self.assertIn(plan.load(later).sha256, page)
+        self.assertEqual(scores["models"][MODEL.label]["common"]["verified"], 6)
+
+    def test_probe_difference_is_excluded_and_repeated_openings_are_visible(self):
+        simple = replace(self.design, workflows=("hindi",), seeds=(7, 29, 53))
+        a = self.make("ordinary", simple, None)
+        b = self.make("extra", replace(simple, workflows=("hindi", "training-sync")), None)
+        scores = profiles([a, b])
+        self.assertEqual(scores["distinct_openings"], {"hindi": 4})
+        self.assertIn("4 distinct opening situations", render(scores))
+        self.assertEqual(scores["repeats"][0]["assigned"], 6)
+
     def test_explorer_has_each_scope_and_no_external_content(self):
         first = self.make("first", backend=correct)
         path = self.root / "profiles.html"

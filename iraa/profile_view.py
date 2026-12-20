@@ -113,8 +113,10 @@ def _provenance(data: dict) -> str:
     for result in data["repeats"]:
         repeat.append(
             (
-                _identity(result["label"]),
+                _identity(result["label"])
+                + f'<small class="stamp">{escape(result["later_plan_sha256"][:12])}</small>',
                 [
+                    "<td>" + fraction(result["observed"], result["assigned"]) + "</td>",
                     "<td>" + fraction(result["verification_changed"], result["observed"]) + "</td>",
                     "<td>" + fraction(result["pair_credit_changed"], result["observed_pairs"]) + "</td>",
                 ],
@@ -124,11 +126,23 @@ def _provenance(data: dict) -> str:
     if repeat:
         changes = (
             "<details><summary>Repeatability</summary>"
-            + table(["Setting", "Case result changed", "Pair result changed"], repeat)
+            + table(
+                [
+                    "Setting and later plan",
+                    "Observed / assigned",
+                    "Case result changed",
+                    "Pair result changed",
+                ],
+                repeat,
+            )
             + "<p>Counts compare observed repeats with the first study. The original result stays in the chart.</p></details>"
         )
     identifiers = "".join(
         f'<p class="stamp">{escape(label)} · {escape(value)}</p>' for label, value in data["sources"].items()
+    )
+    identifiers += "".join(
+        f'<p class="stamp">Repeat · {escape(row["label"])} · {escape(row["later_plan_sha256"])}</p>'
+        for row in data["repeats"]
     )
     return changes + "<details><summary>Source plans</summary>" + identifiers + "</details>"
 
@@ -155,6 +169,16 @@ def render(data: dict, *, compact: bool = False) -> str:
             note = (
                 "<p><b>Passed every case in this sample</b> · " + (", ".join(passed) or "No setting") + "</p>"
             )
+        if kind == "workflows":
+            distinct = data["distinct_openings"][key]
+        else:
+            distinct = sum(
+                n
+                for name, n in data["distinct_openings"].items()
+                if not key or data["workflow_skill"][name] == key
+            )
+        if distinct < next(iter(models.values()))["planned"]:
+            note += f"<p>{distinct} distinct opening situations. Some cases repeat the same inputs.</p>"
         hidden = " hidden" if idx else ""
         sections.append(
             f'<section class="slice" id="slice-{idx}" aria-label="{label}"{hidden}>'

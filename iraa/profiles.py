@@ -4,11 +4,14 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import asdict
+from datetime import datetime
 from pathlib import Path
 
 from .comparison import comparisons
+from .domain import digest
 from .evidence import records
 from .plan import Plan, load
+from .protocol import decode
 from .results import PROBE, Outcome, assess, paired, summarize
 
 type Sample = list[Outcome]
@@ -49,6 +52,17 @@ def _repeat(first: Sample, later: Sample, source: str, label: str) -> dict:
     }
 
 
+def _created(study: Plan) -> datetime:
+    # Use the validated plan timestamp, since file modification times change when copying evidence.
+    payload = decode((study.root / "plan.json").read_text(encoding="utf-8"))
+    if not isinstance(payload, dict) or digest(payload.get("manifest")) != study.sha256:
+        raise ValueError("plan changed since loading")
+    created = datetime.fromisoformat(payload["manifest"]["created_utc"])
+    if created.utcoffset() is None:
+        raise ValueError("plan timestamp requires a timezone")
+    return created
+
+
 def _collect(folders: list[Path]) -> tuple[dict[str, Sample], dict[str, str], list[dict]]:
     if not folders:
         raise ValueError("supply at least one study")
@@ -56,6 +70,7 @@ def _collect(folders: list[Path]) -> tuple[dict[str, Sample], dict[str, str], li
     repeats = []
     sources = {}
     versions = {}
+    previous = {}
     matched = None
     seen = set()
     for folder in folders:
@@ -63,7 +78,9 @@ def _collect(folders: list[Path]) -> tuple[dict[str, Sample], dict[str, str], li
         if study.sha256 in seen:
             raise ValueError("same study twice")
         seen.add(study.sha256)
-        spec = (study.design.limits, study.design.repeats, sorted(c.signature for c in study.design.items()))
+        created = _created(study)
+        signatures = sorted(c.signature for c in study.design.items() if c.workflow != PROBE)
+        spec = (study.design.limits, study.design.repeats, signatures)
         if matched is None:
             matched = spec
         elif matched != spec:
@@ -73,6 +90,9 @@ def _collect(folders: list[Path]) -> tuple[dict[str, Sample], dict[str, str], li
             if versions.setdefault(worker.name, identity) != identity:
                 raise ValueError(f"model or backend drift for {worker.name}")
         for label, sample in _cohort(study).items():
+            if label in previous and created <= previous[label]:
+                raise ValueError(f"supply {label} studies in original freeze order")
+            previous[label] = created
             if label in groups:
                 repeats.append(_repeat(groups[label], sample, study.sha256, label))
             else:
@@ -113,6 +133,10 @@ def profiles(folders: list[Path]) -> dict:
     samples = next(iter(groups.values()))
     seeds = sorted({r.record.trial.case.seed for r in samples})
     skills = {r.record.trial.case.workflow: r.record.trial.case.skill for r in samples}
+    openings = defaultdict(set)
+    for row in samples:
+        case = row.record.trial.case
+        openings[case.workflow].add(digest((case.brief(), case.initial())))
     stats = {name: _summaries(rows) for name, rows in groups.items()}
     complete = all(r.covered for rows in groups.values() for r in rows)
     screen = "incomplete" if not complete else "too_few_seeds" if len(seeds) < 3 else "diagnostic_only"
@@ -129,6 +153,7 @@ def profiles(folders: list[Path]) -> dict:
         "seeds": seeds,
         "limits": asdict(samples[0].record.trial.limits),
         "workflow_skill": dict(sorted(skills.items())),
+        "distinct_openings": {key: len(values) for key, values in sorted(openings.items())},
         "screen": screen,
         "consistent": consistent,
         "models": stats,
