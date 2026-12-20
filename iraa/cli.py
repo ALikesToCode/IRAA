@@ -12,6 +12,7 @@ from . import field_packets, fleet_probe, ollama, packets, relay, transfer
 from .activity import activity
 from .controls import check
 from .dashboard import render
+from .diagnostics import diagnostics
 from .evidence import records
 from .fieldwork import CATALOG, field_cases
 from .history import historical
@@ -95,6 +96,8 @@ def parser() -> argparse.ArgumentParser:
     run = commands.add_parser("run", help="execute previously unstarted trials from a frozen plan")
     run.add_argument("folder", type=Path)
     run.add_argument("--limit", type=int, help="stop after this many new trials")
+    traces = commands.add_parser("shortcuts", help="audit duplicate prompts and matches to naive decisions")
+    traces.add_argument("folder", type=Path)
     replay = commands.add_parser(
         "replay", help="verify the manifest, turn hashes and state transitions offline"
     )
@@ -194,6 +197,8 @@ def dispatch(args: argparse.Namespace) -> dict:
         study = transfer.freeze(args.folder, load(args.training), tuple(args.seed or [101, 103, 107]))
         return {"sha256": study.sha256, "planned": len(study.design.schedule()), "choices": study.choices}
     plan = transfer.load(args.folder)
+    if args.command == "shortcuts":
+        return diagnostics(plan)
     if args.command in ("report", "dashboard"):
         data = analyze(plan, details=args.command == "report" and args.details)
         if args.command == "report":
