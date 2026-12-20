@@ -24,6 +24,14 @@ python3 -m iraa grant-budget
 
 `measured` is the sum of checked usage counts. `held` covers requests with unknown usage, including any in progress. `remaining` subtracts both. A new call requires at least one context left. The ledger is local to the working directory. It cannot see charges made by other clients or enforce a currency limit. Do not delete, replace or reinitialize it during the allocation. A provider failure stops collection. Check the status and the cause before resuming untouched assignments. Never replay an uncertain request.
 
+Once collection has stopped, reconcile **all** grant studies in this workspace in one command. For example, the following audit covers the development check and one complete benchmark. Include the other directories you used as additional arguments.
+
+```sh
+python3 -m iraa grant-budget --audit runs/luna-check runs/luna
+```
+
+The audit replays each sealed trial and review and matches every request fingerprint, effort and pair of token counts to the ledger. Repeated calls count repeatedly. Unfinished files, a different adapter, an unresolved reservation or a missing study prevent a clean result. The audit never reads the key. It checks local consistency. It cannot verify provider billing.
+
 ## Matched design
 
 The first measurement uses five effort settings on the same tasks, facts, action schemas and verification rules. `off` sends `none`. Low, medium, high and xhigh map directly. Hosts can change what an identifier serves. The recorded fingerprint covers the identifier, destination and local transport and accounting code. It cannot identify the weights. The provider accepts a [strict response schema](https://developers.openai.com/api/docs/guides/structured-outputs). No temperature or sampling seed is sent. The case seed controls the task. Repeated generations can differ. Keep comparisons with local models descriptive because parsing constraints, sampling, tokenization and service latency differ.

@@ -17,6 +17,7 @@ from . import (
     field_packets,
     fleet_probe,
     grant,
+    grant_audit,
     handoff,
     ollama,
     packets,
@@ -94,7 +95,9 @@ def parser() -> argparse.ArgumentParser:
     app = argparse.ArgumentParser(prog="iraa", description=__doc__)
     commands = app.add_subparsers(dest="command", required=True)
     ledger = commands.add_parser("grant-budget", help="show grant usage and unsettled reservations offline")
-    ledger.add_argument("--init", action="store_true", help="initialize the workspace budget once")
+    audit = ledger.add_mutually_exclusive_group()
+    audit.add_argument("--init", action="store_true", help="initialize the workspace budget once")
+    audit.add_argument("--audit", type=Path, nargs="+", help="reconcile all settled studies with the ledger")
     commands.add_parser("fleet-audit", help="check the installed selector on synthetic profiles offline")
     shift = commands.add_parser("shift-check", help="check a simulated queue against shortcuts and controls")
     shift.add_argument("--seed", type=int, default=83)
@@ -363,7 +366,7 @@ def dispatch(args: argparse.Namespace) -> dict:
         try:
             if args.init:
                 budget.initialize()
-            return budget.status()
+            return grant_audit.reconcile(budget, args.audit) if args.audit else budget.status()
         except sqlite3.Error:
             raise ValueError("unavailable or invalid grant ledger") from None
     if hasattr(args, "batch_seconds"):
@@ -466,6 +469,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"iraa: {exc}", file=sys.stderr)
         return 2
     print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
+    if args.command == "grant-budget" and result.get("balanced") is False:
+        return 1
     if hasattr(args, "batch_seconds") and result.get("ungraded"):
         return 1
     if args.command == "fleet-audit" and result["matched"] != result["assigned"]:
