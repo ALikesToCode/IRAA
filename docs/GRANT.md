@@ -38,15 +38,16 @@ The frozen version 1 plan and raw result schema carry a local-only `external_fee
 
 ## Accounting after a lost connection
 
-A short request that times out can tie up the full context. The optional second accounting pass applies only to `transport` and `deadline` calls. It never asks the model to attempt the job again. Keep the full context reserved for refused requests, malformed envelopes, calls still in flight and unclassified gaps.
+A short request that times out can tie up the full context. The optional second accounting pass applies only to `transport` and `deadline` calls. It never asks the model to attempt the job again. Refused requests and malformed envelopes can only use the offline match below. Keep a full context for every unmatched call, open reservation and unclassified gap.
 
 The [input counting API](https://developers.openai.com/api/docs/guides/token-counting) accepts the [model, input, instructions, reasoning and output schema](https://developers.openai.com/api/reference/resources/responses/subresources/input_tokens/methods/count). Check a measured request first. Require the same count as the original receipt. Reconstruct the eligible request from its sealed trial and check the request signature before counting. A timeout during counting retains another full context and blocks further counts. A conflicting receipt also stops the check.
 
-Keep three sums separate.
+Keep the following amounts separate.
 
 * `measured` includes only original generation receipts.
 * `bounded_holds` reserves the provider count plus the [entire 128,000-token model output allowance](https://developers.openai.com/api/docs/models/gpt-6-luna) for each counted lost connection. The original request allowed at most 4,096 generated tokens. `counting_holds` also reserves every input count itself, including the control. The ledger retains the original calls and appends a separate table of count receipts.
-* `full_context_holds` keeps every other uncertain generation at 1,050,000 tokens. The sum of all three hold fields is `held`. Every new generation still requires a full context before sending. The ceiling remains 100,000,000.
+* `prior_holds` covers a closed HTTP 400 or unreadable response only when an earlier successful request has byte-identical counting input. Both requests must replay from sealed evidence. Match the model, instructions, complete input, reasoning effort and output schema. Ignore the unsent sampling seed and reserve the full 128,000 output tokens regardless of the requested limit. Add the earlier input count to that reservation. Never issue a count or another generation for the failed request.
+* `full_context_holds` keeps every other uncertain generation at 1,050,000 tokens. Add all four hold fields to obtain `held`. Every new generation still requires a full context before sending. The ceiling remains 100,000,000.
 
 This bound assumes the provider counts the same structured request consistently for the selected model. It cannot establish the historical bill or recover missing decisions. Use the default full-context treatment if that assumption is in doubt. Keep the input check separate from model scoring.
 
@@ -59,7 +60,9 @@ python3 -m iraa.grant_counts --verify runs/luna-check:0 runs/luna-recovery:109
 python3 -m iraa grant-budget
 ```
 
-After registration use `python3 -m iraa.counted_study runs/STUDY --grant --resume --proof runs/luna-check:0 runs/luna-recovery:109` for a journal or its hosted handoff. List the control and **all** counted slots. This entry point checks the request fingerprints offline before opening new assignments. It uses the frozen generation transport and trial logic. Ordinary collection commands use the original ledger rules and cannot apply the tighter bounds. Keep the original offline `--verify` commands for each experiment.
+To register an offline match, pass the unknown slot followed by its earlier reference, for example `python3 -m iraa.grant_counts --link-prior runs/luna-review-room:101 runs/luna-review-room:41`. This command requires an idle ledger with a measured control. It rejects ambiguous evidence, conflicting usage, a later reference or a second link to the same hold. It only adds links. Both original receipts and the ungraded outcome stay unchanged.
+
+After registration use `python3 -m iraa.counted_study runs/STUDY --grant --resume --proof runs/luna-check:0 runs/luna-recovery:109` for a journal or its hosted handoff. List the control, **all** counted slots and both sides of every offline link for verification and collection. This entry point checks the request fingerprints offline before opening new assignments. It uses the frozen generation transport and trial logic. Ordinary collection commands use the original ledger rules and cannot apply the tighter bounds. Keep the original offline `--verify` commands for each experiment.
 
 ## Matched design
 

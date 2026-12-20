@@ -8,11 +8,13 @@ import sqlite3
 import sys
 from contextlib import closing
 from http.client import HTTPException, HTTPSConnection
+from itertools import batched
 from pathlib import Path
 
 from . import collection, evidence, grant, review_study, trial
 from .count_budget import CountedBudget
 from .domain import digest, encode
+from .prior_inputs import Match
 from .protocol import Query, decode
 from .transport import ProviderError, Turn
 
@@ -133,16 +135,57 @@ def measure(budget: CountedBudget, folder: Path, index: int) -> None:
     budget.finish_count(ticket, _count(body, key))
 
 
+def link(budget: CountedBudget, slots: list[tuple[Path, int]]) -> None:
+    """Use sealed evidence only. This operation never contacts a provider."""
+    if not slots or len(slots) % 2:
+        raise ValueError("supply one existing reference slot for every hold")
+    matches = []
+    for missing, reference in batched(slots, 2):
+        failed = [q for q, t in _requests(*missing) if t.error == "provider_error"]
+        if len(failed) != 1:
+            raise ValueError("expected one closed provider failure")
+        request = failed[0]
+        body = _body(request)
+        known = [
+            (q, t.output) for q, t in _requests(*reference) if t.output and encode(_body(q)) == encode(body)
+        ]
+        if len(known) != 1:
+            raise ValueError("no unique prior receipt with an identical counting input")
+        q, usage = known[0]
+        matches.append(
+            Match(
+                request.signature,
+                q.signature,
+                q.actor.effort,
+                digest(body),
+                usage.input_tokens,
+                usage.output_tokens,
+            )
+        )
+    budget.link_prior(matches)
+
+
 def verify(budget: CountedBudget, slots: list[tuple[Path, int]]) -> None:
     proofs = budget.proofs()
     seen = set()
+    links = budget.prior()
+    needed = {(m.unknown, m.input_sha256, None, None) for m in links}
+    needed.update((m.measured, m.input_sha256, m.inputs, m.outputs) for m in links)
     for folder, index in slots:
-        for q, _ in _requests(folder, index):
+        for q, turn in _requests(folder, index):
+            if needed:
+                key = q.signature, digest(_body(q))
+                if turn.output:
+                    needed.discard((*key, turn.output.input_tokens, turn.output.output_tokens))
+                elif turn.error == "provider_error":
+                    needed.discard((*key, None, None))
             if q.signature in proofs:
                 _, fingerprint, inputs = proofs[q.signature]
                 if inputs is None or fingerprint != digest(_body(q)):
                     raise ValueError("count receipt differs from original request")
                 seen.add(q.signature)
+    if needed:
+        raise ValueError("missing original or prior receipt evidence")
     if not proofs or seen != proofs.keys():
         raise ValueError("missing inputs in count verification")
 
@@ -162,6 +205,9 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--calibrate", action="store_true", help="check one measured request first")
     mode.add_argument("--count", action="store_true", help="request counts for eligible connections")
     mode.add_argument("--verify", action="store_true", help="check all count requests offline")
+    mode.add_argument(
+        "--link-prior", action="store_true", help="link hold and earlier measured slots offline"
+    )
     parser.add_argument("--grant", action="store_true")
     args = parser.parse_args(argv)
     if args.grant != (args.count or args.calibrate) or (
@@ -177,6 +223,8 @@ def main(argv: list[str] | None = None) -> int:
             calibrate(budget, *slots[0])
         elif args.verify:
             verify(budget, slots)
+        elif args.link_prior:
+            link(budget, slots)
         else:
             for folder, index in slots:
                 measure(budget, folder, index)

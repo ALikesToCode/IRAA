@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 
+from . import prior_inputs
 from .domain import digest
 from .grant_budget import CONTEXT, Budget
 from .protocol import Query
@@ -62,14 +63,18 @@ class CountedBudget(Budget):
             return base
         extra = _bounds(db)
         bounded = extra["bounded_calls"]
+        links = prior_inputs.read(db, MAX_GENERATION)
+        linked = sum(m.inputs + MAX_GENERATION for m in links)
         # Charge every counting request at its full input size as a precaution.
         remote = extra["bounded_inputs"] + bounded * MAX_GENERATION
-        other = base["held"] - bounded * CONTEXT
+        other = base["held"] - (bounded + len(links)) * CONTEXT
         counting = extra["count_inputs"] + extra["pending_counts"] * CONTEXT
-        held = remote + other + counting
+        held = remote + other + counting + linked
         return {
             **base,
             **extra,
+            "prior_calls": len(links),
+            "prior_holds": linked,
             "full_context_holds": other,
             "bounded_holds": remote,
             "counting_holds": counting,
@@ -161,6 +166,16 @@ class CountedBudget(Budget):
                 raise ValueError("count disagrees with a prior usage receipt")
             seal = digest([ticket, row[0], row[1], tokens, row[2]])
             db.execute("UPDATE input_counts SET inputs=?, seal=? WHERE ticket=?", (tokens, seal, ticket))
+
+    def link_prior(self, matches: list[prior_inputs.Match]) -> None:
+        with self._transaction() as db:
+            if not _exists(db) or _bounds(db)["pending_counts"]:
+                raise ValueError("require an input count control and no pending counts")
+            prior_inputs.register(db, matches, MAX_GENERATION)
+
+    def prior(self) -> list[prior_inputs.Match]:
+        with self._transaction() as db:
+            return prior_inputs.read(db, MAX_GENERATION)
 
     def proofs(self) -> dict[str, tuple[int, str, int | None]]:
         with self._transaction() as db:
