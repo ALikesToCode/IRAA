@@ -8,13 +8,13 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from . import ollama
+from . import field_packets, ollama, packets
 from .activity import activity
 from .controls import check
 from .dashboard import render
 from .evidence import records, run_pending
+from .fieldwork import CATALOG, field_cases
 from .history import historical
-from .packets import prepare, score
 from .plan import Design, freeze, load
 from .report import report
 from .transport import ProviderError
@@ -33,11 +33,13 @@ def _selection(parser: argparse.ArgumentParser, split: str) -> None:
 def parser() -> argparse.ArgumentParser:
     app = argparse.ArgumentParser(prog="iraa", description=__doc__)
     commands = app.add_subparsers(dest="command", required=True)
-    commands.add_parser("list", help="list workflows and splits")
+    listing = commands.add_parser("list", help="list workflows and splits")
+    listing.add_argument("--suite", choices=("core", "fieldwork"), default="core")
     packet = commands.add_parser("packets", help="export separate blinded worker or review packets")
     packet.add_argument("folder", type=Path)
     packet.add_argument("--role", choices=("worker", "reviewer"), required=True)
     packet.add_argument("--seed", type=int, default=83)
+    packet.add_argument("--suite", choices=("core", "fieldwork"), default="core")
     judge = commands.add_parser("score-packets", help="score two response files locally in packet order")
     judge.add_argument("folder", type=Path)
     judge.add_argument("responses", nargs=2, type=Path)
@@ -46,7 +48,9 @@ def parser() -> argparse.ArgumentParser:
     usage.add_argument("database", type=Path)
     history = commands.add_parser("history", help="recount UntilProven benchmark/records/full offline")
     history.add_argument("folder", type=Path)
-    _selection(commands.add_parser("check", help="challenge the grader without any model calls"), "all")
+    calibration = commands.add_parser("check", help="challenge the grader without any model calls")
+    _selection(calibration, "all")
+    calibration.add_argument("--suite", choices=("core", "fieldwork"), default="core")
     plan = commands.add_parser("freeze", help="pin a new matched plan using installed local models")
     plan.add_argument("folder", type=Path)
     _selection(plan, "evaluation")
@@ -99,16 +103,22 @@ def _freeze(args: argparse.Namespace) -> dict:
 
 def dispatch(args: argparse.Namespace) -> dict:
     if args.command == "packets":
-        return prepare(args.folder, args.seed, args.role)
+        suite = field_packets if args.suite == "fieldwork" else packets
+        return suite.prepare(args.folder, args.seed, args.role)
     if args.command == "score-packets":
-        return score(args.folder, args.responses, args.label)
+        return field_packets.score(args.folder, args.responses, args.label)
     if args.command == "activity":
         return activity(args.database)
     if args.command == "history":
         return historical(args.folder)
     if args.command == "list":
-        return {k: {"skill": w.skill, "split": w.split, "source": w.source} for k, w in WORKFLOWS.items()}
+        catalog = CATALOG if args.suite == "fieldwork" else WORKFLOWS
+        return {k: {"skill": w.skill, "split": w.split, "source": w.source} for k, w in catalog.items()}
     if args.command == "check":
+        if args.suite == "fieldwork":
+            if args.workflow or args.split == "development":
+                raise ValueError("fieldwork calibration covers all ten evaluation pairs")
+            return check([c for seed in args.seed or [7] for c in field_cases(seed)])
         items = [c for seed in args.seed or [7] for c in cases(seed, args.split, tuple(args.workflow or ()))]
         return check(items)
     if args.command == "freeze":
