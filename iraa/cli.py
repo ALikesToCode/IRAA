@@ -18,6 +18,7 @@ from . import (
     review_study,
     shift_audit,
     shift_packets,
+    shift_study,
     transfer,
 )
 from .activity import activity
@@ -51,7 +52,7 @@ def _experiment(command: argparse.ArgumentParser, *, multiple: bool, seeds: str)
     command.add_argument("folder", type=Path)
     stage = command.add_mutually_exclusive_group(required=True)
     if multiple:
-        stage.add_argument("--model", action="append", help="repeat once per installed reviewer tag[@effort]")
+        stage.add_argument("--model", action="append", help="repeat once per installed tag[@effort]")
     else:
         stage.add_argument("--model", help="new study for one installed tag[@effort]")
     stage.add_argument("--resume", action="store_true", help="run untouched assignments")
@@ -102,6 +103,10 @@ def parser() -> argparse.ArgumentParser:
     calibration.add_argument("--suite", choices=("core", "fieldwork"), default="core")
     sizes = commands.add_parser("budgets", help="measure per-call and total token limits on fieldwork")
     judges = commands.add_parser("reviews", help="compare local reviewers on the same matched proposals")
+    queue = commands.add_parser(
+        "shifts", help="compare local planning and first-error review on whole shifts"
+    )
+    _experiment(queue, multiple=True, seeds="733")
     _experiment(sizes, multiple=False, seeds="101, 103, 107")
     _experiment(judges, multiple=True, seeds="7, 29, 53")
     study = commands.add_parser("study", help="run and verify a local study and save the offline reports")
@@ -216,6 +221,21 @@ def _reviews(args: argparse.Namespace) -> dict:
     return review_study.complete(plan, ollama.infer, ollama.resolve, _progress, offline=args.verify)
 
 
+def _shifts(args: argparse.Namespace) -> dict:
+    if not args.model and (args.seed or args.freeze_only):
+        raise ValueError("use seed and freeze-only for a new shift study")
+    if args.model:
+        actors = tuple(ollama.resolve(spec) for spec in args.model)
+        plan = shift_study.freeze(args.folder, actors, tuple(args.seed or (733,)))
+        if args.freeze_only:
+            return {"plan_sha256": plan.sha256, "planned": len(plan.design.schedule())}
+    else:
+        plan = shift_study.load(args.folder)
+    if args.report:
+        return shift_study.analyze(plan)
+    return shift_study.complete(plan, ollama.infer, ollama.resolve, _progress, offline=args.verify)
+
+
 def _budgets(args: argparse.Namespace) -> dict:
     if not args.model and (args.seed or args.freeze_only):
         raise ValueError("use seed and freeze-only for a new budget study")
@@ -237,6 +257,8 @@ def dispatch(args: argparse.Namespace) -> dict:
         return _budgets(args)
     if args.command == "reviews":
         return _reviews(args)
+    if args.command == "shifts":
+        return _shifts(args)
     if args.command == "study":
         return _study(args)
     if args.command == "fleet-audit":
@@ -315,7 +337,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"iraa: {exc}", file=sys.stderr)
         return 2
     print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
-    if args.command in ("study", "reviews", "budgets") and result.get("ungraded"):
+    if args.command in ("study", "reviews", "budgets", "shifts") and result.get("ungraded"):
         return 1
     if args.command == "fleet-audit" and result["matched"] != result["assigned"]:
         return 1
