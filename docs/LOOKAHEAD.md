@@ -13,3 +13,20 @@ Choose the plan with the most hard jobs, then the most complete independent grou
 ## What if the queue changes?
 
 In both directions apply the choice from one version of the shift to its sibling. Transfer only the proposed minute and the original and replacement seat IDs. If the same two routine seats are no longer first and second there, discard the suggestion. Otherwise take the second choice once and recompute the rest normally. Do not inspect later results before applying it. Count lost baseline jobs, groups and hard assignments, even if another job takes their place. Record the first gain and the first loss so both can be replayed. This deliberately stale plan tests whether checking local eligibility alone would protect later work.
+
+## Results
+
+One routine change filled **1,202 additional slots** across 1,152 of the 3,000 shifts. It completed another 901 independent review groups. The no-loss requirement and ceiling on fallback points are design constraints. The empirical result is how often a qualifying change existed. There were 36,000 job slots, 15,000 reviews, 8,750 linked groups and 8,750 hard requests.
+
+| Schedule | Assigned | Reviews | Complete groups | Hard jobs | Fallback points |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Distinct baseline | 29,736 | 12,090 | 5,875 | 6,324 | 34,520 |
+| Replan on current shift | 30,938 | 13,002 | 6,776 | 6,385 | 34,371 |
+| Reuse the sibling suggestion | 30,237 | 12,524 | 6,298 | 6,348 | 34,391 |
+
+Of the 1,152 suggested switches from the opposite versions, 691 still had the same first and second seats. The resulting shifts gained 531 assignments and lost 30. Losses occurred in 29 shifts and included 11 reviews and five hard jobs. Independent groups gained 434 and lost 11. Fallback use increased in ten shifts. **Check the whole queue again when facts change.** Seeing the same two available seats at the proposed minute did not preserve the original guarantee.
+
+* At seed 4000, priority, side 0, assigning A instead of H at minute 3 left H free to review that decision at minute 11. The trace changed from `CGHHCGHAA--H` to `CGAHCGHCA-HH` with 12 fallback points on either path. Only the minute 3 choice was forced. Later choices followed from the new balances and review exclusions.
+* At seed 4007, priority, side 0, a switch from D to F at minute 5 filled an extra review. On side 1, D started with 14 points instead of 15. The same switch was still feasible, but changed `EGDEDGEF---D` to `EGDEFGED----`, losing the last job. Replanning on this version kept the original schedule.
+
+The [installed selector](METHOD.md) matched 108,000 proposed choices with the indicated exclusions. The ordered sample digest was `3b47a0ab86ec1f8f765e05e78de63ab591b63f1011b39b2db0b2048044067752`. Reproduce with `python3 -m iraa.lookahead_audit`. Add `--installed` with the local Blade library on `PYTHONPATH` to repeat the independent check. Neither command assigns real jobs. Real queue costs, stale status, tasks arriving later and work finishing early can change the result.
