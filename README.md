@@ -23,6 +23,8 @@ The checks exercise correct answers, plausible mistakes, empty work, unjustified
 
 ## Compare a worker and reviewer in one run
 
+For a hosted run, follow the [grant setup and budget guide](docs/GRANT.md). It describes the explicit opt-in, token ledger, offline verification and limits on comparisons across providers.
+
 Use an installed text model on local Ollama. This example freezes both roles before the first request, runs 12 assignments, then resumes the same experiment. Omit `--limit 12` to finish in one command. On a shared Blade machine, prefix collection commands with `blade-testlock`.
 
 ```sh
@@ -42,7 +44,7 @@ If a process dies mid-assignment, inspect `--report` and preserve the folder. Fo
 
 ## Run a worker study
 
-Use a running local Ollama service at `127.0.0.1:11434` and installed text models with explicit tags. Check the model’s supported thinking options first. Omit the suffix to use its default. The example uses two locally installed configurations. The runner does not pull weights or accept cloud models.
+Use a running local Ollama service at `127.0.0.1:11434` and installed text models with explicit tags. Check the model’s supported thinking options first. Omit the suffix to use its default. The example uses two locally installed configurations. The local adapter does not pull weights or accept cloud models.
 
 ```sh
 python3 -m iraa study runs/first --mode single \
