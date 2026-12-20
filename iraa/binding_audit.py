@@ -8,7 +8,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-from . import binding, context_screen, evidence
+from . import binding, context_screen, evidence, optima
 from .dockets import VIEWS, locate, study
 from .results import Outcome, assess
 
@@ -40,6 +40,26 @@ def _measure(rows: list[Outcome], size: int) -> dict:
     return {"without_proposal": len(rows) - rules["original"]["allowed"], "rules": rules}
 
 
+def _witnesses(rows: list[Outcome]) -> list[dict]:
+    """Explain feasible but suboptimal proposals without changing either policy."""
+    items = []
+    for row in rows:
+        case = row.record.trial.case
+        family = case.workflow.split("~")[0]
+        if not row.submissions or family not in ("table", "setup-cost"):
+            continue
+        writes = [event.write for event in row.submissions[0].effects]
+        record = locate(case.facts)
+        if not binding.check(family, record, writes).prerequisites:
+            continue
+        choice = optima.compare(family, record, writes)
+        if (choice["reason"] is None) != row.marks[0].state_correct:
+            raise ValueError("independent optimization and graded state disagree")
+        if choice["reason"]:
+            items.append({"case": case.id, "worker": row.record.trial.worker.label, **choice})
+    return items
+
+
 def audit(root: Path) -> dict:
     spec = study.load(root)
     if not binding.RULES.keys() <= set(spec.design.workflows):
@@ -64,6 +84,7 @@ def audit(root: Path) -> dict:
         "assigned": len(selected),
         "ungraded": missing,
         "summary": None if missing else _measure(selected, size),
+        "optimization_witnesses": None if missing else _witnesses(selected),
         "workflows": {} if missing else {k: _measure(v, size) for k, v in families.items()},
     }
 
