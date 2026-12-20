@@ -81,6 +81,15 @@ def _observation(row: Outcome) -> dict:
     trial = row.record.trial
     case = trial.case
     form = case.workflow.split("~")[1]
+    slot = {
+        "index": row.record.index,
+        "case": case.id,
+        "model": trial.worker.label,
+        "form": form,
+        "covered": row.covered,
+    }
+    if not row.covered:
+        return slot
     sub = row.submissions[0] if row.submissions else None
     fields = {k: values[-1] for k, values in sub.state.items() if values} if sub else {}
     shift = Shift(tuple(Seat(*s) for s in case.facts["seats"]), tuple(Job(*j) for j in case.facts["jobs"]))
@@ -96,17 +105,16 @@ def _observation(row: Outcome) -> dict:
     tests = (claimed, audit.readable, audit.accounted, audit.eligible, audit.ordered, clean)
     accepted = [name for i, name in enumerate(CHECKS, 1) if all(tests[:i])]
     return {
-        "index": row.record.index,
-        "case": case.id,
-        "model": trial.worker.label,
-        "form": form,
+        **slot,
         "accepted": accepted,
         "verified": row.verified,
         "audit": asdict(audit),
     }
 
 
-def _summary(observations: list[dict]) -> dict:
+def _summary(observations: list[dict]) -> dict | None:
+    if not all(item["covered"] for item in observations):
+        return None
     correct = sum(o["verified"] for o in observations)
     checks = {}
     for name in CHECKS:
@@ -124,8 +132,6 @@ def _summary(observations: list[dict]) -> dict:
 def analyze(root: Path) -> dict:
     spec = form_study.load(root)
     receipt = shift_study._save(spec, form_study.analyze(spec), offline=True)
-    if receipt["ungraded"]:
-        return {"receipt": receipt, "all": None, "models": {}, "observations": []}
     observations = [_observation(assess(r)) for r in evidence.records(spec)]
     models = {}
     for actor in spec.design.workers:

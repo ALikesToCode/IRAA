@@ -94,4 +94,13 @@ class EvidenceTest(unittest.TestCase):
         with self.assertRaises(ProviderError):
             form_study.complete(self.study, Mock(side_effect=ProviderError("down")), resolve, Mock())
         form_study.complete(self.study, self.reference, resolve, Mock())
-        self.assertIsNone(dispatch_checks.analyze(self.root)["all"])
+        report = dispatch_checks.analyze(self.root)
+        self.assertIsNone(report["all"])
+        group = report["models"][MODEL.label]
+        self.assertIsNone(group["all"])
+        gap = report["observations"][0]
+        self.assertFalse(gap["covered"])
+        self.assertNotIn("accepted", gap)
+        self.assertIsNone(group["forms"][gap["form"]])
+        self.assertEqual(sum(s["verified"] for s in group["forms"].values() if s), 48)
+        self.assertEqual(len(report["observations"]), 60)
