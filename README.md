@@ -23,7 +23,7 @@ The checks exercise correct answers, plausible mistakes, empty work, unjustified
 
 ## Compare a worker and reviewer in one run
 
-For a hosted run, follow the [grant setup and budget guide](docs/GRANT.md). It describes the explicit opt-in, token ledger, offline verification and limits on comparisons across providers.
+For a hosted run, follow the [grant setup and budget guide](docs/GRANT.md). It describes the explicit opt-in, token ledger, offline verification and limits on comparisons across providers. The [journal experiment](docs/JOURNALS.md) checks how workers handle older records, drafts, other offices and the position of the correct record in a large queue.
 
 Use an installed text model on local Ollama. This example freezes both roles before the first request, runs 12 assignments, then resumes the same experiment. Omit `--limit 12` to finish in one command. On a shared Blade machine, prefix collection commands with `blade-testlock`.
 

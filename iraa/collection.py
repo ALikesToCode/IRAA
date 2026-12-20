@@ -22,6 +22,7 @@ from . import (
     transfer,
     worksheets,
 )
+from .dockets import study as journal
 from .domain import digest, encode
 from .protocol import decode
 
@@ -29,6 +30,7 @@ type Study = plan.Plan | review_study.Plan
 type Reader = tuple[Callable, Callable, Callable | None]
 _READERS: dict[str, Reader] = {
     "plan.json": (plan.load, study.complete, study.analyze),
+    "journal.json": (journal.load, journal.complete, journal.analyze),
     "transfer.json": (transfer.load, study.complete, study.analyze),
     "shifts.json": (shift_study.load, shift_study.complete, shift_study.analyze),
     "worksheets.json": (worksheets.load, worksheets.complete, worksheets.analyze),
