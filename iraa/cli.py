@@ -13,6 +13,7 @@ from .activity import activity
 from .controls import check
 from .evidence import records, run_pending
 from .history import historical
+from .packets import prepare, score
 from .plan import Design, freeze, load
 from .report import report
 from .transport import ProviderError
@@ -32,6 +33,14 @@ def parser() -> argparse.ArgumentParser:
     app = argparse.ArgumentParser(prog="iraa", description=__doc__)
     commands = app.add_subparsers(dest="command", required=True)
     commands.add_parser("list", help="list workflows and splits")
+    packet = commands.add_parser("packets", help="export separate blinded worker or review packets")
+    packet.add_argument("folder", type=Path)
+    packet.add_argument("--role", choices=("worker", "reviewer"), required=True)
+    packet.add_argument("--seed", type=int, default=83)
+    judge = commands.add_parser("score-packets", help="score two response files locally in packet order")
+    judge.add_argument("folder", type=Path)
+    judge.add_argument("responses", nargs=2, type=Path)
+    judge.add_argument("--label", required=True)
     usage = commands.add_parser("activity", help="read T3 attempt metadata as aggregate counts")
     usage.add_argument("database", type=Path)
     history = commands.add_parser("history", help="recount UntilProven benchmark/records/full offline")
@@ -84,6 +93,10 @@ def _freeze(args: argparse.Namespace) -> dict:
 
 
 def dispatch(args: argparse.Namespace) -> dict:
+    if args.command == "packets":
+        return prepare(args.folder, args.seed, args.role)
+    if args.command == "score-packets":
+        return score(args.folder, args.responses, args.label)
     if args.command == "activity":
         return activity(args.database)
     if args.command == "history":
