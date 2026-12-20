@@ -8,7 +8,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from . import field_packets, fleet_probe, ollama, packets, transfer
+from . import field_packets, fleet_probe, ollama, packets, relay, transfer
 from .activity import activity
 from .controls import check
 from .dashboard import render
@@ -34,6 +34,18 @@ def parser() -> argparse.ArgumentParser:
     app = argparse.ArgumentParser(prog="iraa", description=__doc__)
     commands = app.add_subparsers(dest="command", required=True)
     commands.add_parser("fleet-audit", help="check the installed selector on synthetic profiles offline")
+    external = commands.add_parser("open-relay", help="prepare two independent, interactive workspaces")
+    external.add_argument("folder", type=Path)
+    external.add_argument("--workflow", choices=sorted(WORKFLOWS), default="training-sync")
+    external.add_argument("--seed", type=int, default=109)
+    external.add_argument("--label", required=True)
+    step = commands.add_parser("step", help="read or answer the current relay prompt")
+    step.add_argument("folder", type=Path)
+    step.add_argument("slot", choices=("A", "B"))
+    step.add_argument("--ticket")
+    step.add_argument("--answer", help="literal JSON reply to the current ticket")
+    evaluate = commands.add_parser("score-relay", help="replay and score a completed interactive pair")
+    evaluate.add_argument("folder", type=Path)
     listing = commands.add_parser("list", help="list workflows and splits")
     listing.add_argument("--suite", choices=("core", "fieldwork"), default="core")
     packet = commands.add_parser("packets", help="export separate blinded worker or review packets")
@@ -109,6 +121,12 @@ def _freeze(args: argparse.Namespace) -> dict:
 def dispatch(args: argparse.Namespace) -> dict:
     if args.command == "fleet-audit":
         return fleet_probe.installed()
+    if args.command == "open-relay":
+        return relay.prepare(args.folder, args.workflow, args.seed, args.label)
+    if args.command == "step":
+        return relay.step(args.folder, args.slot, args.ticket, args.answer)
+    if args.command == "score-relay":
+        return relay.score(args.folder)
     if args.command == "packets":
         suite = field_packets if args.suite == "fieldwork" else packets
         return suite.prepare(args.folder, args.seed, args.role)
