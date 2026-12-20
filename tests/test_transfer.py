@@ -123,6 +123,26 @@ class TransferTest(unittest.TestCase):
             self.assertEqual(stats["pairs"], 10)
             self.assertEqual(stats["planned"], 20)
 
+    def test_dashboard_includes_rules_only_after_all_workers_finish(self):
+        study = self.prepare()
+        destination = str(self.destination)
+        page = self.root / "partial.html"
+        dispatch(parser().parse_args(["dashboard", destination, str(page)]))
+        self.assertIn("Comparison withheld. 40 assignments", page.read_text())
+        self.assertNotIn("Most done claims", page.read_text())
+        transfer.run_pending(study, infer, resolve, self.progress)
+        for compact in (True, False):
+            page = self.root / f"result-{compact}.html"
+            options = ["--compact"] if compact else []
+            dispatch(parser().parse_args(["dashboard", destination, str(page), *options]))
+            html = page.read_text()
+            self.assertIn("Most done claims", html)
+            self.assertIn("won 0 workflows, lost 0 and tied 10", html)
+            self.assertEqual("Which model did each rule choose?" in html, not compact)
+            self.assertEqual("80 calls" in html, not compact)
+            self.assertEqual("<fieldset>" in html, not compact)
+            self.assertNotIn("Comparison withheld", html)
+
     def test_changed_selection_is_rejected_even_if_the_document_is_rehashed(self):
         self.prepare()
         path = self.destination / "transfer.json"

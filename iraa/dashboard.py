@@ -7,6 +7,7 @@ from pathlib import Path
 
 from .presentation import fraction, model_name, table
 from .results import PROBE
+from .rule_view import routing
 
 _TABS = {
     "single": ("One try", "One change batch and one report."),
@@ -186,6 +187,8 @@ def render(data: dict, *, compact: bool = False) -> str:
         )
         panels.append(_panel(data, m, compact))
     header = "" if compact else "<h1>IRAA workflow results</h1>"
+    if "transfer" in data:
+        header += routing(data["transfer"], compact)
     planned = data["planned"]
     covered = sum(data["coverage"].get(k, 0) for k in ("finished", "budget"))
     if planned != covered:
@@ -204,10 +207,14 @@ def render(data: dict, *, compact: bool = False) -> str:
         + styles
         + "</style></head><body><main>"
         + header
-        + '<fieldset><legend class="screenreader">Choose an operating mode</legend>'
-        + "".join(choices)
-        + "".join(panels)
-        + "</fieldset>"
+        + (
+            ""
+            if compact and "transfer" in data
+            else '<fieldset><legend class="screenreader">Choose an operating mode</legend>'
+            + "".join(choices)
+            + "".join(panels)
+            + "</fieldset>"
+        )
         + footer
         + "</main></body></html>"
     )

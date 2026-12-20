@@ -165,16 +165,16 @@ def dispatch(args: argparse.Namespace) -> dict:
         study = transfer.freeze(args.folder, load(args.training), tuple(args.seed or [101, 103, 107]))
         return {"sha256": study.sha256, "planned": len(study.design.schedule()), "choices": study.choices}
     plan = transfer.load(args.folder)
-    if args.command == "dashboard":
-        page = render(report(plan), compact=args.compact)
+    if args.command in ("report", "dashboard"):
+        data = report(plan, details=args.command == "report" and args.details)
+        if isinstance(plan, transfer.Transfer):
+            data["transfer"] = transfer.analyze(plan)
+        if args.command == "report":
+            return data
+        page = render(data, compact=args.compact)
         with args.output.open("x", encoding="utf-8") as stream:
             stream.write(page)
         return {"dashboard": str(args.output), "sha256": plan.sha256}
-    if args.command == "report":
-        data = report(plan, details=args.details)
-        if isinstance(plan, transfer.Transfer):
-            data["transfer"] = transfer.analyze(plan)
-        return data
     if args.command == "run":
         count = transfer.run_pending(plan, ollama.infer, ollama.resolve, _progress, args.limit)
         return {"sha256": plan.sha256, "new_trials": count}
