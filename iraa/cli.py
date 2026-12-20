@@ -10,6 +10,7 @@ from pathlib import Path
 
 from . import field_packets, fleet_probe, ollama, packets, relay, review_study, transfer
 from .activity import activity
+from .backtest import backtest
 from .controls import check
 from .dashboard import render
 from .diagnostics import diagnostics
@@ -117,6 +118,8 @@ def parser() -> argparse.ArgumentParser:
     summary = commands.add_parser("report", help="replay offline and compare matched workflow outcomes")
     summary.add_argument("folder", type=Path)
     summary.add_argument("--details", action="store_true", help="include per-trial claims, checks and errors")
+    routing = commands.add_parser("backtest", help="test routing rules with each workflow held out")
+    routing.add_argument("studies", type=Path, nargs="+", help="original first, then follow-ups")
     combined = commands.add_parser("profiles", help="match single-mode studies and check repeatability")
     combined.add_argument("studies", type=Path, nargs="+", help="original first, then follow-ups")
     combined.add_argument("--html", type=Path, help="also save an offline workflow explorer")
@@ -203,6 +206,8 @@ def dispatch(args: argparse.Namespace) -> dict:
         return activity(args.database)
     if args.command == "history":
         return historical(args.folder)
+    if args.command == "backtest":
+        return backtest(args.studies)
     if args.command == "profiles":
         data = profiles(args.studies)
         if args.html:

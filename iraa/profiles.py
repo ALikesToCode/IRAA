@@ -63,7 +63,7 @@ def _created(study: Plan) -> datetime:
     return created
 
 
-def _collect(folders: list[Path]) -> tuple[dict[str, Sample], dict[str, str], list[dict]]:
+def matched_samples(folders: list[Path]) -> tuple[dict[str, Sample], dict[str, str], list[dict]]:
     if not folders:
         raise ValueError("supply at least one study")
     groups = {}
@@ -129,7 +129,7 @@ def _passes(scores: dict) -> bool:
 
 
 def profiles(folders: list[Path]) -> dict:
-    groups, sources, repeats = _collect(folders)
+    groups, sources, repeats = matched_samples(folders)
     samples = next(iter(groups.values()))
     seeds = sorted({r.record.trial.case.seed for r in samples})
     skills = {r.record.trial.case.workflow: r.record.trial.case.skill for r in samples}
