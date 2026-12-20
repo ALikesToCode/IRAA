@@ -63,3 +63,7 @@ python3 -m iraa reviews runs/review-example --report
 ```
 
 The program writes the frozen plan, one sealed decision per call, a full results file and a receipt. Verification reconstructs each prompt and checks the saved results offline. This is a separate comparison from the bundled external packets and the two-round team study.
+
+## Limit of the history pairs
+
+A reviewer can pass every original history pair by checking whether two revision numbers are equal. The [permission follow-up](docs/PERMITS.md) removes that shortcut and adds cases with the correct editor and incorrect work. Interpret the original history score as performance on those particular examples.
