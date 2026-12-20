@@ -1,0 +1,77 @@
+:root {
+  color-scheme: light dark;
+  --ink: var(--foreground, light-dark(#182935, #f1f3f4));
+  --faint: color-mix(in srgb, var(--ink) 75%, transparent);
+  --line: var(--border, color-mix(in srgb, var(--ink) 17%, transparent));
+  --wash: color-mix(in srgb, var(--ink) 6%, transparent);
+  --mark: var(--chart-2, light-dark(#008477, #58d4c3));
+  --curve: var(--radius, 7px);
+  --face: var(--font-sans, system-ui, sans-serif);
+  --mono: var(--font-mono, ui-monospace, monospace);
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); font: 14px/1.48 var(--face); }
+main { margin: 0 auto; max-width: 930px; font-variant-numeric: tabular-nums; }
+h1,h2,h3,p { margin: 0; }
+h1 { font-size: 24px; letter-spacing: -.7px; margin-bottom: .4rem; }
+h2,h3 { font-size: 16px; letter-spacing: -.25px; line-height: 1.3; }
+h3 { margin: 22px 0 8px; }
+p,small { color: var(--faint); }
+p { max-width: 78ch; font-size: 13px; margin-top: 5px; }
+small { font-size: 12px; }
+fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.screenreader, input[type=radio] { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+label { display:inline-flex; align-items:center; min-height:36px; padding:6px 11px; margin:2px 4px 2px 0;
+  font-size:13px; font-weight:500; cursor:pointer; border:1px solid var(--line); border-radius:var(--curve); }
+input:checked+label { background: color-mix(in srgb, var(--mark) 15%,transparent);
+  border-color:var(--mark); font-weight:650; }
+input:focus-visible+label, summary:focus-visible, .scroll:focus-visible {
+  outline: 2px solid var(--ring, var(--mark)); outline-offset:2px; }
+label:hover, summary:hover { background:var(--wash); }
+.panel { display:none; padding-top:14px; }
+.summary { display:flex; flex-wrap:wrap; gap:5px 14px; justify-content:space-between; align-items:center; }
+.bars { margin:16px 0 20px; display:grid; gap:12px; }
+.bar { display:grid; gap:12px; grid-template-columns:minmax(118px, 27%) minmax(56px,1fr) 52px 43px; align-items:center; }
+.who { overflow-wrap:anywhere; font-size:13px; font-weight:600; line-height:1.3; }
+.who small { display:block; font-weight:400; font-size:11px; }
+.track { height:13px; background:var(--wash); border-radius:4px; overflow:hidden; }
+.fill { height:13px; width:var(--size); background:var(--hue); border-radius:4px; }
+.value { text-align:right; font-size:13px; }
+.bar strong { text-align:right; font-size:15px; }
+.scroll { overflow-x:auto; margin-top:6px; }
+table { width:100%; border-spacing:3px; margin:0 -3px; font-size:13px; line-height:1.35; }
+thead th { color:var(--faint); font-size:12px; font-weight:550; vertical-align:bottom; }
+th,td { text-align:right; padding:7px 6px; }
+th:first-child { text-align:left; padding-left:0; }
+tbody th { font-weight:500; }
+tbody td { min-width:56px; }
+tbody tr+tr td, tbody tr+tr th { border-top:1px solid var(--line); }
+.matrix tbody td { background:color-mix(in srgb, var(--mark) var(--shade),transparent);
+  text-align:center; border:0; border-radius:4px; font-weight:550; }
+.matrix thead th:not(:first-child) { text-align:center; }
+.matrix tbody th { border:0; }
+details { border-top:1px solid var(--line); margin-top:15px; }
+summary { padding:12px 2px; font-size:14px; font-weight:600; cursor:pointer; }
+details p { margin:4px 0 10px; }
+footer { margin:22px 0 10px; padding-top:12px; border-top:1px solid var(--line); }
+.stamp { font-family:var(--mono); font-size:11px; overflow-wrap:anywhere; }
+.warning { color:var(--ink); border-left:3px solid var(--warning, #cd8831); padding-left:10px; margin-bottom:12px; }
+@media(max-width:540px) {
+  .bar { gap:7px; grid-template-columns:112px minmax(32px,1fr) 41px 35px; }
+  label { padding:5px 8px; font-size:12px; }
+  .value,.who { font-size:12px; }
+  .bar strong { font-size:13px; }
+  td,th { padding:6px 3px; }
+  table { font-size:12px; }
+  thead th { font-size:11px; }
+  .matrix { table-layout:fixed; }
+  .matrix th { overflow-wrap:anywhere; }
+  .matrix th:first-child { width:28%; }
+  .matrix td { min-width:0; }
+}
+@media print {
+  label { display:none; }
+  .panel { display:block; break-before:page; }
+  details > * { display:block !important; }
+  table { break-inside:avoid; }
+}

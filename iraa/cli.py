@@ -11,6 +11,7 @@ from pathlib import Path
 from . import ollama
 from .activity import activity
 from .controls import check
+from .dashboard import render
 from .evidence import records, run_pending
 from .history import historical
 from .packets import prepare, score
@@ -69,6 +70,10 @@ def parser() -> argparse.ArgumentParser:
     summary = commands.add_parser("report", help="replay offline and compare matched workflow outcomes")
     summary.add_argument("folder", type=Path)
     summary.add_argument("--details", action="store_true", help="include per-trial claims, checks and errors")
+    dashboard = commands.add_parser("dashboard", help="save a self-contained, interactive HTML report")
+    dashboard.add_argument("folder", type=Path)
+    dashboard.add_argument("output", type=Path)
+    dashboard.add_argument("--compact", action="store_true")
     return app
 
 
@@ -109,6 +114,11 @@ def dispatch(args: argparse.Namespace) -> dict:
     if args.command == "freeze":
         return _freeze(args)
     plan = load(args.folder)
+    if args.command == "dashboard":
+        page = render(report(plan), compact=args.compact)
+        with args.output.open("x", encoding="utf-8") as stream:
+            stream.write(page)
+        return {"dashboard": str(args.output), "sha256": plan.sha256}
     if args.command == "report":
         return report(plan, details=args.details)
     if args.command == "run":
