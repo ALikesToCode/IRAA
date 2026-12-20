@@ -8,7 +8,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from . import field_packets, fleet_probe, ollama, packets, relay, transfer
+from . import field_packets, fleet_probe, ollama, packets, relay, review_study, transfer
 from .activity import activity
 from .controls import check
 from .dashboard import render
@@ -67,6 +67,15 @@ def parser() -> argparse.ArgumentParser:
     calibration = commands.add_parser("check", help="challenge the grader without any model calls")
     _selection(calibration, "all")
     calibration.add_argument("--suite", choices=("core", "fieldwork"), default="core")
+    judges = commands.add_parser("reviews", help="compare local reviewers on the same matched proposals")
+    judges.add_argument("folder", type=Path)
+    stage = judges.add_mutually_exclusive_group(required=True)
+    stage.add_argument("--model", action="append", help="repeat once per installed reviewer tag[@effort]")
+    stage.add_argument("--resume", action="store_true", help="capture untouched decisions")
+    stage.add_argument("--verify", action="store_true", help="replay all decisions and check exports offline")
+    stage.add_argument("--report", action="store_true", help="inspect even incomplete coverage offline")
+    judges.add_argument("--seed", type=int, action="append", help="new studies only, default 7, 29, 53")
+    judges.add_argument("--freeze-only", action="store_true", help="prepare a new study without inference")
     study = commands.add_parser("study", help="run and verify a local study and save the offline reports")
     study.add_argument("folder", type=Path)
     action = study.add_mutually_exclusive_group(required=True)
@@ -157,7 +166,24 @@ def _study(args: argparse.Namespace) -> dict:
     return complete(plan, ollama.infer, ollama.resolve, _progress, offline=args.verify)
 
 
+def _reviews(args: argparse.Namespace) -> dict:
+    if not args.model and (args.seed or args.freeze_only):
+        raise ValueError("use seed and freeze-only for a new review study")
+    if args.model:
+        actors = tuple(ollama.resolve(spec) for spec in args.model)
+        plan = review_study.freeze(args.folder, actors, tuple(args.seed or (7, 29, 53)))
+        if args.freeze_only:
+            return {"plan_sha256": plan.sha256, "planned": plan.size}
+    else:
+        plan = review_study.load(args.folder)
+    if args.report:
+        return review_study.analyze(plan)
+    return review_study.complete(plan, ollama.infer, ollama.resolve, _progress, offline=args.verify)
+
+
 def dispatch(args: argparse.Namespace) -> dict:
+    if args.command == "reviews":
+        return _reviews(args)
     if args.command == "study":
         return _study(args)
     if args.command == "fleet-audit":
@@ -226,7 +252,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"iraa: {exc}", file=sys.stderr)
         return 2
     print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
-    if args.command == "study" and result["ungraded"]:
+    if args.command in ("study", "reviews") and result.get("ungraded"):
         return 1
     if args.command == "fleet-audit" and result["matched"] != result["assigned"]:
         return 1
