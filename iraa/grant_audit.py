@@ -14,6 +14,7 @@ from . import (
     evidence,
     grant,
     handoff_study,
+    permit_study,
     review_budgets,
     review_holds,
     review_study,
@@ -44,6 +45,8 @@ def _charges(spec: Study) -> Iterator[tuple[Model, Turn]]:
         marker = spec.root / review_holds.MARKER
         if isinstance(spec, handoff_study.Plan):
             records = (row for row in handoff_study.records(spec) if row.status != "withheld")
+        elif isinstance(spec, permit_study.Plan):
+            records = permit_study.records(spec)
         elif isinstance(spec, ChecklistPlan):
             records = (row for row in checklist_records(spec) if row.status != "withheld")
         elif isinstance(spec, review_budgets.Plan) and (marker.exists() or marker.is_symlink()):

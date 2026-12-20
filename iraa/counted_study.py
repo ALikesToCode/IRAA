@@ -1,4 +1,4 @@
-"""Collect untouched journal assignments after offline verification of input counts."""
+"""Collect untouched journal and review assignments after offline verification of input counts."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from . import collection, grant, handoff_study
+from . import collection, grant, handoff_study, permit_study
 from .count_budget import CountedBudget
 from .dockets import study as journals
 from .grant_counts import parse_slots, verify
@@ -44,7 +44,9 @@ def collect(
         return journals.complete(spec, infer, grant.resolve, progress, workers=workers, limit=limit)
     if isinstance(spec, handoff_study.Plan) and not spec.selected_only and workers == 1:
         return handoff_study.complete(spec, infer, grant.resolve, progress, limit=limit)
-    raise ValueError("expected a journal or single-worker hosted handoff study")
+    if isinstance(spec, permit_study.Plan) and workers == 1:
+        return permit_study.complete(spec, infer, grant.resolve, progress, limit=limit)
+    raise ValueError("expected a journal or single-worker hosted handoff or permission study")
 
 
 def main(argv: list[str] | None = None) -> int:
