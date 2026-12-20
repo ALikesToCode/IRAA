@@ -7,6 +7,7 @@ from unittest.mock import Mock
 from iraa import evidence, plan
 from iraa.cli import dispatch, parser
 from iraa.domain import encode
+from iraa.profile_view import render
 from iraa.profiles import profiles
 from iraa.transport import Output
 from tests.test_evidence import infer
@@ -49,6 +50,23 @@ class ProfileTest(unittest.TestCase):
         self.assertEqual(data["repeats"][0]["verification_changed"], 6)
         self.assertEqual(data["repeats"][0]["pair_credit_changed"], 3)
 
+    def test_explorer_has_each_scope_and_no_external_content(self):
+        first = self.make("first", backend=correct)
+        path = self.root / "profiles.html"
+        args = parser().parse_args(["profiles", str(first), "--html", str(path)])
+        data = dispatch(args)
+        page = path.read_text()
+        self.assertEqual(page.count("<option "), 3)
+        self.assertEqual(page.count('<section class="slice"'), 3)
+        self.assertIn("Passed every case in this sample", page)
+        self.assertIn("Find an input that proves a regression", page)
+        self.assertIn("3/3", page)
+        self.assertIn(data["sources"][MODEL.label], page)
+        self.assertNotIn("https://", page)
+        self.assertNotIn("Source plans", render(data, compact=True))
+        with self.assertRaises(FileExistsError):
+            dispatch(args)
+
     def test_replicates_do_not_count_as_distinct_seeds(self):
         one = self.make("repeat", replace(self.design, seeds=(4,), repeats=3), correct)
         self.assertEqual(profiles([one])["screen"], "too_few_seeds")
@@ -74,6 +92,7 @@ class ProfileTest(unittest.TestCase):
         missing = self.make("bad", replace(self.design, workers=(OTHER,)), None)
         data = profiles([first, missing])
         self.assertEqual((data["screen"], data["consistent"], data["comparisons"]), ("incomplete", {}, []))
+        self.assertIn("Partial evidence", render(data))
         for key, design in [
             ("dev", replace(self.design, workflows=("boundary",), split="development")),
             ("probe", replace(self.design, workflows=("training-sync",))),

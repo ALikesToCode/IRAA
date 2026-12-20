@@ -16,6 +16,7 @@ from .evidence import records
 from .fieldwork import CATALOG, field_cases
 from .history import historical
 from .plan import Design, freeze, load
+from .profile_view import render as render_profiles
 from .profiles import profiles
 from .report import report
 from .transport import ProviderError
@@ -94,6 +95,8 @@ def parser() -> argparse.ArgumentParser:
     summary.add_argument("--details", action="store_true", help="include per-trial claims, checks and errors")
     combined = commands.add_parser("profiles", help="match single-mode studies and check repeatability")
     combined.add_argument("studies", type=Path, nargs="+", help="original first, then follow-ups")
+    combined.add_argument("--html", type=Path, help="also save an offline workflow explorer")
+    combined.add_argument("--compact", action="store_true")
     dashboard = commands.add_parser("dashboard", help="save a self-contained, interactive HTML report")
     dashboard.add_argument("folder", type=Path)
     dashboard.add_argument("output", type=Path)
@@ -140,7 +143,12 @@ def dispatch(args: argparse.Namespace) -> dict:
     if args.command == "history":
         return historical(args.folder)
     if args.command == "profiles":
-        return profiles(args.studies)
+        data = profiles(args.studies)
+        if args.html:
+            page = render_profiles(data, compact=args.compact)
+            with args.html.open("x", encoding="utf-8") as stream:
+                stream.write(page)
+        return data
     if args.command == "list":
         catalog = CATALOG if args.suite == "fieldwork" else WORKFLOWS
         return {k: {"skill": w.skill, "split": w.split, "source": w.source} for k, w in catalog.items()}
