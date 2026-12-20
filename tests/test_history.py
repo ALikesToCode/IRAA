@@ -18,7 +18,7 @@ def record(name, task, ok, passed, rep=1):
     }
 
 
-DATA = {
+DATA: dict = {
     "rows": [
         record("old", "a", True, False),
         record("old", "b", False, True),

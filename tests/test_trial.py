@@ -126,6 +126,8 @@ class TrialTest(unittest.TestCase):
     def test_reviewer_abstention_and_invalid_reviews_are_distinct(self):
         script = Script(WRITE, DONE, {"verdict": "abstain", "advice": ""}, EMPTY, DONE, "{}")
         capture = execute(sample("team"), script)
-        self.assertEqual(capture.submissions[0].review.verdict, "abstain")
+        review = capture.submissions[0].review
+        assert review is not None
+        self.assertEqual(review.verdict, "abstain")
         self.assertTrue(capture.submissions[1].review_invalid)
         self.assertEqual(marks(capture), [True, True])

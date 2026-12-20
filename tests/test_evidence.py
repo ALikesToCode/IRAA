@@ -46,6 +46,7 @@ class EvidenceTest(unittest.TestCase):
         self.assertEqual(self.run_some(), 5)
         self.assertEqual(self.run_some(), 0)
         for record in records(load(self.root)):
+            assert record.capture is not None
             self.assertEqual(record.capture.submissions[-1].state["operator"], ["<"])
         with self.assertRaises(FileExistsError):
             freeze(self.root, self.design)
@@ -93,6 +94,7 @@ class EvidenceTest(unittest.TestCase):
         self.run_some(Mock(side_effect=TimeoutError), 1)
         r = next(records(self.plan))
         self.assertEqual(r.status, "budget")
+        assert r.capture is not None
         self.assertEqual(r.capture.usage.calls, 1)
 
     def test_tampered_transcript_or_forged_outcome_is_refused(self):
