@@ -65,4 +65,4 @@ The first command replays the transcripts without a key or the Blade installatio
 
 ## Follow-up decision
 
-The initial plan ended here. The shared error on the 9% seat raises a narrower question about wording. This study is closed. A separate, exploratory test will use fresh labels and row orders. Its result cannot change any of these grades.
+The initial plan ended here. The shared error on the 9% seat raises a narrower question about wording. This study is closed. The [separate wording test](FALLBACK.md#what-changed) used fresh labels and row orders. Its result leaves these grades unchanged.
