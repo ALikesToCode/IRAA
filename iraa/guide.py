@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import asdict
 from html import unescape
 from pathlib import Path
 
 from . import backtest, plan, profiles, review_study
-from .domain import encode
+from .domain import digest, encode
 from .presentation import model_name
 from .profile_view import _choices
 from .report import report
@@ -40,8 +41,8 @@ def _review(s: dict) -> dict:
         "credit": s["pairs_verified"],
         "false_accept": s["false_accept"],
         "false_reject": s["false_reject"],
-        "abstained": s["abstain_correct"] + s["abstain_incorrect"],
-        "missing": s["assigned"] - s["observed"],
+        "abstained": [s["abstain_correct"], s["abstain_incorrect"]],
+        "no_verdict": [s["no_verdict_correct"], s["no_verdict_incorrect"]],
         "seconds": s["usage"]["seconds_per_verified"],
     }
 
@@ -66,6 +67,21 @@ def _slices(scores: dict, choices: list[tuple[str, str, str]], *, reviewer: bool
     return output
 
 
+def _review_detail(study: review_study.Plan, decisions: list[dict], sections: list[dict]) -> None:
+    # The sealed reports store malformed replies in the per-proposal evidence.
+    # Split those from a missing verdict without changing the original score.
+    keys = {"conditions": "condition", "skills": "skill", "workflows": "workflow"}
+    for section in sections:
+        field = keys.get(section["group"])
+        sample = [r for r in decisions if not field or r[field] == section["id"]]
+        indices = {r["index"] for r in sample if r["model"] == study.reviewers[0].label}
+        section["distinct"] = len({digest(study.slot(i)[1].public) for i in indices})
+        invalid = Counter((r["model"], r["expected"]) for r in sample if r["status"] == "malformed")
+        for label, row in section["rows"].items():
+            row["invalid"] = [invalid[label, verdict] for verdict in ("accept", "reject")]
+            row["missing"] = [n - bad for n, bad in zip(row.pop("no_verdict"), row["invalid"], strict=True)]
+
+
 def _reviews(folder: Path, workers: dict, choices: list[tuple[str, str, str]]) -> tuple[str, list]:
     study = review_study.load(folder)
     actors = {model.label: asdict(model) for model in study.reviewers}
@@ -81,7 +97,9 @@ def _reviews(folder: Path, workers: dict, choices: list[tuple[str, str, str]]) -
         ("conditions", "history", "Temporary edits only"),
         *choices[1:],
     ]
-    return study.sha256, _slices(data["models"], sections, reviewer=True)
+    slices = _slices(data["models"], sections, reviewer=True)
+    _review_detail(study, data["decisions"], slices)
+    return study.sha256, slices
 
 
 def _routes(folders: list[Path], original: dict) -> dict:

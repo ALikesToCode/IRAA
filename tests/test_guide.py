@@ -87,6 +87,19 @@ class GuideTest(unittest.TestCase):
         self.assertNotIn("modes", data)
         self.assertEqual(data["routes"]["status"], "withheld")
 
+    def test_review_detail_splits_invalid_missing_and_repeated_inputs(self):
+        workers = plan.freeze(self.root / "more", plan.Design((MODEL,), ("single",), seeds=(7, 29, 53)))
+        review = review_study.freeze(self.root / "reviews", (MODEL,), (7, 29, 53))
+        invalid = next(i for i, p in enumerate(review.items) if p.correct and p.condition == "history")
+        review_study._record(review, invalid, lambda q, ms: Output("{", 3, 2, "stop"))
+        sections = guide.build([workers.root], review.root)["reviews"]
+        self.assertEqual([part["distinct"] for part in sections[:3]], [166, 82, 84])
+        scores = sections[0]["rows"][MODEL.label]
+        self.assertEqual(scores["invalid"], [1, 0])
+        self.assertEqual(scores["missing"], [83, 84])
+        self.assertEqual(scores["abstained"], [0, 0])
+        self.assertEqual(sections[1]["rows"][MODEL.label]["invalid"], [0, 0])
+
     def test_cannot_attach_reviews_of_other_settings_or_seeds(self):
         for index, (actors, seeds) in enumerate(
             (((MODEL,), (7,)), ((MODEL, OTHER), (29,)), ((replace(MODEL, sha256="3" * 64), OTHER), (7,)))
