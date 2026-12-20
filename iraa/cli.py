@@ -16,6 +16,8 @@ from .dashboard import render
 from .diagnostics import diagnostics
 from .evidence import records
 from .fieldwork import CATALOG, field_cases
+from .guide import build as guide_data
+from .guide import render as render_guide
 from .history import historical
 from .plan import Design, freeze, load
 from .profile_view import render as render_profiles
@@ -127,6 +129,11 @@ def parser() -> argparse.ArgumentParser:
     summary = commands.add_parser("report", help="replay offline and compare matched workflow outcomes")
     summary.add_argument("folder", type=Path)
     summary.add_argument("--details", action="store_true", help="include per-trial claims, checks and errors")
+    guide = commands.add_parser("guide", help="save an offline guide to work, review, retries and routing")
+    guide.add_argument("studies", type=Path, nargs="+", help="original study first, then follow-ups")
+    guide.add_argument("--reviews", type=Path, help="matched reviewer study")
+    guide.add_argument("--html", type=Path, required=True)
+    guide.add_argument("--compact", action="store_true")
     routing = commands.add_parser("backtest", help="test routing rules with each workflow held out")
     routing.add_argument("studies", type=Path, nargs="+", help="original first, then follow-ups")
     combined = commands.add_parser("profiles", help="match single-mode studies and check repeatability")
@@ -233,6 +240,12 @@ def dispatch(args: argparse.Namespace) -> dict:
         return activity(args.database)
     if args.command == "history":
         return historical(args.folder)
+    if args.command == "guide":
+        data = guide_data(args.studies, args.reviews)
+        page = render_guide(data, compact=args.compact)
+        with args.html.open("x", encoding="utf-8") as stream:
+            stream.write(page)
+        return {"guide": str(args.html), "settings": len(data["names"]), "sources": data["sources"]}
     if args.command == "backtest":
         return backtest(args.studies)
     if args.command == "profiles":

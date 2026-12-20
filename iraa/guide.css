@@ -1,0 +1,49 @@
+.controls { display:flex; justify-content:space-between; align-items:center; gap:8px 16px; margin:4px 0; flex-wrap:wrap; }
+.controls fieldset { display:flex; flex-wrap:wrap; }
+.controls select { min-height:36px; min-width:100px; max-width:100%; flex:1 1 185px; font:500 13px var(--face);
+  color:var(--ink); background-color:var(--wash); padding:7px; border-radius:var(--curve); border:1px solid var(--line); }
+option { color:var(--foreground,CanvasText); background-color:var(--background,Canvas); }
+select:focus-visible { outline:2px solid var(--ring,var(--mark)); outline-offset:2px; }
+#view > p { max-width:none; margin:10px 0; }
+#view .meta { font-weight:550; margin:10px 0 8px; }
+.rank { table-layout:fixed; margin:0; border-spacing:0; }
+.rank tr > * { padding:7px 2px; border-bottom:1px solid var(--line); border-top:0; min-width:0; }
+.rank tr > :first-child { width:25%; padding-left:0; overflow-wrap:anywhere; }
+.rank tr > :nth-child(2) { padding-inline:8px; }
+.rank tr > :nth-child(n+3) { width:13%; }
+.rank tr > :nth-child(4) { width:12%; }
+.rank :is(th,td) { vertical-align:middle; }
+.rank thead th { vertical-align:bottom; }
+.rank tbody tr:hover { background:var(--wash); }
+.rank th small,.data th small { display:block; font-size:11px; font-weight:400; }
+.pair { display:flex; gap:8px; align-items:center; }
+.pair b { min-width:42px; text-align:right; font-weight:600; }
+.pair .track { flex:1; }
+.pair .fill,.pair .track { height:12px; border-radius:3px; }
+.series0 { background:var(--chart-1,light-dark(#4175c0,#87baff)); }
+.series1 { background:var(--chart-2,light-dark(#158478,#60cfbf)); }
+.series2 { background:var(--chart-3,light-dark(#9c6b1d,#edba6c)); }
+.series3 { background:var(--chart-4,light-dark(#8551a6,#c4a3fa)); }
+.series4 { background:var(--chart-5,light-dark(#b2435c,#ec97ac)); }
+.series5 { background:var(--chart-6,light-dark(#467285,#95c3da)); }
+.data { margin-inline:0; }
+.data th { overflow-wrap:anywhere; }
+#sources, #view details { margin-top:4px; }
+summary { padding:10px 2px; font-size:13px; }
+footer { margin-top:4px; }
+@media(max-width:540px) {
+  .controls select,.controls fieldset { width:100%; }
+  .controls fieldset label { flex:auto; justify-content:center; padding-inline:5px; font-size:12px; }
+  .controls fieldset label:last-child { margin-right:0; }
+  .rank { font-size:12px; }
+  .rank tr > :first-child { width:25%; }
+  .rank tr > :nth-child(n+3) { width:16%; }
+  .rank tr > :nth-child(2) { padding-inline:3px; }
+  .rank tr > :nth-child(4) { width:14%; }
+  .rank thead th { font-size:11px; overflow-wrap:anywhere; }
+  .pair { gap:3px; }
+  .pair b { min-width:33px; }
+  .pair .fill,.pair .track { height:9px; }
+  .data { table-layout:auto; }
+  .data td { min-width:38px; }
+}

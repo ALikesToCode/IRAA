@@ -1,0 +1,78 @@
+import json
+import tempfile
+import unittest
+from dataclasses import replace
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+from iraa import evidence, guide, plan, review_study
+from iraa.cli import dispatch, parser
+from tests.test_evidence import infer
+from tests.test_transfer import resolve
+from tests.test_trial import MODEL, OTHER
+
+
+class GuideTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.original = plan.freeze(
+            self.root / "workers", plan.Design((MODEL, OTHER), ("single", "repair"), seeds=(7,))
+        )
+
+    def test_roles_replay_without_inference_and_retain_missing_denominators(self):
+        review = review_study.freeze(self.root / "reviews", (OTHER, MODEL), (7,))
+        evidence.run_pending(self.original, infer, resolve, Mock())
+        review_study.complete(review, infer, resolve, Mock())
+        output = self.root / "guide.html"
+        args = parser().parse_args(
+            ["guide", str(self.original.root), "--reviews", str(review.root), "--html", str(output)]
+        )
+        with patch("iraa.ollama.infer") as backend, patch("iraa.ollama.resolve") as lookup:
+            result = dispatch(args)
+            self.assertEqual(result["settings"], 2)
+            with self.assertRaises(FileExistsError):
+                dispatch(args)
+            backend.assert_not_called()
+            lookup.assert_not_called()
+        page = output.read_text()
+        self.assertNotIn("https://", page)
+        self.assertNotIn("innerHTML", page)
+        data = json.loads(page.split('id="evidence">')[1].split("</script>")[0])
+        self.assertEqual(len(data["workers"]), 20)
+        self.assertEqual(len(data["reviews"]), 22)
+        self.assertEqual(data["reviews"][0]["rows"][MODEL.label]["false_accept"], 28)
+        self.assertEqual(data["workers"][0]["rows"][OTHER.label]["pairs"], 14)
+        self.assertEqual(data["review_plan"], review.sha256)
+        self.assertEqual(data["routes"]["status"], "diagnostic_only")
+        self.assertEqual(len(data["routes"]["choices"]), 14)
+        self.assertEqual(data["modes"][MODEL.label]["repair"]["assigned"], 28)
+        self.assertNotIn("advice", json.dumps(data))
+        self.assertNotIn("worker_report", page)
+
+    def test_no_rank_from_partial_or_single_setting(self):
+        partial = guide.build([self.original.root])
+        self.assertNotIn("reviews", partial)
+        self.assertEqual(partial["workers"][0]["rows"][MODEL.label]["covered"], 0)
+        self.assertEqual(partial["routes"]["status"], "withheld")
+        self.assertEqual(partial["routes"]["rules"], {})
+        one = plan.freeze(self.root / "other", plan.Design((MODEL,), ("single",), workflows=("hindi",)))
+        data = guide.build([one.root])
+        self.assertNotIn("modes", data)
+        self.assertEqual(data["routes"]["status"], "withheld")
+
+    def test_cannot_attach_reviews_of_other_settings_or_seeds(self):
+        for index, (actors, seeds) in enumerate(
+            (((MODEL,), (7,)), ((MODEL, OTHER), (29,)), ((replace(MODEL, sha256="3" * 64), OTHER), (7,)))
+        ):
+            review = review_study.freeze(self.root / str(index), actors, seeds)
+            with self.assertRaisesRegex(ValueError, "match|same seeds"):
+                guide.build([self.original.root], review.root)
+
+    def test_data_cannot_close_script_element(self):
+        tag = "</script><script>throw 1</script>"
+        page = guide.render({"label": tag}, compact=True)
+        self.assertNotIn(tag, page)
+        self.assertNotIn("<h1>", page)
+        self.assertEqual(json.loads(page.split('id="evidence">')[1].split("</script>")[0]), {"label": tag})
