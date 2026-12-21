@@ -32,7 +32,8 @@ for seed in [7,29,53,8501]:
     result.append([data,trials])
 print(json.dumps(result,ensure_ascii=False))
 `], { encoding: "utf8", maxBuffer: 1_000_000 }));
-const code = readFileSync(new URL("../iraa/verdicts.js",import.meta.url),"utf8");
+const source = name => readFileSync(new URL("../iraa/" + name + ".js", import.meta.url), "utf8");
+const code = ["kit_reply", "verdicts"].map(source).join("\n");
 const { checkPackets, parseReply } = runInNewContext(code + "\n;({checkPackets,parseReply})");
 
 test("all reviewer counters agree with the Python verifier", () => {
@@ -85,7 +86,7 @@ test("both chats are required and only the prompt is copied", async () => {
   get("data").textContent = JSON.stringify(data);
   get("form").content = { cloneNode: create };
   get("results").hidden = true;
-  const app = readFileSync(new URL("../iraa/review_kit.js", import.meta.url), "utf8");
+  const app = ["kit_cards", "review_kit", "kit_submit"].map(source).join("\n");
   runInNewContext(code + "\n" + app, {
     document: { getElementById: get, createElement: create },
     navigator: { clipboard: { writeText: async text => clipboard.push(text) } }

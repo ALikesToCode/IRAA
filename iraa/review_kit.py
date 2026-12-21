@@ -57,7 +57,8 @@ def render(seed: int) -> str:
     base = Path(__file__).parent
     page = (base / "review_kit.html").read_text(encoding="utf-8")
     style = (base / "review_kit.css").read_text(encoding="utf-8")
-    code = "\n".join((base / file).read_text(encoding="utf-8") for file in ("verdicts.js", "review_kit.js"))
+    scripts = ("kit_reply.js", "verdicts.js", "kit_cards.js", "review_kit.js", "kit_submit.js")
+    code = "\n".join((base / file).read_text(encoding="utf-8") for file in scripts)
     pin = base64.b64encode(sha256(code.encode()).digest()).decode()
     payload = encode(dataset(seed)).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
     return (
