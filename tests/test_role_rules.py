@@ -15,6 +15,8 @@ from tests.test_evidence import infer
 from tests.test_transfer import resolve
 from tests.test_trial import MODEL, OTHER
 
+REPLICATION = "780b09f3fc1d3f081801b6c905ed96134e6d5955931f553ecd89f41a0eabe081"
+
 
 def command(*flags):
     return dispatch(parser().parse_args(["routes", *map(str, flags)]))
@@ -81,6 +83,19 @@ def sample(seeds, *, flipped=False):
 
 
 class RoutingTest(unittest.TestCase):
+    def test_replication_reconstructs_the_published_choices_offline(self):
+        with patch("socket.socket", side_effect=AssertionError("network")):
+            data = command("--sample", "replication", "--expect", REPLICATION)
+        self.assertEqual(data["sha256"], REPLICATION)
+        self.assertEqual(data["seeds"], [6301, 6311, 6329])
+        work = data["routes"]["work"]
+        review = data["routes"]["review"]
+        self.assertEqual(set(work["fixed"].values()), {"qwen3.8:27b@medium"})
+        self.assertEqual(set(review["fixed"].values()), {"qwen3.8:27b@low"})
+        self.assertEqual(work["workflow"], review["worker_pick"])
+        self.assertEqual(work["workflow"]["fleet-route"], "gpt-oss:20b@medium")
+        self.assertEqual(review["workflow"]["fleet-route"], "qwen3.8:27b@low")
+
     def test_published_discovery_cannot_select_routes_after_interrupted_calls(self):
         data = command("--sample", "discovery")
         self.assertIsNone(data["routes"])

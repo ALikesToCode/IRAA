@@ -45,6 +45,19 @@ class PublishedTest(unittest.TestCase):
         self.assertEqual((low["work"]["pairs"], low["review"]["pairs"]), ([1, 3], [5, 6]))
         self.assertEqual(low["work"]["false_done"][0], 3)
 
+    def test_replication_counts_unreadable_verdicts_and_retains_zero_credit_jobs(self):
+        data = self.results("--sample", "replication")
+        self.assertEqual(data["distinct_work_and_review_inputs"], [84, 168])
+        group = data["groups"]["ollama/0.40.19"]
+        self.assertEqual(len(group), 11)
+        self.assertEqual(sum(row["review"]["unanswered"] for row in group.values()), 740)
+        self.assertEqual(group["qwen3.8:27b@medium"]["work"]["pairs"], [35, 42])
+        self.assertEqual(group["qwen3.8:27b@low"]["review"]["pairs"], [54, 84])
+        for job in ("receipt", "errands"):
+            scores = self.results("--sample", "replication", "--task", job)
+            rows = scores["groups"]["ollama/0.40.19"]
+            self.assertTrue(all(row["work"]["pairs"] == [0, 3] for row in rows.values()))
+
     def test_public_samples_have_only_aggregates_and_no_user_paths(self):
         for name in published.SAMPLES:
             data = published.load(name)

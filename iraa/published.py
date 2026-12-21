@@ -40,6 +40,11 @@ SAMPLES = {
         (("local-discovery-6001/review", "local-discovery-6001/work"),),
         "The first fresh local run. Two worker calls were interrupted. All reviews were graded.",
     ),
+    "replication": Sample(
+        "977862bd0d2acd0fe05de5ef95cd0c57af5958194fe74261b476311c85effb10",
+        (("local-discovery-6301/review", "local-discovery-6301/work"),),
+        "Fresh local training sample for choosing each role.",
+    ),
 }
 
 
