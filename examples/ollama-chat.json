@@ -1,0 +1,8 @@
+{
+  "name": "ollama_chat",
+  "base_url": "http://127.0.0.1:11434/v1",
+  "models": ["gemma3:4b"],
+  "output": "schema",
+  "token_field": "max_tokens",
+  "seeded": true
+}
