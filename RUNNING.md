@@ -88,6 +88,13 @@ python3 -m iraa.collection runs/index.json
 
 The first command creates a new index after replay. The second checks it without model access. For several experiments, follow `--record` with their folder names under `runs/`. List any development checks after `--checks`. A complete receipt verifies the saved exports. For a closed study with interrupted slots, the index instead checks the partial report against replay and pins every raw file, including any truncated record. Ordinary studies require a file for every assignment. In a [review study with withheld repeats](docs/LUNA.md#how-failed-review-requests-are-handled), each absent file must have a matching earlier provider failure recorded in the separate receipt. Budget stops and invalid decisions count against the assigned setting. Provider errors and interrupted recordings remain ungraded. A successful check establishes consistency with the index, even when the index includes gaps.
 
+For embedding models, use `--retrieval` on its own or alongside `--record`. Each [retrieval batch](docs/RETRIEVAL.md) contains eight records and two queries. A version 2 index counts these batches separately from text assignments and controls. The text-only command still produces version 1.
+
+```sh
+python3 -m iraa.collection runs/mixed.json --record paired --retrieval records vectors
+python3 -m iraa.collection runs/mixed.json
+```
+
 ## Run a worker study
 
 Use a running local Ollama service at `127.0.0.1:11434` and installed text models with explicit tags. Check the model’s supported thinking options first. Omit the suffix to use its default. The example uses two locally installed configurations. The local adapter does not pull weights or accept cloud models.

@@ -36,6 +36,7 @@ from . import (
 from .dockets import study as journal
 from .domain import digest, encode
 from .protocol import decode
+from .retrieval import study as retrieval_study
 
 type Study = plan.Plan | review_study.Plan | deck_study.Plan
 type Reader = tuple[Callable, Callable, Callable | None]
@@ -61,11 +62,18 @@ _READERS: dict[str, Reader] = {
 }
 
 
-def read(root: Path) -> tuple[str, Study | benchmark.Benchmark]:
-    markers = [key for key in _READERS if (root / key).exists() or (root / key).is_symlink()]
+def _marker(root: Path) -> str:
+    keys = (*_READERS, retrieval_study.FILE)
+    markers = [key for key in keys if (root / key).exists() or (root / key).is_symlink()]
     if root.is_symlink() or len(markers) != 1 or (root / markers[0]).is_symlink():
         raise ValueError("choose a plain study folder with exactly one manifest")
-    key = markers[0]
+    return markers[0]
+
+
+def read(root: Path) -> tuple[str, Study | benchmark.Benchmark]:
+    key = _marker(root)
+    if key == retrieval_study.FILE:
+        raise ValueError("count embedding batches separately with --retrieval")
     return key, _READERS[key][0](root)
 
 
@@ -145,19 +153,45 @@ def _total(group: dict) -> dict:
     }
 
 
-def snapshot(root: Path, studies: list[str], checks: list[str]) -> dict:
-    if not studies or root.is_symlink():
+def _folder(root: Path, name: str) -> Path:
+    if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}", name):
+        raise ValueError("use one directory name per study")
+    return root / name
+
+
+def _retrieval(root: Path, names: list[str]) -> dict:
+    seen: set[str] = set()
+    rows = {}
+    for name in names:
+        folder = _folder(root, name)
+        if _marker(folder) != retrieval_study.FILE:
+            raise ValueError("expected an embedding study under --retrieval")
+        spec = retrieval_study.load(folder)
+        if spec.sha256 in seen:
+            raise ValueError("retrieval study included twice")
+        seen.add(spec.sha256)
+        data = retrieval_study.run(spec, None)
+        rows[name] = {
+            "plans": [spec.sha256],
+            "planned": spec.size,
+            "coverage": data["coverage"],
+            "ungraded": data["ungraded"],
+            "receipt_sha256": study._hash(folder / "receipt.json"),
+        }
+    return {"unit": "pair_batch", "counts": _total(rows), "runs": rows}
+
+
+def snapshot(root: Path, studies: list[str], checks: list[str], retrieval: list[str] | None = None) -> dict:
+    if (not studies and not retrieval) or root.is_symlink():
         raise ValueError("supply studies and a plain runs directory")
     seen = set()
     training: dict[str, plan.Plan] = {}
     transfers = []
-    result = {"format": "iraa-collection/1"}
+    result = {"format": "iraa-collection/2" if retrieval else "iraa-collection/1"}
     for category, names in (("studies", studies), ("checks", checks)):
         rows = {}
         for name in names:
-            if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}", name):
-                raise ValueError("use one directory name per study")
-            kind, spec = read(root / name)
+            kind, spec = read(_folder(root, name))
             row = _inspect(kind, spec)
             if seen.intersection(row["plans"]):
                 raise ValueError("study included twice")
@@ -170,6 +204,8 @@ def snapshot(root: Path, studies: list[str], checks: list[str]) -> dict:
                 training[spec.sha256] = spec
             rows[name] = row
         result[category] = {"counts": _total(rows), "runs": rows}
+    if retrieval:
+        result["retrieval"] = _retrieval(root, retrieval)
     for evaluation in transfers:
         source = training.get(evaluation.training["study"])
         if source is None:
@@ -182,10 +218,12 @@ def check(root: Path, index: Path) -> dict:
     if index.is_symlink() or not index.is_file():
         raise ValueError("expected a plain collection index")
     data = decode(index.read_text(encoding="utf-8"))
-    if not isinstance(data, dict) or data.get("format") != "iraa-collection/1":
+    if not isinstance(data, dict) or data.get("format") not in ("iraa-collection/1", "iraa-collection/2"):
         raise ValueError("expected a collection index")
     try:
         groups = [list(data[group]["runs"].keys()) for group in ("studies", "checks")]
+        if data["format"] == "iraa-collection/2":
+            groups.append(list(data["retrieval"]["runs"].keys()))
     except (AttributeError, KeyError, TypeError) as exc:
         raise ValueError("invalid collection groups") from exc
     actual = snapshot(root, *groups)
@@ -200,10 +238,11 @@ def main(argv: list[str] | None = None) -> int:
     app.add_argument("--root", type=Path, default=Path("runs"))
     app.add_argument("--record", nargs="+", help="create an index from these study directories")
     app.add_argument("--checks", nargs="+", help="additional checks excluded from study totals")
+    app.add_argument("--retrieval", nargs="+", help="record embedding batches separately from text studies")
     args = app.parse_args(argv)
     try:
-        if args.record:
-            result = snapshot(args.root, args.record, args.checks or [])
+        if args.record or args.retrieval:
+            result = snapshot(args.root, args.record or [], args.checks or [], args.retrieval)
             with args.index.open("x", encoding="utf-8") as stream:
                 stream.write(json.dumps(result, indent=2, sort_keys=True) + "\n")
         elif args.checks:
@@ -213,7 +252,7 @@ def main(argv: list[str] | None = None) -> int:
     except (ValueError, OSError) as exc:
         print(f"collection: {exc}", file=sys.stderr)
         return 2
-    print(json.dumps({key: result[key]["counts"] for key in ("studies", "checks")}, indent=2))
+    print(json.dumps({key: value["counts"] for key, value in result.items() if key != "format"}, indent=2))
     return 0
 
 

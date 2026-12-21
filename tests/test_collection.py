@@ -7,6 +7,8 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 from iraa import benchmark, collection, evidence, plan, study, transfer
+from iraa.retrieval import study as retrieval_study
+from iraa.retrieval.vectors import Batch, Encoder
 from iraa.transport import ProviderError
 from tests.test_evidence import infer
 from tests.test_transfer import resolve
@@ -88,6 +90,48 @@ class CollectionTest(unittest.TestCase):
         (spec.root / "reviews.json").symlink_to("missing")
         with self.assertRaises(ValueError):
             collection.read(spec.root)
+
+    def vectors(self):
+        encoder = Encoder("small", "small", "ollama/1", "7" * 64)
+        spec = retrieval_study.freeze(self.root / "vectors", (encoder,), (707,))
+        provider = Mock()
+        provider.embed.side_effect = TimeoutError
+        with self.assertRaises(ProviderError):
+            retrieval_study.run(spec, provider)
+        provider.embed.side_effect = None
+        provider.embed.return_value = Batch("small", 10, [[1, 2]] * 10)
+        retrieval_study.run(spec, provider)
+        return spec
+
+    def test_embedding_batches_have_a_separate_unit_and_do_not_inflate_worker_counts(self):
+        spec = self.vectors()
+        study.complete(self.tiny("sample"), infer, resolve, Mock())
+        with patch("socket.socket", side_effect=AssertionError("network")):
+            self.assertEqual(collection.main([*self.args, "--record", "sample", "--retrieval", "vectors"]), 0)
+            data = collection.check(self.root, self.index)
+            self.assertEqual(data["format"], "iraa-collection/2")
+            self.assertEqual(data["studies"]["counts"]["planned"], 2)
+            self.assertEqual(data["retrieval"]["unit"], "pair_batch")
+            self.assertEqual(data["retrieval"]["counts"]["planned"], 8)
+            self.assertEqual(data["retrieval"]["counts"]["graded"], 7)
+            self.assertEqual(data["retrieval"]["counts"]["coverage"], {"finished": 7, "timeout": 1})
+            self.assertNotIn("embeddings", self.index.read_text())
+            with self.assertRaisesRegex(ValueError, "separately"):
+                collection.snapshot(self.root, ["vectors"], [])
+            with self.assertRaisesRegex(ValueError, "embedding study"):
+                collection.snapshot(self.root, [], [], ["sample"])
+            with self.assertRaisesRegex(ValueError, "twice"):
+                collection.snapshot(self.root, [], [], ["vectors", "vectors"])
+            (spec.root / "receipt.json").write_text("{}")
+            self.assertEqual(collection.main(self.args), 2)
+
+    def test_retrieval_only_index_never_accepts_an_ambiguous_manifest(self):
+        spec = self.vectors()
+        self.assertEqual(collection.main([*self.args, "--retrieval", "vectors"]), 0)
+        self.assertEqual(collection.main(self.args), 0)
+        self.assertEqual(collection.check(self.root, self.index)["studies"]["counts"]["planned"], 0)
+        (spec.root / "benchmark.json").symlink_to("missing")
+        self.assertEqual(collection.main(self.args), 2)
 
     def test_transfer_requires_its_training_evidence(self):
         training = plan.freeze(self.root / "training", plan.Design((MODEL, OTHER), ("single",)))
