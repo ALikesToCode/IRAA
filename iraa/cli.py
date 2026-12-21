@@ -23,6 +23,7 @@ from . import (
     local_models,
     ollama,
     packets,
+    published,
     relay,
     review_budgets,
     review_study,
@@ -104,6 +105,7 @@ def parser() -> argparse.ArgumentParser:
     example = commands.add_parser("demo", help="score one pair offline without a model or an account")
     example.add_argument("--seed", type=int, default=7)
     example.add_argument("--html", type=Path, help="save a standalone exercise to a new HTML file")
+    published.options(commands)
     ledger = commands.add_parser("grant-budget", help="show grant usage and unsettled reservations offline")
     audit = ledger.add_mutually_exclusive_group()
     audit.add_argument("--init", action="store_true", help="initialize the workspace budget once")
@@ -366,6 +368,8 @@ def dispatch(args: argparse.Namespace) -> dict:
             return grant_audit.reconcile(budget, args.audit) if args.audit else budget.status()
         except sqlite3.Error:
             raise ValueError("unavailable or invalid grant ledger") from None
+    if args.command == "results":
+        return published.run(args)
     if args.command == "demo":
         return demo.run(args.seed, args.html)
     if args.command == "models":

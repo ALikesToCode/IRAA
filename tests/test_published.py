@@ -1,0 +1,71 @@
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from iraa import published
+from iraa.cli import dispatch, parser
+from iraa.domain import encode
+
+
+class PublishedTest(unittest.TestCase):
+    def results(self, *args):
+        return dispatch(parser().parse_args(["results", *args]))
+
+    def test_visible_counts_and_withheld_results_agree_with_individual_studies(self):
+        with patch("socket.socket", side_effect=AssertionError("network")):
+            summary = self.results()
+            self.assertEqual(summary["distinct_work_and_review_inputs"], [80, 166])
+            local = summary["groups"]["ollama/0.40.19"]
+            hosted = summary["groups"]["openai/responses"]
+            self.assertEqual((len(local), len(hosted)), (11, 5))
+            self.assertEqual(local["qwen3.8:27b@medium"]["work"]["pairs"], [33, 42])
+            self.assertEqual(local["qwen3.8:27b@medium"]["review"], {"pairs": None, "covered": [167, 168]})
+            self.assertIsNone(local["gemma4:e2b@on"]["work"]["pairs"])
+            self.assertEqual(hosted["gpt-6-luna@high"]["review"]["false_reject"], [9, 84])
+            by_job = self.results("--task", "publication")["groups"]["ollama/0.40.19"]["gpt-oss:20b@low"]
+            self.assertEqual(by_job["work"]["pairs"], [3, 3])
+            self.assertEqual(by_job["review"]["pairs"], [0, 6])
+
+    def test_public_samples_have_only_aggregates_and_no_user_paths(self):
+        for name in published.SAMPLES:
+            data = published.load(name)
+            raw = encode(data)
+            for key in ("context", "request", "response", "text", "facts", "output", "path", "writes"):
+                self.assertNotIn(f'"{key}":', raw)
+            self.assertNotIn("/home/", raw)
+            for group in data["groups"]:
+                for section in group["sections"]:
+                    for row in section["rows"]:
+                        self.assertEqual(set(row), {"label", "work", "review"})
+                        for key in ("work", "review"):
+                            for count in row[key].values():
+                                cells = count if isinstance(count, list) else [count]
+                                self.assertTrue(all(c is None or type(c) in (int, float) for c in cells))
+
+    def test_lost_cases_and_invalid_replays_are_detected(self):
+        data = published.load("initial")
+        row = data["groups"][0]["sections"][2]["rows"][0]
+        row["review"]["false_accept"] += 1
+        with self.assertRaisesRegex(ValueError, "reconcile"):
+            published.audit(data)
+        with (
+            patch("iraa.published.roles.build", return_value=data),
+            self.assertRaisesRegex(ValueError, "replay differs"),
+        ):
+            self.results("--replay", "example")
+        with (
+            patch("pathlib.Path.read_text", return_value=encode(data)),
+            self.assertRaisesRegex(ValueError, "results changed"),
+        ):
+            published.load("initial")
+
+    def test_html_is_exclusive_and_checks_the_task_before_writing(self):
+        page = Path(self.enterContext(tempfile.TemporaryDirectory())) / "result.html"
+        with self.assertRaisesRegex(ValueError, "choose a task"):
+            self.results("--task", "missing", "--html", str(page))
+        self.assertFalse(page.exists())
+        self.results("--html", str(page))
+        self.assertIn("Score withheld", page.read_text())
+        with self.assertRaises(FileExistsError):
+            self.results("--html", str(page))
