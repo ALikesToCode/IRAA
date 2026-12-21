@@ -1,6 +1,6 @@
 # When a worker posts the wrong reminder
 
-[Try the desk](https://alikestocode.github.io/IRAA/desk/?case=2) · [Watch the replay](https://alikestocode.github.io/IRAA/desk/replay.mp4) · [Run the migration checks](../examples/migrations/)
+[Try the desk](https://alikestocode.github.io/IRAA/desk/?case=2) · [Watch the 73-second film](https://alikestocode.github.io/IRAA/desk/replay.mp4) · [Run the migration checks](../examples/migrations/)
 
 A reminder timed out and the inbox is empty. Office L wants file 914692 as of edition 38. A signed entry for 914693 sits near the top of the queue. It has a valid grant and carries message M586. Sending that message completes the wrong job.
 
@@ -62,7 +62,7 @@ From the repository root, run the following offline with Python 3.12 or later an
 ```sh
 python3 -B -m tools.desk_data --check
 python3 -B -m unittest tests.test_desk_data
-node --test tests/desk.test.mjs tests/site.test.mjs
+node --test tests/desk.test.mjs tests/site.test.mjs tests/story.test.mjs
 python3 -B examples/migrations/cli.py verify
 python3 -B examples/migrations/cli.py score --seed paired-dev-01 --responses examples/migrations/checks.jsonl
 ```
