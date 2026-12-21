@@ -97,3 +97,19 @@ python3 -m iraa review-budgets runs/local-review-6901 --freeze-only --seed 6901 
 python3 -m iraa review-budgets runs/local-review-6901 --resume
 python3 -m iraa review-budgets runs/local-review-6901 --verify
 ```
+
+### Inspect each change of verdict
+
+Run the comparison offline after verification. Supply earlier review seeds to check for repeated public inputs. For each condition, `excluding_seen_families` removes an entire workflow if even one of its inputs recurs. The field appears only when something was excluded. A null value means no workflow remains.
+
+```sh
+python3 -m iraa.review_limits runs/local-review-6901 \
+  --prior-seed 7 --prior-seed 29 --prior-seed 53 --prior-seed 127 --prior-seed 130 \
+  --prior-seed 132 --prior-seed 613 --prior-seed 6001 --prior-seed 6011 --prior-seed 6029 \
+  --prior-seed 6301 --prior-seed 6311 --prior-seed 6329 --prior-seed 6601 --prior-seed 6611 \
+  --prior-seed 6629 --prior-seed 8219
+```
+
+Each transition counts proposals with the same outcome at the short limit, outcome at the long limit and length-stop flag at the short limit. A valid verdict can coincide with a length stop. A wrong approval after a missing verdict appears separately from a recovered correct answer. The earlier low-effort run illustrates the distinction. Of 39 unanswered proposals, 37 became correct decisions, one became a wrong approval and one became a wrong rejection.
+
+The command checks the original receipt and decision files before printing aggregate counts. Append `--check FILE` to verify a saved aggregate with the same prior seeds. Exit 1 means a recorded gap withheld comparisons for all settings. Exit 2 means the evidence or file could not be verified.
