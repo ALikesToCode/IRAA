@@ -20,7 +20,6 @@ from . import (
     grant,
     grant_audit,
     handoff,
-    local_models,
     ollama,
     packets,
     published,
@@ -161,7 +160,8 @@ def parser() -> argparse.ArgumentParser:
     calibration = commands.add_parser("check", help="challenge the grader without any model calls")
     _selection(calibration, "all")
     calibration.add_argument("--suite", choices=("core", "fieldwork"), default="core")
-    models = commands.add_parser("models", help="list local capabilities and exclusions without inference")
+    models = commands.add_parser("models", help="list local capabilities or service IDs without inference")
+    benchmark_cli.endpoint_options(models)
     models.add_argument("--all-efforts", action="store_true", help="show every advertised reasoning level")
     collection = commands.add_parser(
         "benchmark", help="run matched workers and reviewers, then build a guide"
@@ -373,7 +373,7 @@ def dispatch(args: argparse.Namespace) -> dict:
     if args.command == "demo":
         return demo.run(args.seed, args.html)
     if args.command == "models":
-        return local_models.discover(args.all_efforts).document()
+        return benchmark_cli.models(args)
     if args.command == "benchmark":
         return benchmark_cli.run(args, _progress)
     if hasattr(args, "batch_seconds"):
@@ -459,7 +459,10 @@ def dispatch(args: argparse.Namespace) -> dict:
         data = analyze(plan, details=args.command == "report" and args.details)
         if args.command == "report":
             actors = (*plan.design.workers, plan.design.reviewer)
-            if any(actor and actor.backend == "openai/responses" for actor in actors):
+            if any(
+                actor and (actor.backend == "openai/responses" or actor.backend.startswith("chat/"))
+                for actor in actors
+            ):
                 data["external_fee_usd"] = None
             return data
         page = render(data, compact=args.compact)

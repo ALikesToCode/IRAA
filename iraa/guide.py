@@ -157,7 +157,7 @@ def render(data: dict, *, compact: bool = False) -> str:
     script = (base / "guide.js").read_text(encoding="utf-8")
     payload = encode(data).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
     location = data.get("location", "Local")
-    if location not in ("Hosted", "Mixed", "Local"):
+    if location not in ("Hosted", "Mixed", "Local", "Loopback"):
         raise ValueError("invalid inference location")
     heading = "" if compact else f"<h1>IRAA · {location} model guide</h1>"
     return (

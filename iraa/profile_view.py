@@ -148,10 +148,16 @@ def _provenance(data: dict) -> str:
 
 
 def inference_location(data: dict) -> str:
-    hosted = {row["worker"]["backend"] == "openai/responses" for row in data["models"].values()}
-    if len(hosted) > 1:
-        return "Mixed"
-    return "Hosted" if True in hosted else "Local"
+    locations = set()
+    for row in data["models"].values():
+        backend = row["worker"]["backend"]
+        if backend == "openai/responses" or backend.startswith("chat/hosted/"):
+            locations.add("Hosted")
+        elif backend.startswith("chat/loopback/"):
+            locations.add("Loopback")
+        else:
+            locations.add("Local")
+    return next(iter(locations)) if len(locations) == 1 else "Mixed"
 
 
 def render(data: dict, *, compact: bool = False) -> str:
