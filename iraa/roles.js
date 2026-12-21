@@ -1,6 +1,8 @@
 "use strict";
 
-const data = JSON.parse(document.getElementById("scores").textContent);
+const catalog = JSON.parse(document.getElementById("scores").textContent);
+const selector = document.getElementById("sample");
+let data;
 const scope = document.getElementById("scope");
 const metric = document.getElementById("metric");
 const view = document.getElementById("view");
@@ -100,6 +102,7 @@ function gaps(section) {
 }
 function display() {
   view.replaceChildren();
+  if (selector) view.append(node("p", catalog.samples[selector.selectedIndex].note, "caution"));
   const first = data.groups[0].sections[scope.selectedIndex];
   const [openings, proposals] = data.distinct[first.id];
   const {work: w, review: r} = first.rows[0];
@@ -116,10 +119,6 @@ function display() {
   view.append(node("p", notes[current], "caption"));
   if (data.groups.length > 1) view.append(node("p", "Compare settings within each group. Sampling, response constraints and latency differ by service.", "caution"));
 }
-for (const section of data.groups[0].sections) {
-  const indent = section.kind === "workflows" ? "↳ " : "";
-  scope.add(new Option(indent + section.name, section.id));
-}
 scope.addEventListener("change", display);
 for (const [id, [text]] of Object.entries(tabs)) {
   const button = node("input");
@@ -132,16 +131,42 @@ for (const [id, [text]] of Object.entries(tabs)) {
   button.addEventListener("change", () => { current = id; display(); });
   metric.append(button, label);
 }
-source.append(node("p", "Synthetic tasks · Seeds " + data.seeds.join(", ") +
-  " · Worker generation cap " + data.limits.per_call + " per call · " + data.limits.elapsed_ms / 1000 + "s per case. The recovery probe is separate. No automatic routing changes."));
-for (const group of data.groups) {
-  source.append(node("strong", title(group.backend)), node("p", "Review plan " + group.review_plan));
-  for (const row of group.sections[0].rows) {
-    source.append(node("p", row.label + " · " + data.sources[row.label]));
+function showSources(sample) {
+  source.replaceChildren(node("summary", "Study design and evidence"));
+  if (sample) source.append(node("p", "Sample digest " + sample.sha256));
+  source.append(node("p", "Synthetic tasks · Seeds " + data.seeds.join(", ") +
+    " · Worker generation cap " + data.limits.per_call + " per call · " + data.limits.elapsed_ms / 1000 + "s per case. The recovery probe is separate. No automatic routing changes."));
+  for (const group of data.groups) {
+    source.append(node("strong", title(group.backend)), node("p", "Review plan " + group.review_plan));
+    for (const row of group.sections[0].rows) {
+      source.append(node("p", row.label + " · " + data.sources[row.label]));
+    }
+  }
+  for (const repeat of data.repeats) {
+    source.append(node("p", repeat.label + " repeated separately · " + ratio(repeat.observed, repeat.assigned) + " observed · " +
+      ratio(repeat.verification_changed, repeat.observed) + " changed result · " + repeat.later_plan_sha256));
   }
 }
-for (const repeat of data.repeats) {
-  source.append(node("p", repeat.label + " repeated separately · " + ratio(repeat.observed, repeat.assigned) + " observed · " +
-    ratio(repeat.verification_changed, repeat.observed) + " changed result · " + repeat.later_plan_sha256));
+
+function chooseSample() {
+  const selected = scope.value || scope.dataset.start;
+  const sample = selector ? catalog.samples[selector.selectedIndex] : null;
+  data = sample ? sample.data : catalog;
+  scope.replaceChildren();
+  for (const section of data.groups[0].sections) {
+    const indent = section.kind === "workflows" ? "↳ " : "";
+    scope.add(new Option(indent + section.name, section.id));
+  }
+  if (data.groups[0].sections.some(section => section.id === selected)) scope.value = selected;
+  showSources(sample);
+  display();
 }
-display();
+
+if (selector) {
+  for (const { id, data: study } of catalog.samples) {
+    const label = id.slice(0, 1).toUpperCase() + id.slice(1);
+    selector.add(new Option(label + " · " + study.seeds.join(", "), id));
+  }
+  selector.addEventListener("change", chooseSample);
+}
+chooseSample();

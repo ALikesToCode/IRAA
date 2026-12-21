@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import base64
 from dataclasses import asdict
-from html import unescape
+from hashlib import sha256
+from html import escape, unescape
 from pathlib import Path
 
 from . import guide, plan, profiles, review_study
@@ -115,16 +117,28 @@ def build(groups: list[list[Path]]) -> dict:
     }
 
 
-def render(data: dict) -> str:
+def render(data: dict, *, task: str = "all") -> str:
     base = Path(__file__).parent
     style = (base / "roles.css").read_text(encoding="utf-8")
     script = (base / "roles.js").read_text(encoding="utf-8")
+    pin = base64.b64encode(sha256(script.encode()).digest()).decode()
+    task_id = escape(task, quote=True)
+    picker = (
+        '<label class="switch">Study<select id="sample"></select></label>'
+        if data.get("format") == "iraa-role-catalog/1"
+        else ""
+    )
     payload = encode(data).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; '
+        f"script-src 'sha256-{pin}'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">"
         "<title>IRAA · Work and review</title><style>" + style + "</style></head><body><main>"
-        '<header><h1>IRAA <span>Work and review</span></h1><select id="scope" aria-label="Choose a task"></select></header>'
+        '<header><h1>IRAA <span>Work and review</span></h1><div class="pickers">'
+        + picker
+        + f'<label class="switch">Task<select id="scope" data-start="{task_id}"></select></label>'
+        "</div></header>"
         '<fieldset id="metric"><legend>Choose a comparison</legend></fieldset>'
         '<div id="view" aria-live="polite"></div><details id="sources"><summary>Study design and evidence</summary></details>'
         "<noscript>Enable JavaScript to switch tasks or use the JSON results in the study folders.</noscript>"

@@ -16,6 +16,9 @@ header, h2 { display:flex; align-items:center; justify-content:space-between; fl
 h1 { font-size:18px; letter-spacing:-.5px; margin:0; }
 h1 span { font-weight:500; color:var(--soft); margin-left:5px; }
 h2 { font-size:14px; margin:15px 0 4px; }
+.pickers { display:flex; flex-wrap:wrap; gap:8px 12px; max-width:100%; }
+.switch { display:grid; padding:0; border:0; gap:4px; max-width:100%; color:var(--soft); }
+.switch:hover { background:transparent; }
 select { background:var(--shade); color:var(--ink); border:1px solid var(--rule); border-radius:var(--round); padding:7px; font:inherit; max-width:100%; }
 option { color:CanvasText; background:Canvas; }
 fieldset { display:flex; border:0; padding:0; margin:12px 0 0; min-width:0; gap:4px; flex-wrap:wrap; }
@@ -50,7 +53,7 @@ details p { overflow-wrap:anywhere; }
 summary { min-height:28px; cursor:pointer; }
 @media(max-width:640px) {
   main { padding:8px 4px; }
-  select { width:100%; }
+  .pickers, .switch, select { width:100%; }
   table { font-size:12px; }
   th,td { padding:6px 2px; }
   small { display:block; padding:0; }

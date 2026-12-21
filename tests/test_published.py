@@ -1,5 +1,7 @@
+import base64
 import tempfile
 import unittest
+from hashlib import sha256
 from pathlib import Path
 from unittest.mock import patch
 
@@ -58,6 +60,32 @@ class PublishedTest(unittest.TestCase):
                             for count in row[key].values():
                                 cells = count if isinstance(count, list) else [count]
                                 self.assertTrue(all(c is None or type(c) in (int, float) for c in cells))
+
+    def test_catalog_keeps_sample_metadata_and_cell_counts_separate(self):
+        with patch("socket.socket", side_effect=AssertionError("network")):
+            data = self.results("--catalog", "--task", "reminder")
+            self.assertEqual([s["sample"] for s in data["samples"]], list(published.SAMPLES))
+            for entry in data["samples"]:
+                self.assertEqual(entry, self.results("--sample", entry["sample"], "--task", "reminder"))
+
+    def test_catalog_verifies_every_sample_before_creating_a_file(self):
+        page = Path(self.enterContext(tempfile.TemporaryDirectory())) / "study.html"
+        with (
+            patch("iraa.published.load", side_effect=[published.load("initial"), ValueError("changed")]),
+            self.assertRaisesRegex(ValueError, "changed"),
+        ):
+            self.results("--catalog", "--html", str(page))
+        self.assertFalse(page.exists())
+        self.results("--catalog", "--task", "reminder", "--html", str(page))
+        html = page.read_text(encoding="utf-8")
+        self.assertIn('data-start="reminder"', html)
+        self.assertIn("default-src 'none'", html)
+        code = html.split("<script>")[1].split("</script>")[0]
+        pin = base64.b64encode(sha256(code.encode()).digest()).decode()
+        self.assertIn(f"script-src 'sha256-{pin}'", html)
+        self.assertNotRegex(code, r"fetch\(|innerHTML|localStorage|sessionStorage|eval\(")
+        with self.assertRaises(FileExistsError):
+            self.results("--catalog", "--html", str(page))
 
     def test_lost_cases_and_invalid_replays_are_detected(self):
         data = published.load("initial")

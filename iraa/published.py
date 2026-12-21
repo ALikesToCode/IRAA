@@ -15,6 +15,7 @@ from .protocol import decode
 class Sample:
     sha256: str
     groups: tuple[tuple[str, ...], ...]
+    note: str
 
 
 SAMPLES = {
@@ -32,17 +33,21 @@ SAMPLES = {
             ),
             ("luna/review", "luna/work"),
         ),
+        "The original local and hosted groups. Compare settings within each service.",
     ),
     "discovery": Sample(
         "7f9d1ff69e879aba0fa691c972dcc26ee137bcd2ff6166cf4f6a1c8b29fd7768",
         (("local-discovery-6001/review", "local-discovery-6001/work"),),
+        "The first fresh local run. Two worker calls were interrupted. All reviews were graded.",
     ),
 }
 
 
 def options(commands: argparse._SubParsersAction) -> None:
     app = commands.add_parser("results", help="check and explore the published counts offline")
-    app.add_argument("--sample", choices=tuple(SAMPLES), default="initial")
+    choice = app.add_mutually_exclusive_group()
+    choice.add_argument("--sample", choices=tuple(SAMPLES), default="initial")
+    choice.add_argument("--catalog", action="store_true", help="show all samples separately in one file")
     app.add_argument("--task", default="all", help="show a workflow or skill, e.g. reminder or planning")
     app.add_argument("--html", type=Path, help="write an offline comparison of all jobs to a new file")
     app.add_argument("--replay", type=Path, help="also verify against original study folders under this root")
@@ -123,8 +128,7 @@ def _score(row: dict, role: str) -> dict:
     }
 
 
-def run(args: argparse.Namespace) -> dict:
-    data = load(args.sample, args.replay)
+def _summary(name: str, data: dict, args: argparse.Namespace) -> dict:
     if args.task not in data["distinct"]:
         raise ValueError("choose a task from " + ", ".join(sorted(data["distinct"])))
     groups = {}
@@ -133,17 +137,34 @@ def run(args: argparse.Namespace) -> dict:
         groups[group["backend"]] = {
             row["label"]: {role: _score(row, role) for role in ("work", "review")} for row in section["rows"]
         }
-    if args.html:
-        with args.html.open("x", encoding="utf-8") as stream:
-            stream.write(roles.render(data))
     return {
-        "sample": args.sample,
+        "sample": name,
         "sha256": digest(data),
         "verification": "study replay" if args.replay else "public counts and digest",
         "seeds": data["seeds"],
         "task": args.task,
         "distinct_work_and_review_inputs": data["distinct"][args.task],
         "note": "Fractions are [count, total]. Incomplete scores are null. Compare within each service.",
-        **({"html": str(args.html)} if args.html else {}),
         "groups": groups,
     }
+
+
+def run(args: argparse.Namespace) -> dict:
+    if args.catalog:
+        samples = []
+        index = []
+        for name, spec in SAMPLES.items():
+            data = load(name, args.replay)
+            index.append(_summary(name, data, args))
+            samples.append({"id": name, "note": spec.note, "sha256": spec.sha256, "data": data})
+        payload = {"format": "iraa-role-catalog/1", "samples": samples}
+        result = {"format": payload["format"], "samples": index}
+    else:
+        payload = load(args.sample, args.replay)
+        result = _summary(args.sample, payload, args)
+    if args.html:
+        page = roles.render(payload, task=args.task)
+        with args.html.open("x", encoding="utf-8") as stream:
+            stream.write(page)
+        result["html"] = str(args.html)
+    return result
