@@ -2,6 +2,8 @@
 
 A text service can run IRAA’s matched worker and reviewer tasks when it supports non-streamed Chat Completions, system and user messages, one assistant reply, a response model ID and integer usage counts. The [Chat Completions reference](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) and [Ollama compatibility reference](https://docs.ollama.com/api/openai-compatibility) describe the request fields. Implementations vary. Test a small batch before a large run.
 
+The [interface check](INTERFACES.md) runs a native and a compatible service on matching inputs. For embedding services see [record selection](RETRIEVAL.md).
+
 ## Try a loopback endpoint
 
 This [example profile](../examples/ollama-chat.json) expects a local server with the named model installed. Change the model list in your own copy. Profiles contain no keys. Keep private profiles under the ignored `scratch/` directory.
