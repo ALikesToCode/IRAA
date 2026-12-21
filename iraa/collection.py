@@ -20,6 +20,7 @@ from . import (
     fallback_study,
     form_study,
     handoff_study,
+    interrupted,
     number_study,
     permit_study,
     plan,
@@ -100,6 +101,12 @@ def _inspect(kind: str, spec: Study | benchmark.Benchmark) -> dict:
             raise ValueError("unexpected held reviews")
         data = review_holds.verify(spec)
         hashes = {"review_holds_sha256": study._hash(holds)}
+    elif isinstance(spec, benchmark.Benchmark) and (
+        (spec.root / "partial.json").exists() or (spec.root / "partial.json").is_symlink()
+    ):
+        expected = interrupted.interruptions(spec)["interruption_sha256"]
+        data = interrupted.finish(spec, expected, _offline, offline=True)
+        hashes = {"partial_results_sha256": data["partial_sha256"]}
     elif receipt.is_file():
         data = verify(spec, _offline, _offline, _offline, offline=True)
         hashes = {"receipt_sha256": study._hash(receipt)}
