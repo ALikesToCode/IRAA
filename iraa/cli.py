@@ -14,6 +14,7 @@ from . import (
     batch,
     benchmark_cli,
     budget_study,
+    demo,
     field_packets,
     fleet_probe,
     grant,
@@ -100,6 +101,9 @@ def _experiment(
 def parser() -> argparse.ArgumentParser:
     app = argparse.ArgumentParser(prog="iraa", description=__doc__)
     commands = app.add_subparsers(dest="command", required=True)
+    example = commands.add_parser("demo", help="score one pair offline without a model or an account")
+    example.add_argument("--seed", type=int, default=7)
+    example.add_argument("--html", type=Path, help="save a standalone exercise to a new HTML file")
     ledger = commands.add_parser("grant-budget", help="show grant usage and unsettled reservations offline")
     audit = ledger.add_mutually_exclusive_group()
     audit.add_argument("--init", action="store_true", help="initialize the workspace budget once")
@@ -362,6 +366,8 @@ def dispatch(args: argparse.Namespace) -> dict:
             return grant_audit.reconcile(budget, args.audit) if args.audit else budget.status()
         except sqlite3.Error:
             raise ValueError("unavailable or invalid grant ledger") from None
+    if args.command == "demo":
+        return demo.run(args.seed, args.html)
     if args.command == "models":
         return local_models.discover(args.all_efforts).document()
     if args.command == "benchmark":
