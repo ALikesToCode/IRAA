@@ -32,7 +32,11 @@ SAMPLES = {
             ),
             ("luna/review", "luna/work"),
         ),
-    )
+    ),
+    "discovery": Sample(
+        "7f9d1ff69e879aba0fa691c972dcc26ee137bcd2ff6166cf4f6a1c8b29fd7768",
+        (("local-discovery-6001/review", "local-discovery-6001/work"),),
+    ),
 }
 
 

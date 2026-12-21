@@ -27,6 +27,22 @@ class PublishedTest(unittest.TestCase):
             self.assertEqual(by_job["work"]["pairs"], [3, 3])
             self.assertEqual(by_job["review"]["pairs"], [0, 6])
 
+    def test_discovery_keeps_interrupted_workers_and_intact_review_blocks_separate(self):
+        data = self.results("--sample", "discovery")
+        self.assertEqual(data["distinct_work_and_review_inputs"], [82, 168])
+        group = data["groups"]["ollama/0.40.19"]
+        self.assertEqual(len(group), 11)
+        for effort in ("low", "medium"):
+            worker = group[f"gpt-oss:20b@{effort}"]
+            self.assertEqual(worker["work"], {"pairs": None, "covered": [83, 84]})
+            self.assertIsNotNone(worker["review"]["pairs"])
+        self.assertEqual(group["gpt-oss:20b@high"]["review"]["unanswered"], 166)
+        self.assertEqual(group["qwen3.8:27b@low"]["review"]["pairs"], [49, 84])
+        seat = self.results("--sample", "discovery", "--task", "fleet-route")
+        low = seat["groups"]["ollama/0.40.19"]["qwen3.8:27b@low"]
+        self.assertEqual((low["work"]["pairs"], low["review"]["pairs"]), ([1, 3], [5, 6]))
+        self.assertEqual(low["work"]["false_done"][0], 3)
+
     def test_public_samples_have_only_aggregates_and_no_user_paths(self):
         for name in published.SAMPLES:
             data = published.load(name)

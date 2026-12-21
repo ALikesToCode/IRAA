@@ -81,6 +81,14 @@ def sample(seeds, *, flipped=False):
 
 
 class RoutingTest(unittest.TestCase):
+    def test_published_discovery_cannot_select_routes_after_interrupted_calls(self):
+        data = command("--sample", "discovery")
+        self.assertIsNone(data["routes"])
+        self.assertEqual(
+            {(r["setting"], r["workflow"], r["role"], r["ungraded"]) for r in data["training_gaps"]},
+            {("gpt-oss:20b@low", "errands", "work", 1), ("gpt-oss:20b@medium", "reminder", "work", 1)},
+        )
+
     def test_missing_evidence_withholds_choices_before_any_holdout_is_loaded(self):
         with patch("socket.socket", side_effect=AssertionError("network")):
             result = command("--sample", "initial")
