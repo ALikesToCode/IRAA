@@ -49,6 +49,7 @@ from .history import historical
 from .plan import Design, Plan, freeze, load
 from .profile_view import render as render_profiles
 from .profiles import profiles
+from .retrieval import cli as retrieval_cli
 from .study import analyze, complete
 from .transport import ProviderError
 from .trial import ROUNDS, Limits
@@ -105,6 +106,7 @@ def parser() -> argparse.ArgumentParser:
     example.add_argument("--seed", type=int, default=7)
     example.add_argument("--html", type=Path, help="save a standalone exercise to a new HTML file")
     published.options(commands)
+    retrieval_cli.options(commands)
     ledger = commands.add_parser("grant-budget", help="show grant usage and unsettled reservations offline")
     audit = ledger.add_mutually_exclusive_group()
     audit.add_argument("--init", action="store_true", help="initialize the workspace budget once")
@@ -368,6 +370,8 @@ def dispatch(args: argparse.Namespace) -> dict:
             return grant_audit.reconcile(budget, args.audit) if args.audit else budget.status()
         except sqlite3.Error:
             raise ValueError("unavailable or invalid grant ledger") from None
+    if args.command == "retrieval":
+        return retrieval_cli.run(args)
     if args.command == "results":
         return published.run(args)
     if args.command == "demo":
@@ -488,7 +492,7 @@ def main(argv: list[str] | None = None) -> int:
     print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
     if args.command == "grant-budget" and result.get("balanced") is False:
         return 1
-    if hasattr(args, "batch_seconds") and result.get("ungraded"):
+    if result.get("status") == "incomplete" or (hasattr(args, "batch_seconds") and result.get("ungraded")):
         return 1
     if args.command == "fleet-audit" and result["matched"] != result["assigned"]:
         return 1
