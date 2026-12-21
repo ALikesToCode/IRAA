@@ -106,12 +106,22 @@ a:hover {
 
 /* Header */
 .site-header {
-  position: sticky;
-  top: 0;
-  z-index: 30;
   background: rgba(250, 249, 246, 0.94);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border);
+}
+
+/* Keep section links and keyboard focus clear of the header. */
+@media (min-width: 64rem) {
+  html {
+    scroll-padding-top: 5rem;
+  }
+
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+  }
 }
 
 .header-inner {
@@ -392,8 +402,28 @@ h3 {
 }
 
 @media (max-width: 900px) {
+  .header-actions {
+    display: none;
+  }
+
+  .header-inner {
+    gap: 0.25rem;
+  }
+
   .hero-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 580px) {
+  .site-header nav {
+    width: 100%;
+  }
+
+  .nav-list {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 0 0.75rem;
   }
 }
 
