@@ -66,3 +66,45 @@ class ReviewKitTest(unittest.TestCase):
         self.assertNotIn(evil, page)
         self.assertEqual(page.count("</script>"), 2)
         self.assertIn(r"\u003c/script\u003e", page)
+
+
+class WorkerKitTest(unittest.TestCase):
+    def test_same_prompts_and_only_public_records_reach_both_chats(self):
+        for seed in (7, 29, 53, review_kit.WORK_SEED):
+            data = review_kit.dataset(seed, "worker")
+            files = packets._documents(seed, "worker")
+            self.assertEqual(data["role"], "worker")
+            self.assertEqual(data["manifest_sha256"], digest(files["manifest.json"]))
+            for i, group in enumerate(data["forms"], 1):
+                self.assertEqual(group["prompt"], encode(files[f"packet-{i}.json"]))
+                prompts = json.loads(group["prompt"])["items"]
+                self.assertEqual(set(prompts), set(group["tasks"]))
+                self.assertEqual(len(prompts), 14)
+                for record in prompts.values():
+                    self.assertTrue({"blocker", "goals", "skill", "workflow"}.isdisjoint(record))
+
+    def test_no_network_and_script_pin_matches_worker_source(self):
+        with patch("socket.socket", side_effect=AssertionError("network")):
+            html = review_kit.render(8527, "worker")
+        (code,) = re.findall(r"<script>(.*?)</script>", html, re.DOTALL)
+        pin = base64.b64encode(sha256(code.encode()).digest()).decode()
+        self.assertIn(f"script-src 'sha256-{pin}'", html)
+        self.assertIn("default-src 'none'", html)
+        self.assertNotRegex(html, r"(?i)<(?:link|script|form|img|iframe)[^>]+(?:src|action|href)=")
+        self.assertNotRegex(code, r"innerHTML|eval\(|localStorage|sessionStorage|fetch\(|readText\(")
+        self.assertIn("Can the model finish the job?", html)
+        self.assertNotIn("Which work should pass?", html)
+        self.assertNotIn("{{role", html)
+
+    def test_worker_file_uses_a_separate_seed_and_cannot_replace_or_verify_a_review(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(redirect_stderr(io.StringIO()))
+        self.enterContext(redirect_stdout(io.StringIO()))
+        path = root / "work.html"
+        self.assertEqual(review_kit.main(["--role", "worker", "--html", str(path)]), 0)
+        contents = path.read_bytes()
+        self.assertEqual(contents, review_kit.render(8527, "worker").encode())
+        self.assertEqual(review_kit.main(["--role", "worker", "--verify", str(path)]), 0)
+        self.assertEqual(review_kit.main(["--verify", str(path), "--seed", "8527"]), 2)
+        self.assertEqual(review_kit.main(["--html", str(path)]), 2)
+        self.assertEqual(path.read_bytes(), contents)

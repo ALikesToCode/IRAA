@@ -30,10 +30,11 @@ python3 -m iraa retrieval --baseline
 python3 -m unittest discover -q
 ```
 
-For the portable [reviewer test](examples/review.html), use Node.js for the JavaScript checks. The second command checks the distributed HTML against its sources. Generate revisions at a new path with `python3 -m iraa.review_kit --html PATH` and compare them before publication.
+For the portable [worker](examples/work.html) and [reviewer](examples/review.html) tests, run the JavaScript checks with Node.js and verify both downloads. Generate revisions at a new path with `python3 -m iraa.review_kit --role worker --html PATH` or `--role reviewer` and compare them before publication.
 
 ```sh
 node --test tests/review_kit.test.mjs
+python3 -m iraa.review_kit --role worker --verify examples/work.html
 python3 -m iraa.review_kit --verify examples/review.html
 ```
 
