@@ -41,7 +41,7 @@ The first run on seeds 6001, 6011 and 6029 has two interrupted worker reservatio
 
 ## Separate replication
 
-On 21 December 2026, before collecting new answers, freeze the same 11 settings, exact weights, limits and assignments on seeds 6301, 6311 and 6329. The new benchmark digest is `b0700814297ec471745273b44084ae41b2b4e1270e366ef5db22f7907cc3ec1c`. Keep both samples. Do not use a later answer to fill a gap. The second sample repeats the role comparison and tests [routing choices made from the original studies](ROLE_TRANSFER.md).
+On 21 December 2026, before collecting new answers, freeze the same 11 settings, exact weights, limits and assignments on seeds 6301, 6311 and 6329. The new benchmark digest is `b0700814297ec471745273b44084ae41b2b4e1270e366ef5db22f7907cc3ec1c`. Keep both samples. Do not use a later answer to fill a gap. The second sample repeats the role comparison. Missing evidence in the original training data required a [separate validation sample](ROLE_TRANSFER.md#coverage-check-and-replacement-design) for the routing test.
 
 ```sh
 python3 -m iraa benchmark runs/local-discovery-6301 --all-local --all-efforts --seed 6301 --seed 6311 --seed 6329 --freeze-only
