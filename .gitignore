@@ -10,3 +10,5 @@ dist/
 scratch/
 runs/
 .env*
+/example.html
+/results.html
