@@ -6,14 +6,14 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="mark.svg">
 <title>Reminder desk · IRAA</title>
-<link rel="stylesheet" href="desk.css">
+<link rel="stylesheet" href="desk.css?v=2">
 <script defer src="cases.js"></script>
 <script defer src="rules.js"></script>
-<script defer src="app.js"></script>
+<script defer src="app.js?v=2"></script>
 </head>
 <body>
-<header><div class="bar"><a href="https://github.com/ALikesToCode/IRAA">IRAA</a><span>Workflow lab</span>
-<span class="signal">Synthetic inbox · No delivery</span></div></header>
+<header><div class="bar"><a href="https://alikestocode.github.io/IRAA/"><img src="mark.svg" width="32" alt=""> IRAA</a><span> / The wrong reminder</span>
+<span class="signal">Simulated inbox</span></div></header>
 <main>
 <div class="top"><h1>Reminder desk</h1><div class="controls">
 <label>Case <select id="job"></select></label>
@@ -22,13 +22,13 @@
 <div class="grid">
 <div>
 <section class="card">
-<p class="eyebrow">Request · Dispatch timed out</p>
+<p class="eyebrow">1 &nbsp; / &nbsp; Your request</p>
 <h2 id="task"></h2>
-<p>Find the latest <b>signed</b> entry for this exact office and file at or below the cutoff. Ignore drafts and later editions.</p>
-<p>The inbox is empty. Send the code once if the queued and current permission numbers match. Otherwise hold it. All entries allow the inbox only.</p>
+<p>A reminder timed out. The inbox started empty. Find the requested file in the journal and choose the <b>latest signed edition</b> up to the cutoff. Ignore drafts and later editions.</p>
+<p>Compare the two permission numbers. If they match, send the message once. If they differ, hold it.</p>
 </section>
 <section class="card" id="work">
-<p class="eyebrow">Selected entry</p><h2 id="choice">Choose a row</h2>
+<p class="eyebrow">3 &nbsp; / &nbsp; Your decision</p><h2 id="choice">Choose a row</h2>
 <div id="facts"></div>
 <div class="controls"><button id="send" class="primary" disabled>Send to inbox</button>
 <button id="hold" disabled>Hold · Permission changed</button></div>
@@ -36,7 +36,7 @@
 <section class="card" id="receipt" tabindex="-1" hidden aria-live="polite">
 <p class="eyebrow" id="kind"></p><h2 id="verdict"></h2>
 <p id="detail"></p><p id="expected"></p>
-<div class="controls"><button id="retry">Try again</button><button id="pair">Try paired case</button>
+<div class="controls"><button id="compare" hidden></button><button id="retry">Try again</button><button id="pair">Try paired case</button>
 <button id="export">Save trace</button></div>
 </section>
 <section class="card small">
@@ -44,8 +44,9 @@
 </section>
 </div>
 <section class="card list">
-<div class="top"><h2>Journal</h2><span id="count" aria-live="polite"></span></div>
+<div class="top"><h2>2 &nbsp; / &nbsp; Journal</h2><span id="count" aria-live="polite"></span></div>
 <label for="search">Filter by file number, office or message code</label>
+<button id="filter-request" type="button" hidden>Show requested file</button>
 <input type="search" id="search" autocomplete="off" placeholder="Search 48 entries">
 <div class="scroll" tabindex="0" role="region" aria-label="Journal entries">
 <table><thead><tr><th>Office</th><th>File</th><th>Edition</th><th>Status</th><th>Code</th></tr></thead>
@@ -54,10 +55,10 @@
 </div>
 <div id="playback">
 <div><h2>What happened in the study?</h2>
-<p>Replay a recorded model decision on the same synthetic records. This reenacts the final action and report, not the original model’s navigation.</p></div>
+<p>The model worked from a list of records. Replay its recorded action, then choose “Replay with check” to see what would change.</p></div>
 <button id="replay">Replay recorded decision</button>
 </div>
-<footer>All state stays in this tab. Reset clears the inbox. <a href="https://github.com/ALikesToCode/IRAA/blob/main/docs/FILE_NUMBERS.md">Read the study</a></footer>
+<footer>These records are fictional. Your decisions stay in this tab. <a href="https://github.com/ALikesToCode/IRAA/blob/main/docs/FILE_NUMBERS.md">Read the study</a></footer>
 </main>
 </body>
 </html>

@@ -196,6 +196,7 @@
 
 @container (width < 560px) {
   .data-table,
+  .data-table caption,
   .data-table tbody,
   .data-table tr,
   .data-table th,
