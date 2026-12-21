@@ -25,6 +25,26 @@ The default sample has 96 pools of eight records and 192 distinct queries. For e
 
 BM25 puts the target in the first three on **192/192** questions. Only **60/192** have the target alone in first place. It gets **12/96** pairs, all on case numbers. It ties for first 108 times. The office names help narrow the pool, while the two trips in opposite directions have exactly the same words.
 
+## Where the encoder missed
+
+EmbeddingGemma put the target in the first three on all 192 questions. It still chose the wrong first record 18 times. Nine errors were about amounts, seven were about direction and two were about permissions. All 18 errors were within the correct office, so filtering by office fixed none of them.
+
+| Family | BM25 pairs /12 | EmbeddingGemma pairs /12 | EmbeddingGemma first choices correct /24 |
+| --- | ---: | ---: | ---: |
+| Amount | 0 | 3 | 15 |
+| Direction | 0 | 5 | 17 |
+| Permission | 0 | 10 | 22 |
+| Case number | 12 | 12 | 24 |
+| Date | 0 | 12 | 24 |
+| Hindi | 0 | 12 | 24 |
+| Paraphrase | 0 | 12 | 24 |
+| Shift | 0 | 12 | 24 |
+| **All** | **12/96** | **78/96** | **174/192** |
+
+Use the results to choose checks. For example, when a question asks for the larger voucher, take both candidates and compare their amounts as numbers. Before using a trip record, verify the origin and destination in order. An access decision still needs an explicit permission check. This study measures the first retrieval step. It does not measure the full workflow with those checks added.
+
+The [replay counts](INTERFACE_EMBEDDINGS.json) come from one installed encoder and eight synthetic task types. The [two interfaces](INTERFACES.md#observed-results) used the same weights and questions. Count them as a single comparison against BM25.
+
 ## Collect an embedding study
 
 For [Ollama embeddings](https://docs.ollama.com/api/embed), use the local inventory or name specific installed encoders with repeated `--model` flags. Local discovery skips remote entries and repeated weight digests. No models are downloaded.

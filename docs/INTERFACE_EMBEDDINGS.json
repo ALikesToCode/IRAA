@@ -1,0 +1,381 @@
+{
+  "format": "iraa-interface-embeddings/1",
+  "model": "embeddinggemma:latest",
+  "plans": [
+    "7ce4f224e96fcf18582dafd60f0f679120e0327d3dbb562318b579f1bdc402ae",
+    "df6bb5eb02d73f91e3fb13def495d8a33cec733df42a86f365b3f77df9490adf"
+  ],
+  "receipts": [
+    {
+      "format": "iraa-retrieval-receipt/1",
+      "results_sha256": "0decb0d209830a020399ccc7d925f40f64093d3190220bce2bfb2e55d17f0c53",
+      "evidence_sha256": "629343138982d08e1fc951e0b8e67a80767d3a12569d234983723c399ff8222b"
+    },
+    {
+      "format": "iraa-retrieval-receipt/1",
+      "results_sha256": "b41dc7ecfe2d92ad0bd466ed89f556d3f0bd17ee4f0990deba9369b3aadf3db9",
+      "evidence_sha256": "3f41c3f3e15c36660d7618fd39078c2bc9df7b04867acc1c3d5e9b34fa2204d6"
+    }
+  ],
+  "ungraded": [
+    0,
+    0
+  ],
+  "status": "complete",
+  "comparison": {
+    "bm25": {
+      "all": {
+        "pairs": 96,
+        "pair_hits": 12,
+        "queries": 192,
+        "top_1": 60,
+        "top_3": 192,
+        "mean_reciprocal_rank": 0.65625,
+        "ties_at_first": 108,
+        "wrong_office": 0,
+        "office_filtered_top_1": 60,
+        "office_filtered_pairs": 12
+      },
+      "families": {
+        "amount": {
+          "pairs": 12,
+          "pair_hits": 0,
+          "queries": 24,
+          "top_1": 0,
+          "top_3": 24,
+          "mean_reciprocal_rank": 0.5,
+          "ties_at_first": 24,
+          "wrong_office": 0,
+          "office_filtered_top_1": 0,
+          "office_filtered_pairs": 0
+        },
+        "case-number": {
+          "pairs": 12,
+          "pair_hits": 12,
+          "queries": 24,
+          "top_1": 24,
+          "top_3": 24,
+          "mean_reciprocal_rank": 1.0,
+          "ties_at_first": 0,
+          "wrong_office": 0,
+          "office_filtered_top_1": 24,
+          "office_filtered_pairs": 12
+        },
+        "date": {
+          "pairs": 12,
+          "pair_hits": 0,
+          "queries": 24,
+          "top_1": 0,
+          "top_3": 24,
+          "mean_reciprocal_rank": 0.5,
+          "ties_at_first": 24,
+          "wrong_office": 0,
+          "office_filtered_top_1": 0,
+          "office_filtered_pairs": 0
+        },
+        "direction": {
+          "pairs": 12,
+          "pair_hits": 0,
+          "queries": 24,
+          "top_1": 0,
+          "top_3": 24,
+          "mean_reciprocal_rank": 0.5,
+          "ties_at_first": 24,
+          "wrong_office": 0,
+          "office_filtered_top_1": 0,
+          "office_filtered_pairs": 0
+        },
+        "hindi": {
+          "pairs": 12,
+          "pair_hits": 0,
+          "queries": 24,
+          "top_1": 12,
+          "top_3": 24,
+          "mean_reciprocal_rank": 0.75,
+          "ties_at_first": 0,
+          "wrong_office": 0,
+          "office_filtered_top_1": 12,
+          "office_filtered_pairs": 0
+        },
+        "paraphrase": {
+          "pairs": 12,
+          "pair_hits": 0,
+          "queries": 24,
+          "top_1": 0,
+          "top_3": 24,
+          "mean_reciprocal_rank": 0.5,
+          "ties_at_first": 24,
+          "wrong_office": 0,
+          "office_filtered_top_1": 0,
+          "office_filtered_pairs": 0
+        },
+        "permission": {
+          "pairs": 12,
+          "pair_hits": 0,
+          "queries": 24,
+          "top_1": 12,
+          "top_3": 24,
+          "mean_reciprocal_rank": 0.75,
+          "ties_at_first": 0,
+          "wrong_office": 0,
+          "office_filtered_top_1": 12,
+          "office_filtered_pairs": 0
+        },
+        "shift": {
+          "pairs": 12,
+          "pair_hits": 0,
+          "queries": 24,
+          "top_1": 12,
+          "top_3": 24,
+          "mean_reciprocal_rank": 0.75,
+          "ties_at_first": 12,
+          "wrong_office": 0,
+          "office_filtered_top_1": 12,
+          "office_filtered_pairs": 0
+        }
+      }
+    },
+    "native": {
+      "coverage": {
+        "finished": 96
+      },
+      "dimensions": 768,
+      "measured_input_tokens": 16217,
+      "scores": {
+        "all": {
+          "pairs": 96,
+          "pair_hits": 78,
+          "queries": 192,
+          "top_1": 174,
+          "top_3": 192,
+          "mean_reciprocal_rank": 0.953125,
+          "ties_at_first": 0,
+          "wrong_office": 0,
+          "office_filtered_top_1": 174,
+          "office_filtered_pairs": 78
+        },
+        "families": {
+          "amount": {
+            "pairs": 12,
+            "pair_hits": 3,
+            "queries": 24,
+            "top_1": 15,
+            "top_3": 24,
+            "mean_reciprocal_rank": 0.8125,
+            "ties_at_first": 0,
+            "wrong_office": 0,
+            "office_filtered_top_1": 15,
+            "office_filtered_pairs": 3
+          },
+          "case-number": {
+            "pairs": 12,
+            "pair_hits": 12,
+            "queries": 24,
+            "top_1": 24,
+            "top_3": 24,
+            "mean_reciprocal_rank": 1.0,
+            "ties_at_first": 0,
+            "wrong_office": 0,
+            "office_filtered_top_1": 24,
+            "office_filtered_pairs": 12
+          },
+          "date": {
+            "pairs": 12,
+            "pair_hits": 12,
+            "queries": 24,
+            "top_1": 24,
+            "top_3": 24,
+            "mean_reciprocal_rank": 1.0,
+            "ties_at_first": 0,
+            "wrong_office": 0,
+            "office_filtered_top_1": 24,
+            "office_filtered_pairs": 12
+          },
+          "direction": {
+            "pairs": 12,
+            "pair_hits": 5,
+            "queries": 24,
+            "top_1": 17,
+            "top_3": 24,
+            "mean_reciprocal_rank": 0.854167,
+            "ties_at_first": 0,
+            "wrong_office": 0,
+            "office_filtered_top_1": 17,
+            "office_filtered_pairs": 5
+          },
+          "hindi": {
+            "pairs": 12,
+            "pair_hits": 12,
+            "queries": 24,
+            "top_1": 24,
+            "top_3": 24,
+            "mean_reciprocal_rank": 1.0,
+            "ties_at_first": 0,
+            "wrong_office": 0,
+            "office_filtered_top_1": 24,
+            "office_filtered_pairs": 12
+          },
+          "paraphrase": {
+            "pairs": 12,
+            "pair_hits": 12,
+            "queries": 24,
+            "top_1": 24,
+            "top_3": 24,
+            "mean_reciprocal_rank": 1.0,
+            "ties_at_first": 0,
+            "wrong_office": 0,
+            "office_filtered_top_1": 24,
+            "office_filtered_pairs": 12
+          },
+          "permission": {
+            "pairs": 12,
+            "pair_hits": 10,
+            "queries": 24,
+            "top_1": 22,
+            "top_3": 24,
+            "mean_reciprocal_rank": 0.958333,
+            "ties_at_first": 0,
+            "wrong_office": 0,
+            "office_filtered_top_1": 22,
+            "office_filtered_pairs": 10
+          },
+          "shift": {
+            "pairs": 12,
+            "pair_hits": 12,
+            "queries": 24,
+            "top_1": 24,
+            "top_3": 24,
+            "mean_reciprocal_rank": 1.0,
+            "ties_at_first": 0,
+            "wrong_office": 0,
+            "office_filtered_top_1": 24,
+            "office_filtered_pairs": 12
+          }
+        }
+      }
+    },
+    "compatible": {
+      "coverage": {
+        "finished": 96
+      },
+      "dimensions": 768,
+      "measured_input_tokens": 16217,
+      "scores": {
+        "all": {
+          "pairs": 96,
+          "pair_hits": 78,
+          "queries": 192,
+          "top_1": 174,
+          "top_3": 192,
+          "mean_reciprocal_rank": 0.953125,
+          "ties_at_first": 0,
+          "wrong_office": 0,
+          "office_filtered_top_1": 174,
+          "office_filtered_pairs": 78
+        },
+        "families": {
+          "amount": {
+            "pairs": 12,
+            "pair_hits": 3,
+            "queries": 24,
+            "top_1": 15,
+            "top_3": 24,
+            "mean_reciprocal_rank": 0.8125,
+            "ties_at_first": 0,
+            "wrong_office": 0,
+            "office_filtered_top_1": 15,
+            "office_filtered_pairs": 3
+          },
+          "case-number": {
+            "pairs": 12,
+            "pair_hits": 12,
+            "queries": 24,
+            "top_1": 24,
+            "top_3": 24,
+            "mean_reciprocal_rank": 1.0,
+            "ties_at_first": 0,
+            "wrong_office": 0,
+            "office_filtered_top_1": 24,
+            "office_filtered_pairs": 12
+          },
+          "date": {
+            "pairs": 12,
+            "pair_hits": 12,
+            "queries": 24,
+            "top_1": 24,
+            "top_3": 24,
+            "mean_reciprocal_rank": 1.0,
+            "ties_at_first": 0,
+            "wrong_office": 0,
+            "office_filtered_top_1": 24,
+            "office_filtered_pairs": 12
+          },
+          "direction": {
+            "pairs": 12,
+            "pair_hits": 5,
+            "queries": 24,
+            "top_1": 17,
+            "top_3": 24,
+            "mean_reciprocal_rank": 0.854167,
+            "ties_at_first": 0,
+            "wrong_office": 0,
+            "office_filtered_top_1": 17,
+            "office_filtered_pairs": 5
+          },
+          "hindi": {
+            "pairs": 12,
+            "pair_hits": 12,
+            "queries": 24,
+            "top_1": 24,
+            "top_3": 24,
+            "mean_reciprocal_rank": 1.0,
+            "ties_at_first": 0,
+            "wrong_office": 0,
+            "office_filtered_top_1": 24,
+            "office_filtered_pairs": 12
+          },
+          "paraphrase": {
+            "pairs": 12,
+            "pair_hits": 12,
+            "queries": 24,
+            "top_1": 24,
+            "top_3": 24,
+            "mean_reciprocal_rank": 1.0,
+            "ties_at_first": 0,
+            "wrong_office": 0,
+            "office_filtered_top_1": 24,
+            "office_filtered_pairs": 12
+          },
+          "permission": {
+            "pairs": 12,
+            "pair_hits": 10,
+            "queries": 24,
+            "top_1": 22,
+            "top_3": 24,
+            "mean_reciprocal_rank": 0.958333,
+            "ties_at_first": 0,
+            "wrong_office": 0,
+            "office_filtered_top_1": 22,
+            "office_filtered_pairs": 10
+          },
+          "shift": {
+            "pairs": 12,
+            "pair_hits": 12,
+            "queries": 24,
+            "top_1": 24,
+            "top_3": 24,
+            "mean_reciprocal_rank": 1.0,
+            "ties_at_first": 0,
+            "wrong_office": 0,
+            "office_filtered_top_1": 24,
+            "office_filtered_pairs": 12
+          }
+        }
+      }
+    },
+    "identical_batches": 96,
+    "batches": 96,
+    "rank_changes": 0,
+    "filtered_rank_changes": 0
+  }
+}
