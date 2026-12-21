@@ -150,7 +150,43 @@ def _score(table: Table, choices: Picks, role: str, exclude: set[str] | None = N
     }
 
 
-def evaluate(choices: dict, training: dict, past: dict, holdout: dict, new: dict) -> dict:
+def _screen(past: Table, new: Table, role: str, overlap: dict[str, int], min_seeds: int) -> dict:
+    """Track every setting with full pair credit in training, independently of the tie breaks."""
+    if min_seeds < 3:
+        return {"status": "too_few_seeds"}
+    jobs = {}
+    for job in sorted(FAMILIES):
+        before = {label: row[role] for label, row in past[job].items()}
+        after = {label: row[role] for label, row in new[job].items()}
+        first = sorted(label for label, s in before.items() if s["credit"] == s["pairs"])
+        jobs[job] = {
+            "training_best": max(s["credit"] for s in before.values()),
+            "training_pairs": next(iter(before.values()))["pairs"],
+            "test_pairs": next(iter(after.values()))["pairs"],
+            "seen_in_training": overlap.get(job, 0),
+            "perfect_in_training": first,
+            "test_credit": {label: after[label]["credit"] for label in first},
+            "perfect_in_both": [label for label in first if after[label]["credit"] == after[label]["pairs"]],
+        }
+
+    def count(rows: list[dict]) -> dict:
+        return {
+            "jobs": len(rows),
+            "perfect_in_training": sum(len(row["perfect_in_training"]) for row in rows),
+            "perfect_in_both": sum(len(row["perfect_in_both"]) for row in rows),
+        }
+
+    return {
+        "status": "diagnostic_only",
+        "all": count(list(jobs.values())),
+        "no_shared_inputs": count([row for row in jobs.values() if not row["seen_in_training"]]),
+        "jobs": jobs,
+    }
+
+
+def evaluate(
+    choices: dict, training: dict, past: dict, holdout: dict, new: dict, *, screen: bool = False
+) -> dict:
     if choices != fit(training, past):
         raise ValueError("selections differ from training")
     if set(choices["seeds"]).intersection(holdout["seeds"]):
@@ -177,6 +213,11 @@ def evaluate(choices: dict, training: dict, past: dict, holdout: dict, new: dict
             "primary": None if missing else _score(table, picks, role),
             "sensitivity": None if missing else _score(table, picks, role, set(overlap)),
         }
+        if screen:
+            size = min(len(set(training["seeds"])), len(set(holdout["seeds"])))
+            outcomes[role]["screen"] = (
+                None if missing else _screen(_table(past, training["seeds"]), table, role, overlap, size)
+            )
     return {
         "format": "iraa-role-test/1",
         "choices_sha256": choices["sha256"],

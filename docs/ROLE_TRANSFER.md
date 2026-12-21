@@ -98,3 +98,14 @@ The fieldwork plan digest is `2cc57d8c1b95cb1bade303b1fffc900c0afbe01014296ab941
 | records | Qwen low | Gemma 3 |
 
 These tables fix the rules before either evaluation starts. They describe choices for experiments with the [eleven local settings](LOCAL_MODELS.md). No route has been deployed.
+
+## Which perfect scores repeat?
+
+This exploratory check was added after reading the 6301 results, while validation was running. It leaves the picks and the five planned contrasts unchanged. With three or more distinct seeds per sample, add `--screen` to the two-study comparison. In each role and job, keep **every** setting that passed every training pair. Count how many also passed every validation pair. An all-zero tie contributes no candidate. One setting can appear for several jobs, so the counts describe setting and job combinations.
+
+```sh
+python3 -m iraa routes --train runs/local-discovery-6301 --test runs/local-validation-6601 \
+  --expect 780b09f3fc1d3f081801b6c905ed96134e6d5955931f553ecd89f41a0eabe081 --screen
+```
+
+`all` includes every workflow. `no_shared_inputs` drops an entire workflow if a validation input for that role appeared in training. A missing validation observation withholds that role’s screen. Check `test_credit` to see how far each earlier perfect score fell. A repeated score justifies a closer test on different tasks and constraints.

@@ -16,6 +16,9 @@ def options(commands: argparse._SubParsersAction) -> None:
     command.add_argument("--against", choices=tuple(published.SAMPLES), help="published validation sample")
     command.add_argument("--test", type=Path, help="separate benchmark folder with the same settings")
     command.add_argument("--expect", help="require the earlier choice digest before inspecting the test")
+    command.add_argument(
+        "--screen", action="store_true", help="check which perfect scores repeat for the same role and job"
+    )
 
 
 def _counts(spec: benchmark.Benchmark) -> dict:
@@ -34,6 +37,8 @@ def _local(data: dict) -> dict:
 def run(args: argparse.Namespace) -> dict:
     if (args.sample and args.test) or (args.train and args.against):
         raise ValueError("pair --sample with --against or --train with --test")
+    if args.screen and not (args.test or args.against):
+        raise ValueError("the screen needs a second sample via --test or --against")
     original = benchmark.load(args.train) if args.train else None
     training = _counts(original) if original else published.load(args.sample)
     past = training["groups"][0] if original else _local(training)
@@ -54,5 +59,5 @@ def run(args: argparse.Namespace) -> dict:
         new = holdout["groups"][0]
     else:
         return choices
-    outcome = role_rules.evaluate(choices, training, past, holdout, new)
+    outcome = role_rules.evaluate(choices, training, past, holdout, new, screen=args.screen)
     return {**outcome, "choices": choices}

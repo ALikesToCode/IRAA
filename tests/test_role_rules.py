@@ -134,7 +134,11 @@ class RoutingTest(unittest.TestCase):
         # Leave one reviewer decision open. No network access is allowed during analysis.
         benchmark.collect(next_run, infer, resolve, Mock(), limit=171)
         with patch("socket.socket", side_effect=AssertionError("network")):
-            result = command("--train", first.root, "--expect", choices["sha256"], "--test", next_run.root)
+            result = command(
+                "--train", first.root, "--expect", choices["sha256"], "--test", next_run.root, "--screen"
+            )
+        self.assertIsNone(result["review"]["screen"])
+        self.assertEqual(result["work"]["screen"], {"status": "too_few_seeds"})
         self.assertEqual(result["choices"], choices)
         self.assertEqual(result["review"]["ungraded"], 1)
         self.assertIsNone(result["review"]["primary"])
@@ -170,6 +174,43 @@ class RoutingTest(unittest.TestCase):
         choices["routes"]["work"]["fixed"]["consent"] = "A"
         with self.assertRaisesRegex(ValueError, "selections"):
             role_rules.evaluate(choices, a, past, b, new)
+
+    def test_screen_keeps_all_perfect_settings_and_marks_repeated_workflows(self):
+        a, past = sample([6301, 6311, 6329])
+        b, new = sample([6601, 6611, 6629])
+        choices = role_rules.fit(a, past)
+        original = role_rules.evaluate(choices, a, past, b, new)
+        result = role_rules.evaluate(choices, a, past, b, new, screen=True)
+        for role, disjoint in (("work", 12), ("review", 13)):
+            screen = result[role].pop("screen")
+            self.assertEqual(screen["status"], "diagnostic_only")
+            self.assertEqual(screen["all"], {"jobs": 14, "perfect_in_training": 14, "perfect_in_both": 14})
+            self.assertEqual(screen["no_shared_inputs"]["perfect_in_both"], disjoint)
+            self.assertEqual(screen["jobs"]["hindi"]["seen_in_training"], 4)
+            bill = screen["jobs"]["receipt"]
+            self.assertEqual(bill["perfect_in_both"], ["A" if role == "work" else "B"])
+        self.assertEqual(result, original)
+
+        # A different setting can be perfect on the new records. It earns no retrospective credit.
+        b, new = sample([6601, 6611, 6629], flipped=True)
+        reversed_result = role_rules.evaluate(choices, a, past, b, new, screen=True)
+        for role in ("work", "review"):
+            self.assertEqual(reversed_result[role]["screen"]["all"]["perfect_in_both"], 0)
+
+    def test_screen_does_not_turn_ties_or_missing_evidence_into_winners(self):
+        data, group = sample([1, 2, 3])
+        table = role_rules._table(group, data["seeds"])
+        for row in table["receipt"].values():
+            row["work"] = table["receipt"]["A"]["work"]
+        by_job = role_rules._screen(table, table, "work", {}, 3)["jobs"]
+        self.assertEqual(by_job["receipt"]["perfect_in_both"], ["A", "B"])
+        for row in table["receipt"].values():
+            row["work"]["credit"] = 0
+        by_job = role_rules._screen(table, table, "work", {}, 3)["jobs"]
+        self.assertEqual(by_job["receipt"]["training_best"], 0)
+        self.assertEqual(by_job["receipt"]["perfect_in_both"], [])
+        with self.assertRaisesRegex(ValueError, "second sample"):
+            command("--sample", "replication", "--screen")
 
     def test_ordering_and_fail_closed_checks(self):
         a, past = sample([1])
