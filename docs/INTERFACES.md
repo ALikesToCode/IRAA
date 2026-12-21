@@ -15,6 +15,7 @@ python3 -m iraa benchmark runs/native-interface-8219 --resume
 python3 -m iraa benchmark runs/chat-interface-8219 --endpoint examples/ollama-chat.json --resume
 python3 -m iraa benchmark runs/native-interface-8219 --verify
 python3 -m iraa benchmark runs/chat-interface-8219 --verify
+python3 -m iraa.interfaces text runs/native-interface-8219 runs/chat-interface-8219
 ```
 
 ## Exact record selection
@@ -28,7 +29,10 @@ python3 -m iraa retrieval runs/native-records-7300 --resume
 python3 -m iraa retrieval runs/compatible-records-7300 --endpoint examples/ollama-embeddings.json --resume
 python3 -m iraa retrieval runs/native-records-7300 --verify
 python3 -m iraa retrieval runs/compatible-records-7300 --verify
+python3 -m iraa.interfaces embeddings runs/native-records-7300 runs/compatible-records-7300
 ```
+
+The final command in each example reads the two sets of evidence offline. It checks the original receipts and uses the native result first in each list. The output includes aggregate counts and hashes. It excludes prompts, replies and vectors. A completed study with gaps returns 1 and withholds the comparison. Missing or changed files return 2.
 
 ## Frozen references
 
