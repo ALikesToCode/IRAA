@@ -11,6 +11,7 @@ from pathlib import Path
 
 from . import batch, evidence, guide, plan, review_study, study
 from .domain import digest, encode
+from .local_models import Inventory
 from .protocol import Model, decode
 from .transport import Infer
 from .trial import ROUNDS
@@ -22,17 +23,28 @@ class Benchmark:
     work: plan.Plan
     review: review_study.Plan
     version: int = 2
+    inventory: Inventory | None = None
 
     def document(self) -> dict:
         return {
             "format": f"iraa-benchmark/{self.version}",
+            **({"inventory": self.inventory.document()} if self.inventory else {}),
             "work": self.work.sha256,
             "review": self.review.sha256,
             "planned": len(self.work.design.schedule()) + self.review.size,
         }
 
 
-def freeze(root: Path, models: tuple[Model, ...], seeds: tuple[int, ...], retries: bool) -> Benchmark:
+def freeze(
+    root: Path,
+    models: tuple[Model, ...],
+    seeds: tuple[int, ...],
+    retries: bool,
+    *,
+    inventory: Inventory | None = None,
+) -> Benchmark:
+    if inventory is not None and inventory.models() != models:
+        raise ValueError("selected models differ from local inventory")
     design = plan.Design(models, tuple(ROUNDS) if retries else ("single",), seeds)
     # Validate both assignment counts before creating any directory.
     design.schedule()
@@ -40,7 +52,7 @@ def freeze(root: Path, models: tuple[Model, ...], seeds: tuple[int, ...], retrie
     root.mkdir(mode=0o700, parents=True, exist_ok=False)
     work = plan.freeze(root / "work", design)
     review = review_study.freeze(root / "review", models, seeds)
-    spec = Benchmark(root, work, review)
+    spec = Benchmark(root, work, review, 3 if inventory else 2, inventory)
     with (root / "benchmark.json").open("x", encoding="utf-8") as stream:
         stream.write(encode(spec.document()) + "\n")
     return spec
@@ -53,8 +65,13 @@ def load(root: Path) -> Benchmark:
     work = plan.load(root / "work")
     review = review_study.load(root / "review")
     document = decode(path.read_text(encoding="utf-8"))
-    legacy = isinstance(document, dict) and document.get("format") == "iraa-benchmark/1"
-    spec = Benchmark(root, work, review, 1 if legacy else 2)
+    if not isinstance(document, dict) or "format" not in document:
+        raise ValueError("invalid benchmark manifest")
+    inventory = Inventory.parse(document["inventory"]) if "inventory" in document else None
+    if inventory is not None and inventory.models() != work.design.workers:
+        raise ValueError("selected models differ from local inventory")
+    version = 3 if inventory else (1 if document["format"] == "iraa-benchmark/1" else 2)
+    spec = Benchmark(root, work, review, version, inventory)
     if encode(document) != encode(spec.document()):
         raise ValueError("benchmark plans changed")
     design = work.design

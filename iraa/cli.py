@@ -12,13 +12,14 @@ from pathlib import Path
 
 from . import (
     batch,
-    benchmark,
+    benchmark_cli,
     budget_study,
     field_packets,
     fleet_probe,
     grant,
     grant_audit,
     handoff,
+    local_models,
     ollama,
     packets,
     relay,
@@ -77,10 +78,14 @@ def _batch_options(command: argparse.ArgumentParser) -> None:
     )
 
 
-def _experiment(command: argparse.ArgumentParser, *, multiple: bool, seeds: str) -> None:
+def _experiment(
+    command: argparse.ArgumentParser, *, multiple: bool, seeds: str, discover: bool = False
+) -> None:
     _batch_options(command)
     command.add_argument("folder", type=Path)
     stage = command.add_mutually_exclusive_group(required=True)
+    if discover:
+        benchmark_cli.options(command, stage)
     if multiple:
         stage.add_argument("--model", action="append", help="repeat once per model tag[@effort]")
     else:
@@ -150,13 +155,12 @@ def parser() -> argparse.ArgumentParser:
     calibration = commands.add_parser("check", help="challenge the grader without any model calls")
     _selection(calibration, "all")
     calibration.add_argument("--suite", choices=("core", "fieldwork"), default="core")
+    models = commands.add_parser("models", help="list local capabilities and exclusions without inference")
+    models.add_argument("--all-efforts", action="store_true", help="show every advertised reasoning level")
     collection = commands.add_parser(
         "benchmark", help="run matched workers and reviewers, then build a guide"
     )
-    _experiment(collection, multiple=True, seeds="7, 29, 53")
-    collection.add_argument(
-        "--include-retries", action="store_true", help="also run repair, restart and team"
-    )
+    _experiment(collection, multiple=True, seeds="7, 29, 53", discover=True)
     sizes = commands.add_parser("budgets", help="measure per-call and total token limits on fieldwork")
     judges = commands.add_parser("reviews", help="compare reviewers on the same matched proposals")
     limits = commands.add_parser("review-budgets", help="compare responses to the same reviews at two limits")
@@ -295,28 +299,6 @@ def _study(args: argparse.Namespace) -> dict:
     return _collect(args, plan, complete)
 
 
-def _benchmark(args: argparse.Namespace) -> dict:
-    if not args.model and (args.seed or args.include_retries or args.freeze_only):
-        raise ValueError("set seeds, retries and freeze-only on a new benchmark")
-    if args.model:
-        actors = tuple(_backend(args).resolve(spec) for spec in args.model)
-        spec = benchmark.freeze(args.folder, actors, tuple(args.seed or (7, 29, 53)), args.include_retries)
-    else:
-        spec = benchmark.load(args.folder)
-    if args.report or args.freeze_only:
-        return {**benchmark.status(spec), "status": "frozen" if args.freeze_only else "report"}
-    backend = _backend(args)
-    return benchmark.collect(
-        spec,
-        backend.infer,
-        backend.resolve,
-        _progress,
-        limit=args.limit,
-        seconds=args.batch_seconds,
-        offline=args.verify,
-    )
-
-
 def _reviews(args: argparse.Namespace) -> dict:
     suite, seeds = (
         (review_budgets, review_budgets.SEEDS)
@@ -380,6 +362,10 @@ def dispatch(args: argparse.Namespace) -> dict:
             return grant_audit.reconcile(budget, args.audit) if args.audit else budget.status()
         except sqlite3.Error:
             raise ValueError("unavailable or invalid grant ledger") from None
+    if args.command == "models":
+        return local_models.discover(args.all_efforts).document()
+    if args.command == "benchmark":
+        return benchmark_cli.run(args, _progress)
     if hasattr(args, "batch_seconds"):
         collect = not (args.verify or getattr(args, "freeze_only", False) or getattr(args, "report", False))
         batch.validate(args.limit, args.batch_seconds, collecting=collect)
@@ -391,8 +377,6 @@ def dispatch(args: argparse.Namespace) -> dict:
         return _reviews(args)
     if args.command in ("shifts", "worksheets"):
         return _paired_study(args)
-    if args.command == "benchmark":
-        return _benchmark(args)
     if args.command == "study":
         return _study(args)
     if args.command == "fleet-audit":
