@@ -27,6 +27,7 @@ from . import (
     review_budgets,
     review_study,
     roles,
+    routes,
     shift_audit,
     shift_packets,
     shift_study,
@@ -106,6 +107,7 @@ def parser() -> argparse.ArgumentParser:
     example.add_argument("--seed", type=int, default=7)
     example.add_argument("--html", type=Path, help="save a standalone exercise to a new HTML file")
     published.options(commands)
+    routes.options(commands)
     retrieval_cli.options(commands)
     ledger = commands.add_parser("grant-budget", help="show grant usage and unsettled reservations offline")
     audit = ledger.add_mutually_exclusive_group()
@@ -370,6 +372,8 @@ def dispatch(args: argparse.Namespace) -> dict:
             return grant_audit.reconcile(budget, args.audit) if args.audit else budget.status()
         except sqlite3.Error:
             raise ValueError("unavailable or invalid grant ledger") from None
+    if args.command == "routes":
+        return routes.run(args)
     if args.command == "retrieval":
         return retrieval_cli.run(args)
     if args.command == "results":
