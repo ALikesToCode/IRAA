@@ -1,0 +1,7 @@
+# Replaying a study compares source and report bytes across checkouts.
+*.py text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+*.json text eol=lf
