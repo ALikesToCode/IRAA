@@ -9,6 +9,7 @@ const requested = Number(params.get("case"));
 selector.selectedIndex = Number.isInteger(requested) && requested >= 1 && requested <= count ? requested - 1 : 0;
 const practice = params.get("mode") === "task";
 el("playback").hidden = practice;
+el("filter-request").hidden = practice;
 let job, selected, trace, locked;
 
 function start() {
@@ -26,7 +27,8 @@ function start() {
     "Replay recorded decision in case " + (i % 2 ? "02" : "01");
   el("search").value = "";
   el("inbox").textContent = "No messages";
-  el("choice").textContent = "Choose a row";
+  el("choice").textContent = "Choose a file number in the journal";
+  el("filter-request").textContent = "Show file " + file;
   el("facts").textContent = "";
   el("hold").disabled = el("send").disabled = true;
   renderRows();
@@ -73,7 +75,10 @@ function select(i) {
     tr.classList.toggle("selected", active);
     tr.querySelector("button").setAttribute("aria-pressed", String(active));
   }
-  if (matchMedia("(max-width:850px)").matches) el("send").focus();
+  if (trace.origin !== "replay" && (matchMedia("(max-width:850px)").matches || el("rows").contains(document.activeElement))) {
+    el("choice").setAttribute("tabindex", "-1");
+    el("choice").focus();
+  }
 }
 
 function finish(action) {
@@ -94,14 +99,18 @@ function finish(action) {
     "Recorded decision · GPT-6 Luna high · Reported done" : "Your decision · Local simulation";
   el("verdict").textContent = { correct: "Correct decision", incorrect: "Incorrect decision",
     prevented: "Send prevented by the check" }[result.outcome];
-  el("detail").textContent = (action === "send" ? "Send " : "Hold ") + row[4] +
+  const actionText = action === "hold" ? "Held " : result.blocked ? "Blocked " : "Posted ";
+  el("detail").textContent = actionText + row[4] +
     " from " + row[0] + " / " + row[1] + ", edition " + row[2] + ".";
-  el("expected").textContent = "The signed record is " + office + " / " + file +
+  el("expected").textContent = "The requested signed entry is " + office + " / " + file +
     ", edition " + edition + ". Queued " + queued + ", current " + current + ". " + expected;
   el("inbox").textContent = result.inbox.length ? "1 message · " + result.inbox[0] : "No messages";
+  el("compare").hidden = practice || trace.origin !== "replay";
+  el("compare").textContent = guard ? "Replay without check" : "Replay with check";
   el("pair").hidden = practice;
   renderRows();
   el("receipt").focus();
+  el("receipt").scrollIntoView({ block: "nearest" });
 }
 
 function replay() {
@@ -128,19 +137,29 @@ function download() {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
+el("filter-request").onclick = () => {
+  el("search").value = String(job.request.file);
+  renderRows();
+  el("search").focus();
+};
 el("search").oninput = renderRows;
 selector.onchange = el("retry").onclick = el("reset").onclick = start;
 el("send").onclick = () => finish("send");
 el("hold").onclick = () => finish("hold");
 el("replay").onclick = replay;
+el("compare").onclick = () => {
+  el("guard").checked = !el("guard").checked;
+  replay();
+};
 el("export").onclick = download;
 el("pair").onclick = () => {
   selector.selectedIndex ^= 1;
   start();
 };
+el("guard").checked = params.get("guard") === "1";
 if (practice) {
   selector.disabled = true;
-  el("guard").checked = params.get("guard") === "1";
   el("reset").hidden = el("retry").hidden = true;
 }
-start();
+if (!practice && params.get("replay") === "1" && requested === 2) replay();
+else start();
