@@ -82,6 +82,8 @@ Opus had the shortest observed work and shift times. Astra had the shortest revi
 
 The fieldwork and review packets share a seed. The 144 shift choices depend on earlier decisions. Treat each exercise as a small screening test. No claim about a general winner, coding ability or independent production review follows from it.
 
+The [release desk](RELEASE_DESK.md) tests the next question. Given a whole queue, can the same settings check the revision and previous reviewers, then make and independently verify the best allocation?
+
 ## Reproduce the inputs
 
 ```sh
