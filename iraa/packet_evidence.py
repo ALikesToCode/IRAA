@@ -31,8 +31,13 @@ def read_object(path: Path) -> dict:
     return data
 
 
-def _attestation(path: Path, score: dict, max_reads: int) -> dict:
+def attestation(path: Path, score: dict, *, max_reads: int) -> dict:
     # These are operator declarations tied to parsed replies. They cannot authenticate a provider.
+    if type(max_reads) is not int or max_reads < 1:
+        raise ValueError("expected positive file display limit")
+    count = len(score["response_sha256"])
+    if not count:
+        raise ValueError("expected recorded responses")
     if not path.exists() and not path.is_symlink():
         return {"procedure": "unrecorded"}
     data = read_object(path)
@@ -56,14 +61,14 @@ def _attestation(path: Path, score: dict, max_reads: int) -> dict:
         values = data[key]
         if (
             not isinstance(values, list)
-            or len(values) != 2
+            or len(values) != count
             or not all(type(v) is int and v >= 0 for v in values)
         ):
             raise ValueError(f"invalid receipt field {key}")
     return {
         "procedure": "matched"
         if all(1 <= n <= max_reads for n in data["reads"])
-        and data["other_tools"] == [0, 0]
+        and not any(data["other_tools"])
         and data["identity_confirmed"]
         else "departure",
         "identity_confirmed": data["identity_confirmed"],
@@ -74,6 +79,26 @@ def _attestation(path: Path, score: dict, max_reads: int) -> dict:
     }
 
 
+def responses(folder: Path, label: str, count: int) -> tuple[Path, list[Path]]:
+    """Reject aliases and orphan measurements before reading any participant data."""
+    if type(count) is not int or count < 1:
+        raise ValueError("expected positive file count")
+    validate_settings((label,), ())
+    if folder.is_symlink() or not folder.is_dir():
+        raise ValueError("expected regular packet folder")
+    source = folder / label
+    if source.is_symlink() or (source.exists() and not source.is_dir()):
+        raise ValueError("expected regular participant directory")
+    paths = [source / f"answer-{i}.json" for i in range(1, count + 1)]
+    if any(p.is_symlink() or (p.exists() and not p.is_file()) for p in paths):
+        raise ValueError("response must be a regular file")
+    proof = source / "measurement.json"
+    found = [p for p in paths if p.is_file()]
+    if len(found) < count and (proof.exists() or proof.is_symlink()):
+        raise ValueError("measurement without all responses")
+    return proof, found
+
+
 def replay(
     folder: Path,
     label: str,
@@ -82,26 +107,15 @@ def replay(
     max_reads: int,
 ) -> tuple[dict, dict | None]:
     """Withhold incomplete packets and keep procedure evidence separate from score details."""
-    validate_settings((label,), ())
-    if folder.is_symlink() or not folder.is_dir():
-        raise ValueError("expected regular packet folder")
-    source = folder / label
-    if source.is_symlink() or (source.exists() and not source.is_dir()):
-        raise ValueError("expected regular participant directory")
-    paths = [source / f"answer-{i}.json" for i in (1, 2)]
-    if any(p.is_symlink() or (p.exists() and not p.is_file()) for p in paths):
-        raise ValueError("response must be a regular file")
-    received = sum(p.exists() for p in paths)
-    proof = source / "measurement.json"
+    proof, paths = responses(folder, label, 2)
+    received = len(paths)
     if received < 2:
-        if proof.exists() or proof.is_symlink():
-            raise ValueError("measurement without both responses")
         return {"received": received, "procedure": "missing"}, None
     scored = score(folder, paths, label)
     result = {
         "received": received,
         "score_sha256": digest(scored),
         "totals": scored["totals"],
-        **_attestation(proof, scored, max_reads),
+        **attestation(proof, scored, max_reads=max_reads),
     }
     return result, scored
