@@ -14,7 +14,7 @@ from .domain import encode
 
 
 def render_page(
-    seed: int,
+    seed: int | str,
     role: str,
     labels: dict[str, str],
     data: dict,
@@ -40,6 +40,17 @@ def render_page(
     )
 
 
+def write_or_verify(page: bytes, html: Path | None, verify: Path | None, role: str) -> None:
+    if verify is not None:
+        if verify.is_symlink() or not verify.is_file() or verify.read_bytes() != page:
+            raise ValueError(f"missing or changed {role} test")
+    elif html is not None:
+        with html.open("xb") as stream:
+            stream.write(page)
+    else:
+        raise ValueError("supply --html or --verify")
+
+
 def publish(
     argv: list[str] | None,
     description: str | None,
@@ -62,12 +73,7 @@ def publish(
             args.seed if args.seed is not None else (worker_seed if args.role == "worker" else reviewer_seed)
         )
         page = render(seed, args.role).encode()
-        if args.verify:
-            if args.verify.is_symlink() or not args.verify.is_file() or args.verify.read_bytes() != page:
-                raise ValueError(f"missing or changed {args.role} test")
-        else:
-            with args.html.open("xb") as stream:
-                stream.write(page)
+        write_or_verify(page, args.html, args.verify, args.role)
         print(json.dumps({"seed": seed, "sha256": sha256(page).hexdigest()}))
         return 0
     except (ValueError, OSError) as exc:
