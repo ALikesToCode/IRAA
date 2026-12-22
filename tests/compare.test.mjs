@@ -81,6 +81,23 @@ test("published score filters use full sample coverage and include costs only fo
   assert.equal(get("scope").hidden,true);
 });
 
+test("an incomplete document set withholds the combined score and cost but keeps complete samples",()=>{
+  const copy = plain(data);
+  const sample = copy.samples.find(p => p.id === "desk-9371");
+  sample.scores.astra = {procedure:"missing",received:1,totals:null};
+  const {get,choose}=page(html.replace(json,()=>JSON.stringify(copy)));
+  choose("worker");
+  assert.equal(get("chart").children.length,4);
+  assert.equal(get("usage").children.length,4);
+  assert.match(get("procedures").textContent,/Incomplete replies for GPT-6.3 Astra/);
+  get("only").checked=true;get("only").events.change();
+  assert.equal(get("chart").children.length,2);
+  assert.match(get("procedures").textContent,/Incomplete replies for GPT-6.3 Astra/);
+  get("sample").value="desk-9311";get("sample").events.change();
+  assert.equal(get("chart").children[0].children[0].children[0].textContent,"GPT-6.3 Astra");
+  assert.doesNotMatch(get("procedures").textContent,/Incomplete/);
+});
+
 test("independent prompts preserve drafts across role changes, reject swapped IDs and keep first scores",async()=>{
   const {get,choose,enter,copied,trials,downloads,clipboard}=page();
   choose("worker");
@@ -139,7 +156,8 @@ test("scores and miss lists are tied to each matched sample, with no cross-sourc
     assert.doesNotMatch(JSON.stringify(score),/PRIVATE MARKER/);
     assert.equal(summarize(kit.role,[score,null]),null);
     assert.equal(summarize(kit.role,[score]).elapsed_ms,null);
-    assert.throws(()=>summarize(kit.role,[score,scores.astra]),/Mixed/);
+    const measured=Object.values(scores).find(r=>r.procedure!=="missing");
+    assert.throws(()=>summarize(kit.role,[score,measured]),/Mixed/);
     assert.throws(()=>summarize(kit.role,[{totals:{}}]),/Incomplete/);
     assert.throws(()=>scoreLocal(kit,[]));
   }

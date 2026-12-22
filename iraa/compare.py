@@ -35,6 +35,8 @@ def _report(folder: Path, name: str) -> dict:
 
 
 def _row(packet: dict) -> dict:
+    if packet["procedure"] == "missing" and packet["totals"] is None:
+        return {"procedure": "missing", "totals": None, "received": packet["received"]}
     return {k: packet[k] for k in ("procedure", "totals", "elapsed_ms", "output_tokens")}
 
 

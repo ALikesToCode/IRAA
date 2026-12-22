@@ -144,6 +144,10 @@ class CompareTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             compare.render(root, practice_seed=0, reassignment=True)
 
+    def test_missing_document_withholds_the_score_and_usage(self):
+        row = {"received": 3, "procedure": "missing", "totals": None}
+        self.assertEqual(compare._row({**row, "elapsed_ms": 1, "output_tokens": 100}), row)
+
     def test_no_mixed_results_or_overwritten_files(self):
         self.enterContext(redirect_stderr(io.StringIO()))
         self.enterContext(redirect_stdout(io.StringIO()))

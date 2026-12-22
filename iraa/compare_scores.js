@@ -29,7 +29,7 @@ function splits(role, result) {
 }
 
 function summarize(role, records, level = "all") {
-  if (!records.length || records.some(record => !record)) return null;
+  if (!records.length || records.some(record => !record || record.procedure === "missing")) return null;
   const totals = {};
   const scoped = records.map(r => level === "all" ? r.totals :
     r.levels?.[level] ?? r.depths?.[level] ?? r.samples?.[level] ?? r.changes?.[level]);

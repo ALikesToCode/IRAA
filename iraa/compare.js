@@ -172,9 +172,14 @@ function drawComparison() {
   const level = staffing(role) || role === "booking" ? byId("level").value : "all";
   const local = summarize(role, packets.map(p => trials.get(p.id)), level);
   const usage = [];
+  const incomplete = [];
   let matched = 0;
   for (const id of study.order) {
     const record = summarize(role, packets.map(p => p.scores[id]), level);
+    if (!record) {
+      incomplete.push(study.settings[id]);
+      continue;
+    }
     if (record.procedure === "matched") matched++;
     else if (strict) continue;
     chart.append(drawRow(study.settings[id], record));
@@ -188,10 +193,13 @@ function drawComparison() {
   const label = kit.seeds?.map(String).includes(level) ? slice : [title, slice].filter(Boolean).join(" · ");
   byId("caption").textContent = "Verified pairs · " + label;
   const coverage = practice ? "Use four fresh chats for each job. There are no published scores on this page." :
-    matched + " of " + study.order.length + " settings followed the procedure for every selected document.";
+    matched + " of " + study.order.length + " settings completed every selected document under the stated procedure.";
   byId("message").textContent = "Both versions must pass. " + coverage;
   let note = roles[role].rule + " Each segment counts one pair. ";
-  if (matched < study.order.length) note += strict ? "Other procedures excluded. " : "Other procedures are descriptive only. ";
+  if (incomplete.length) note += "Incomplete replies for " + incomplete.join(", ") + ". No score or usage shown. ";
+  if (matched + incomplete.length < study.order.length) {
+    note += strict ? "Other procedures excluded. " : "Other procedures are descriptive only. ";
+  }
   if (level !== "all") note += "Time and tokens cover the full test. Clear the breakdown to see them. ";
   const entered = packets.filter(p => trials.has(p.id)).length;
   if (entered && !local) note += "Your score needs all selected samples (" + entered + "/" + packets.length + " complete).";
