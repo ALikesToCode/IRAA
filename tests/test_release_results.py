@@ -3,6 +3,7 @@ import unittest
 from dataclasses import asdict
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from iraa import release_packets as packets
 from iraa import release_results as results
@@ -121,6 +122,26 @@ class ReleaseResultTests(unittest.TestCase):
             results.analyze(self.root, "0" * 64)
         with self.assertRaises(FileExistsError):
             results.prepare(self.root, self.spec)
+
+    def test_check_requires_the_exact_report_and_a_regular_file(self):
+        key = self.start((7,))
+        self.answer(7)
+        result = results.analyze(self.root, key)
+        data = encode(result) + "\n"
+        path = self.root / "results.json"
+        path.write_text(data)
+        args = ["report", str(self.root), "--expect", key, "--check"]
+        with patch("builtins.print") as output:
+            results.main([*args, str(path)])
+            output.assert_called_once_with(encode({"verified": True, "report_sha256": digest(result)}))
+        alias = self.root / "alias"
+        alias.symlink_to(path)
+        with patch("sys.stderr"), self.assertRaises(SystemExit):
+            results.main([*args, str(alias)])
+        path.write_text(data.rstrip())
+        with patch("sys.stderr"), self.assertRaises(SystemExit):
+            results.main([*args, str(path)])
+        self.assertEqual(path.read_text(), data.rstrip())
 
     def test_no_duplicate_settings_or_path_aliases(self):
         for names in ((), ("one", "One"), ("../x",), ("a.json",), ("/tmp",), ("manifest.json",)):

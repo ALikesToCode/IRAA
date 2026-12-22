@@ -6,7 +6,7 @@ import re
 from collections.abc import Callable
 from pathlib import Path
 
-from .domain import digest
+from .domain import digest, encode
 from .protocol import decode
 
 _NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9.+_@-]{0,79}")
@@ -29,6 +29,13 @@ def read_object(path: Path) -> dict:
     if not isinstance(data, dict):
         raise TypeError(f"expected JSON object at {path.name}")
     return data
+
+
+def checked_report(path: Path, report: dict) -> dict:
+    """Verify canonical bytes, including the trailing newline, without rewriting the original."""
+    if path.is_symlink() or not path.is_file() or path.read_bytes() != (encode(report) + "\n").encode():
+        raise ValueError(f"missing or changed results at {path.name}")
+    return {"verified": True, "report_sha256": digest(report)}
 
 
 def attestation(path: Path, score: dict, *, max_reads: int) -> dict:

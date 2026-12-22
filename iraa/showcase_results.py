@@ -7,7 +7,7 @@ from pathlib import Path
 
 from . import showcase_packets as packets
 from .domain import digest, encode
-from .packet_evidence import replay, validate_settings
+from .packet_evidence import checked_report, replay, validate_settings
 from .showcases import CHANGES
 
 
@@ -61,15 +61,11 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     try:
         report = analyze(args.folder, tuple(args.setting), args.expect)
-        body = encode(report)
         if args.check is not None:
-            check = args.check
-            if check.is_symlink() or not check.is_file() or check.read_bytes() != (body + "\n").encode():
-                raise ValueError("missing or changed research results")
-            body = encode({"verified": True, "report_sha256": digest(report)})
+            report = checked_report(args.check, report)
     except (OSError, TypeError, ValueError) as exc:
         parser.error(str(exc))
-    print(body)
+    print(encode(report))
 
 
 if __name__ == "__main__":

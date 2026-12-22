@@ -9,7 +9,7 @@ from pathlib import Path
 
 from . import release_packets as packets
 from .domain import digest, encode
-from .packet_evidence import read_object, replay, validate_settings
+from .packet_evidence import checked_report, read_object, replay, validate_settings
 from .release_cases import CHANGES, EXTRA_REVIEWS
 
 ROLES = ("worker", "reviewer")
@@ -143,7 +143,7 @@ def analyze(root: Path, expected: str) -> dict:
     }
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
     freeze = commands.add_parser("prepare")
@@ -153,13 +153,16 @@ def main() -> None:
     replay = commands.add_parser("report")
     replay.add_argument("root", type=Path)
     replay.add_argument("--expect", required=True)
-    args = parser.parse_args()
+    replay.add_argument("--check", type=Path, help="verify an existing report byte for byte")
+    args = parser.parse_args(argv)
     try:
         if args.action == "prepare":
             plan = prepare(args.root, Design(tuple(args.setting), tuple(args.seed)))
             result = {"study_sha256": digest(plan), "plan": plan}
         else:
             result = analyze(args.root, args.expect)
+            if args.check is not None:
+                result = checked_report(args.check, result)
     except (OSError, ValueError, TypeError) as exc:
         parser.error(str(exc))
     print(encode(result))
