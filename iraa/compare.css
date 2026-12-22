@@ -83,6 +83,12 @@ textarea[aria-invalid="true"] { border-color: var(--warn) }
 #grade { background: var(--teal); border-color: var(--teal); color: Canvas }
 #grade:hover { text-decoration: underline; text-underline-offset: .2em }
 #local:not(:empty) { padding: 12px; border-left: 3px solid var(--local); background: var(--softest) }
+#misses { margin: 17px 0 }
+#misses h3 { font-size: 17px; margin-bottom: 8px }
+#misses details { border-top: 1px solid var(--line); padding: 10px 0 }
+#misses summary { color: var(--ink); font-weight: 600; font-size: 15px }
+#misses p { margin-top: 7px; font-size: 14px }
+#misses code { padding: 2px 5px; background: var(--softest) }
 #error { color: var(--warn); font-weight: 600 }
 footer { padding-top: 15px; border-top: 1px solid var(--line); margin-top: 32px }
 @media(max-width:720px) {

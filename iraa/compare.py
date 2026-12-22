@@ -93,6 +93,7 @@ def render(folder: Path, *, practice_seed: int | None = None, reassignment: bool
         "release_grade",
         "showcase_grade",
         "contingency_grade",
+        "contingency_feedback",
         "compare_scores",
         "compare",
     )

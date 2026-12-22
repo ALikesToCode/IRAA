@@ -171,21 +171,34 @@ test("a fresh field day scores four separate replies and reports the source of e
   const pairs=()=>get("chart").children.map(row=>row.children[1].children[0].textContent);
   assert.deepEqual(pairs(),["11/12"]);
   assert.equal(trials.get(work.id).totals.sum_only_losses,1);
+  const panel=get("misses");
+  assert.equal(panel.hidden,false);
+  assert.equal(panel.children.length,2);
+  const missed=panel.children[1].children;
+  assert.match(missed[0].textContent,/Chat B · a008a26cb41a/);
+  assert.match(missed[1].textContent,/best minimum of 42.*combined score is 85 out of 98/);
+  assert.match(missed[2].textContent,/in chat [ACD]\./);
+  assert.ok(work.kit.forms[1].tasks.a008a26cb41a.goals
+    .some(g=>g.plan===missed[3].children[0].textContent));
   get("level").value="small";get("level").events.change();
   assert.deepEqual(pairs(),["3/4"]);
   get("level").value="large";get("level").events.change();
   assert.deepEqual(pairs(),["4/4"]);
   choose("staff_review");
+  assert.equal(get("misses").hidden,true);
   assert.equal(get("level").value,"all");
   enter(correct(review.kit));get("grade").click();
   assert.deepEqual(pairs(),["12/12"]);
   assert.equal(trials.get(review.id).totals.corrected,12);
+  assert.equal(get("misses").hidden,true);
+  choose("staff");
+  assert.equal(get("misses").children.length,2);
   get("save").click();
   const text=await downloads[0].text();
   const exported=JSON.parse(text);
   assert.equal(exported.samples[0].levels.small.pairs_verified,3);
   assert.equal(exported.samples[1].changes.capacity.corrected,3);
-  assert.doesNotMatch(text,/a008a26cb41a|CAC\/B-A|"(?:writes|goals|items|facts|answers|proposal)"/);
+  assert.doesNotMatch(text,/a008a26cb41a|CAC\/B-A|feedback|explanation|"(?:writes|goals|items|facts|answers|proposal)"/);
 });
 
 test("hard planning and review separate both samples, changes and all-or-nothing pair credit",async()=>{

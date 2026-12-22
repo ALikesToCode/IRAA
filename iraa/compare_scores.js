@@ -63,7 +63,8 @@ function scoreLocal(kit, raw) {
   const misses = Object.entries(kit.titles)
     .filter(([key]) => result.results.some(r => r.workflow === key && !r.verified))
     .map(([, title]) => title);
-  return { procedure: "local", totals: result.totals, misses, ...splits(kit.role, result) };
+  const feedback = staffing(kit.role) ? shiftFeedback(kit, result.results) : [];
+  return { procedure: "local", totals: result.totals, misses, feedback, ...splits(kit.role, result) };
 }
 
 function scoreExport(study, scores) {

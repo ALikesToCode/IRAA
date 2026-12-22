@@ -5,9 +5,9 @@ import test from "node:test";
 import { runInNewContext } from "node:vm";
 
 const source = name => readFileSync(new URL("../iraa/" + name + ".js", import.meta.url), "utf8");
-const scripts = ["kit_reply","work_grade","contingency_grade"].map(source).join("\n");
-const { checkPackets, parseReply, staffingReport, replayShift } = runInNewContext(
-  scripts + "\n;({checkPackets,parseReply,staffingReport,replayShift})"
+const scripts = ["kit_reply","work_grade","contingency_grade","contingency_feedback"].map(source).join("\n");
+const { checkPackets, parseReply, staffingReport, replayShift, shiftFeedback } = runInNewContext(
+  scripts + "\n;({checkPackets,parseReply,staffingReport,replayShift,shiftFeedback})"
 );
 const probes = JSON.parse(execFileSync("python3", ["-B", "-c", String.raw`
 from random import Random
@@ -85,6 +85,24 @@ for (const [data, variants] of probes) {
         return entry;
       });
       assert.deepEqual(plain(actual),entries);
+      const details = shiftFeedback(data, result.results);
+      const failures = result.results.filter(r => !r.verified);
+      assert.equal(details.length, failures.length);
+      for (const [i, row] of failures.entries()) {
+        const { title, change, explanation, example } = details[i];
+        assert.ok(title.includes(row.id));
+        assert.match(change, /in chat [ABCD]\./);
+        assert.ok(explanation && !explanation.includes("undefined"));
+        const task = data.forms[row.form].tasks[row.id];
+        assert.ok(task.goals.some(goal => example === (goal.plan ?? goal.review)));
+        if (row.failure) assert.match(explanation, /left out|reply format/);
+        if (row.false_approval) assert.match(explanation, /approved a plan/);
+        if (row.false_rejection) assert.match(explanation, /needed approval/);
+        if (row.sum_only_loss) assert.match(explanation, /combined score/);
+        if (row.morning_loss) assert.match(explanation, /different morning/);
+        if (row.afternoon_loss) assert.match(explanation, /changing the afternoons/);
+        if (row.damage) assert.match(explanation, /dispatch/);
+      }
       for (const key of ["totals",data.seeds ? "samples" : "levels","changes"]) {
         assert.deepEqual(plain(result[key]),expected[key]);
       }

@@ -266,6 +266,21 @@ function addChat(container, form, index, raw) {
   container.append(block);
 }
 
+function showMisses(details) {
+  const box = byId("misses");
+  box.replaceChildren();
+  box.hidden = !details?.length;
+  if (box.hidden) return;
+  box.append(element("h3", "Why these shifts missed credit"));
+  for (const { title, change, explanation, example } of details) {
+    const item = element("details");
+    const key = element("p", example === "approve" ? "Expected decision " : "One optimal plan ");
+    key.append(element("code", example));
+    item.append(element("summary", title), element("p", explanation), element("p", change, "note"), key);
+    box.append(item);
+  }
+}
+
 function drawTest(packet) {
   selected = packet;
   const sample = packet.kit;
@@ -286,6 +301,7 @@ function drawTest(packet) {
   byId("save").hidden = !trials.size;
   byId("progress").textContent = trials.size + "/" + study.samples.length + " tests scored";
   const note = byId("local");
+  showMisses(result?.feedback);
   if (result) {
     const t = result.totals;
     const misses = result.misses.length ? " Check " + result.misses.join(", ") + "." : "";

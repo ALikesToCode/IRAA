@@ -75,7 +75,7 @@ python3 -m iraa.compare --practice-seed 9781 --html field-day.html
 python3 -m iraa.compare --practice-seed 9781 --verify field-day.html
 ```
 
-Open the file locally. Copy one prompt at a time into four new chats per role. Keep the file itself private because it contains the answer key. Use one model and setting throughout. Turn off tools and shared memory. Paste the first replies back into the page. The scorecard saves counts by shift size and by type of change. It omits the replies and cannot attest to the model or the procedure.
+Open the file locally. Copy one prompt at a time into four new chats per role. Keep the file itself private because it contains the answer key. Use one model and setting throughout. Turn off tools and shared memory. Paste the first replies back into the page. Open a missed shift to see which fact changed between chats, how the plan fell short and one answer that earns credit. The scorecard saves counts by shift size and by type of change. It omits the replies and cannot attest to the model or the procedure.
 
 ## Compare two samples
 
