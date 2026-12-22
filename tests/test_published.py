@@ -91,6 +91,13 @@ class PublishedTest(unittest.TestCase):
             for entry in data["samples"]:
                 self.assertEqual(entry, self.results("--sample", entry["sample"], "--task", "reminder"))
 
+    def test_downloadable_catalog_matches_every_published_sample(self):
+        page = Path(self.enterContext(tempfile.TemporaryDirectory())) / "catalog.html"
+        with patch("socket.socket", side_effect=AssertionError("network")):
+            self.results("--catalog", "--html", str(page))
+        example = Path(__file__).resolve().parents[1] / "examples" / "results.html"
+        self.assertEqual(page.read_bytes(), example.read_bytes())
+
     def test_catalog_verifies_every_sample_before_creating_a_file(self):
         page = Path(self.enterContext(tempfile.TemporaryDirectory())) / "study.html"
         with (

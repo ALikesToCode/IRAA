@@ -54,6 +54,10 @@ For embedding models, run `python3 -m iraa retrieval --baseline` to check the ke
 
 ### Explore the published samples
 
+Download [results.html](examples/results.html) with **Download raw file** and open it locally. Choose **Validation** under **Study** and switch from **Verified pairs** to **Review errors**. Qwen medium made no false approvals on the full set, but it also left 82 of 168 proposals without a decision. Choose a specific job under **Task** to see how many it left unanswered there. The page includes all four studies and needs no connection.
+
+To create a copy that starts at fleet selection, run the following command.
+
 ```sh
 python3 -m iraa results --catalog --task fleet-route --html studies.html
 ```
