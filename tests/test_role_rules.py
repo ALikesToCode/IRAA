@@ -96,6 +96,26 @@ class RoutingTest(unittest.TestCase):
         self.assertEqual(work["workflow"]["fleet-route"], "gpt-oss:20b@medium")
         self.assertEqual(review["workflow"]["fleet-route"], "qwen3.8:27b@low")
 
+    def test_frozen_picks_replay_on_validation_without_access_to_the_private_runs(self):
+        with patch("socket.socket", side_effect=AssertionError("network")):
+            data = command(
+                "--sample", "replication", "--against", "validation", "--expect", REPLICATION, "--screen"
+            )
+        work, review = data["work"], data["review"]
+        self.assertEqual(work["seen_in_training"], {"errands": 2, "hindi": 4})
+        self.assertEqual(review["seen_in_training"], {"hindi": 4})
+        self.assertEqual(work["primary"]["rules"]["skill"]["credit"], 35)
+        self.assertEqual(work["sensitivity"]["rules"]["skill"]["credit"], 32)
+        self.assertEqual(work["screen"]["all"]["perfect_in_both"], 25)
+        self.assertEqual(review["screen"]["no_shared_inputs"]["perfect_in_both"], 1)
+        rules = review["primary"]["rules"]
+        self.assertEqual((rules["workflow"]["credit"], rules["worker_pick"]["credit"]), (53, 26))
+        self.assertEqual((rules["workflow"]["false_accept"], rules["worker_pick"]["false_accept"]), (4, 24))
+        contrast = review["primary"]["contrasts"]["workflow_vs_worker_pick"]
+        self.assertEqual((contrast["wins"], contrast["losses"], contrast["ties"]), (9, 0, 5))
+        self.assertEqual(contrast["adjusted_p"], 5 / 256)
+        self.assertEqual(review["sensitivity"]["contrasts"]["workflow_vs_worker_pick"]["pair_margin"], 27)
+
     def test_published_discovery_cannot_select_routes_after_interrupted_calls(self):
         data = command("--sample", "discovery")
         self.assertIsNone(data["routes"])

@@ -45,6 +45,11 @@ SAMPLES = {
         (("local-discovery-6301/review", "local-discovery-6301/work"),),
         "Fresh local training sample for choosing each role.",
     ),
+    "validation": Sample(
+        "7c221b41c94b60b74c08e2a821d190b8d4ba53937813ffefb35f0dbcf7c2dcc8",
+        (("local-validation-6601/review", "local-validation-6601/work"),),
+        "Independent local validation sample for testing frozen choices.",
+    ),
 }
 
 

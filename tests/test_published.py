@@ -58,6 +58,16 @@ class PublishedTest(unittest.TestCase):
             rows = scores["groups"]["ollama/0.40.19"]
             self.assertTrue(all(row["work"]["pairs"] == [0, 3] for row in rows.values()))
 
+    def test_validation_keeps_repeated_inputs_and_unanswered_reviews_in_the_counts(self):
+        data = self.results("--sample", "validation")
+        self.assertEqual(data["seeds"], [6601, 6611, 6629])
+        self.assertEqual(data["distinct_work_and_review_inputs"], [82, 166])
+        group = data["groups"]["ollama/0.40.19"]
+        self.assertEqual(len(group), 11)
+        self.assertEqual(sum(row["review"]["unanswered"] for row in group.values()), 732)
+        self.assertEqual(group["qwen3.8:27b@medium"]["work"]["pairs"], [33, 42])
+        self.assertEqual(group["qwen3.8:27b@low"]["review"]["pairs"], [50, 84])
+
     def test_public_samples_have_only_aggregates_and_no_user_paths(self):
         for name in published.SAMPLES:
             data = published.load(name)
