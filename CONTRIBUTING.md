@@ -30,12 +30,14 @@ python3 -m iraa retrieval --baseline
 python3 -m unittest discover -q
 ```
 
-For the portable [worker](examples/work.html) and [reviewer](examples/review.html) tests, run the JavaScript checks with Node.js and verify both downloads. Generate revisions at a new path with `python3 -m iraa.review_kit --role worker --html PATH` or `--role reviewer` and compare them before publication.
+For the portable [worker](examples/work.html) and [reviewer](examples/review.html) tests, run the JavaScript checks with Node.js and verify all four downloads. Generate revisions at a new path with `python3 -m iraa.review_kit --role worker --html PATH` or `--role reviewer` and compare them before publication. For the [release exercises](docs/RELEASE_DESK.md), use `iraa.release_kit` with the same options.
 
 ```sh
 node --test tests/review_kit.test.mjs
 python3 -m iraa.review_kit --role worker --verify examples/work.html
 python3 -m iraa.review_kit --verify examples/review.html
+python3 -m iraa.release_kit --role worker --verify examples/plan.html
+python3 -m iraa.release_kit --role reviewer --verify examples/check-plan.html
 ```
 
 The public results command checks the packaged counts without local evidence. A full study replay also requires the original private records. Describe which check you performed.

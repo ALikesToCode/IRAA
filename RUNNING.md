@@ -35,6 +35,8 @@ python3 -m iraa score-packets runs/review-8501 scratch/response-1.json scratch/r
 
 Compare `manifest_sha256` and `totals` in both results. Generate a different set with `python3 -m iraa.review_kit --html runs/new-test.html --seed 8531` in an existing `runs/` folder. Add `--role worker` for a worker test. Pass the same role and seed to `packets` and use a new directory for verification. The HTML file is create-only. The 65,536-character limit per reply applies to the standalone test.
 
+For longer decisions, try the [release queue](docs/RELEASE_DESK.md#try-the-same-sample-in-a-chat-app). The two downloads use matching queues and separate chats for each role. The review adds two pairs that isolate arithmetic errors.
+
 ## Try it offline
 
 Use Python 3.12 or newer from this directory. The runtime uses only the standard library. These checks need no model or account.
