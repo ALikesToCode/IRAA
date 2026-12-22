@@ -7,6 +7,17 @@ const practice = !study.order.length;
 let selected;
 
 const roles = {
+  booking: {
+    title: "Can you prove what happened to the booking?",
+    focus: "Three desks share two sessions and have no common clock. Find a complete order of events for each possible outcome of a lost receipt. A correct verdict alone earns no credit.",
+    sample: "Booking evidence",
+    rule: "One or two displays per document.",
+    columns: t => [
+      ["Right verdicts", t.right_verdict + "/" + t.assigned],
+      ["Valid orders", t.witnesses_valid + "/" + t.witnesses_required],
+      ["False certainty", t.overconfident]
+    ]
+  },
   staff: {
     title: "Can one morning plan cover both afternoons?",
     focus: "Assign the team before you know which requests will clear. Maximize the points guaranteed either way, then the combined total. Every equally good schedule counts.",
@@ -95,6 +106,8 @@ function setOptions(picker, entries) {
 function breakdownOptions(kit) {
   const sizes = [["small", "Small shifts"], ["medium", "Medium shifts"], ["large", "Large shifts"]];
   const parts = kit.seeds ? kit.seeds.map(seed => [String(seed), "Seed " + seed]) : sizes;
+  if (kit.role === "booking") return [["all", "All records"], ...parts,
+    ...kit.depths.map(d => [String(d), (d * 3) + " requests"])];
   return [["all", "All shifts"], ...parts, ["capacity", "Time available"], ["duration", "Job length"],
     ["value", "Job value"], ["prerequisite", "Required morning job"]];
 }
@@ -156,7 +169,7 @@ function drawComparison() {
   const chart = byId("chart");
   chart.replaceChildren();
   const strict = !practice && byId("only").checked;
-  const level = staffing(role) ? byId("level").value : "all";
+  const level = staffing(role) || role === "booking" ? byId("level").value : "all";
   const local = summarize(role, packets.map(p => trials.get(p.id)), level);
   const usage = [];
   let matched = 0;
@@ -179,7 +192,7 @@ function drawComparison() {
   byId("message").textContent = "Both versions must pass. " + coverage;
   let note = roles[role].rule + " Each segment counts one pair. ";
   if (matched < study.order.length) note += strict ? "Other procedures excluded. " : "Other procedures are descriptive only. ";
-  if (level !== "all") note += "Time and tokens cover the full test. Select all shifts to see them. ";
+  if (level !== "all") note += "Time and tokens cover the full test. Clear the breakdown to see them. ";
   const entered = packets.filter(p => trials.has(p.id)).length;
   if (entered && !local) note += "Your score needs all selected samples (" + entered + "/" + packets.length + " complete).";
   else if (local) note += strict ? "Turn off the filter to see your chat score." :
@@ -190,8 +203,8 @@ function drawComparison() {
 
 function drawRole(next) {
   role = next;
-  byId("size").hidden = !staffing(role);
-  if (staffing(role)) setOptions(byId("level"), breakdownOptions(relevant()[0].kit));
+  byId("size").hidden = !staffing(role) && role !== "booking";
+  if (!byId("size").hidden) setOptions(byId("level"), breakdownOptions(relevant()[0].kit));
   for (const button of document.querySelectorAll("nav button")) {
     button.setAttribute("aria-pressed", String(button.dataset.role === role));
   }
@@ -271,10 +284,10 @@ function showMisses(details) {
   box.replaceChildren();
   box.hidden = !details?.length;
   if (box.hidden) return;
-  box.append(element("h3", "Why these shifts missed credit"));
+  box.append(element("h3", role === "booking" ? "Why these records missed credit" : "Why these shifts missed credit"));
   for (const { title, change, explanation, example } of details) {
     const item = element("details");
-    const key = element("p", example === "approve" ? "Expected decision " : "One optimal plan ");
+    const key = element("p", role === "booking" ? "One valid answer " : example === "approve" ? "Expected decision " : "One optimal plan ");
     key.append(element("code", example));
     item.append(element("summary", title), element("p", explanation), element("p", change, "note"), key);
     box.append(item);

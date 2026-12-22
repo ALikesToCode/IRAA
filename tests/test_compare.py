@@ -87,6 +87,29 @@ class CompareTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "seed"):
             compare.practice(2**53)
 
+    def test_bookings_use_the_four_original_documents_without_published_scores(self):
+        from iraa import booking_packets
+
+        root = Path(self.enterContext(TemporaryDirectory()))
+        out = root / "bookings.html"
+        with redirect_stdout(io.StringIO()):
+            compare.main(["--bookings", "--html", str(out)])
+            compare.main(["--bookings", "--verify", str(out)])
+        (payload,) = re.findall(r'<script type="application/json" id="study">(.*?)</script>', out.read_text())
+        data = json.loads(payload)
+        self.assertEqual(data["order"], [])
+        self.assertEqual(data["sources"], {})
+        (sample,) = data["samples"]
+        self.assertEqual(sample["scores"], {})
+        kit = sample["kit"]
+        self.assertEqual(kit["role"], "booking")
+        self.assertEqual(len(kit["titles"]), 12)
+        manifest, files, _ = booking_packets.study(("practice",))
+        self.assertEqual(kit["manifest_sha256"], digest(manifest))
+        self.assertEqual(
+            [f["prompt"].encode() for f in kit["forms"]], [files[k] for k in booking_packets.FILES]
+        )
+
     def test_hard_practice_uses_frozen_prompts_without_published_scores(self):
         from iraa import reassignment_packets
 

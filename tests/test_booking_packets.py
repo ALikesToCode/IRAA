@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 from collections import Counter
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 
-from iraa.booking import OUTCOMES, replay
+from iraa.booking import DESKS, OUTCOMES, replay, solve
 from iraa.booking_cases import DEPTHS, VERDICTS
 from iraa.booking_packets import FILES, analyze, prepare, study, verify
 from iraa.booking_scores import breakdown, grade, totals
@@ -19,12 +19,13 @@ def reference(task):
 
 
 def alternate(task, name):
-    order = task.puzzle.results[name].example
-    for i in range(1, len(order)):
-        trial = order[: i - 1] + order[i] + order[i - 1] + order[i + 1 :]
-        if trial != order and replay(task.puzzle.record, trial) == name:
-            return trial
-    raise AssertionError("expected an alternative order")
+    # Reverse the search order to find the last witness, even if no adjacent swap works.
+    record = task.puzzle.record
+    desk, pos = record.target
+    flipped = replace(record, logs=record.logs[::-1], target=(len(DESKS) - 1 - desk, pos))
+    last = solve(flipped)[name].example.translate(str.maketrans(DESKS, DESKS[::-1]))
+    assert last != task.puzzle.results[name].example and replay(record, last) == name
+    return last
 
 
 class BookingPackets(TestCase):

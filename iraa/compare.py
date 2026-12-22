@@ -7,7 +7,7 @@ import base64
 from hashlib import sha256
 from pathlib import Path
 
-from . import contingency_kit, release_kit, release_results, showcase_kit
+from . import booking_kit, contingency_kit, release_kit, release_results, showcase_kit
 from .chat_page import write_or_verify
 from .domain import digest, encode
 from .packet_evidence import read_object
@@ -85,7 +85,9 @@ def reassignments() -> dict:
     return {"settings": {}, "order": [], "samples": samples, "sources": {}}
 
 
-def render(folder: Path, *, practice_seed: int | None = None, reassignment: bool = False) -> str:
+def render(
+    folder: Path, *, practice_seed: int | None = None, reassignment: bool = False, bookings: bool = False
+) -> str:
     base = Path(__file__).parent
     scripts = (
         "kit_reply",
@@ -94,14 +96,20 @@ def render(folder: Path, *, practice_seed: int | None = None, reassignment: bool
         "showcase_grade",
         "contingency_grade",
         "contingency_feedback",
+        "booking_grade",
         "compare_scores",
         "compare",
     )
     code = "\n".join((base / f"{name}.js").read_text(encoding="utf-8") for name in scripts)
     pin = base64.b64encode(sha256(code.encode()).digest()).decode()
+    if bookings and (reassignment or practice_seed is not None):
+        raise ValueError("booking uses two fixed samples")
     if reassignment and practice_seed is not None:
         raise ValueError("reassignment uses two fixed samples")
-    if reassignment:
+    if bookings:
+        sample = {"id": "bookings", "kit": booking_kit.dataset(("practice",)), "scores": {}}
+        study = {"settings": {}, "order": [], "samples": [sample], "sources": {}}
+    elif reassignment:
         study = reassignments()
     else:
         study = practice(practice_seed) if practice_seed is not None else dataset(folder)
@@ -128,6 +136,11 @@ def main(argv: list[str] | None = None) -> None:
         help="use the harder two-sample staffing test without reference scores",
     )
     source.add_argument(
+        "--bookings",
+        action="store_true",
+        help="check two samples of missing booking receipts without reference scores",
+    )
+    source.add_argument(
         "--reports", type=Path, default=Path("docs"), help="published JSON folder (default docs)"
     )
     mode = parser.add_mutually_exclusive_group(required=True)
@@ -135,13 +148,20 @@ def main(argv: list[str] | None = None) -> None:
     mode.add_argument("--verify", type=Path, help="verify an existing page")
     args = parser.parse_args(argv)
     try:
-        page = render(args.reports, practice_seed=args.practice_seed, reassignment=args.reassignment).encode()
+        page = render(
+            args.reports,
+            practice_seed=args.practice_seed,
+            reassignment=args.reassignment,
+            bookings=args.bookings,
+        ).encode()
         write_or_verify(page, args.html, args.verify, "comparison")
     except (OSError, ValueError, TypeError) as exc:
         parser.error(str(exc))
     source_info = {"reports": SEALS} if args.practice_seed is None else {"practice_seed": args.practice_seed}
     if args.reassignment:
         source_info = {"reassignment": True}
+    if args.bookings:
+        source_info = {"bookings": True}
     print(encode({"sha256": sha256(page).hexdigest(), **source_info}))
 
 
