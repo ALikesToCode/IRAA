@@ -98,10 +98,13 @@ class ShowcaseTests(TestCase):
             )
         facts = {"edition": 1, "cutoff": 5, "ready_utc": "2027-04-19T22:20Z", "bulletins": rows}
         self.assertEqual(showcases.solution(facts)["pick"], "A")
+        self.assertEqual(showcases.solution(facts), independent(facts))
         rows[5][-1] = "2027-04-20T06:16+05:45"
         self.assertEqual(showcases.solution(facts)["pick"], "B")
+        self.assertEqual(showcases.solution(facts), independent(facts))
         rows[11][-3:] = [160, 0, 321]
         self.assertEqual(showcases.solution(facts)["pick"], "C")
+        self.assertEqual(showcases.solution(facts), independent(facts))
         rows[10][5] = "?NY"
         self.assertEqual(showcases.solution(facts)["C"], "N/12/22/160/2027-04-20T00:30Z")
         self.assertEqual(showcases.solution(facts), independent(facts))

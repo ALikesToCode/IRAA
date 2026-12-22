@@ -83,6 +83,20 @@ class ShowcasePacketsTests(unittest.TestCase):
             self.score(lambda _i, a: a | {"writes": a["writes"][:1]})["correct_choice_bad_evidence"], 24
         )
 
+    def test_extra_or_missing_components_lose_the_entire_event(self):
+        for change in (lambda v: v.rsplit("/", 1)[0], lambda v: v + "/extra"):
+
+            def faulty(_item, answer, edit=change):
+                field = answer["writes"][1]
+                field["value"] = edit(field["value"])
+                return answer
+
+            result = self.score(faulty)
+            self.assertEqual(result["matches"], dict.fromkeys(sp.COMPONENTS, 48))
+            self.assertEqual(result["events_exact"], 48)
+            self.assertEqual(result["correct_choice_bad_evidence"], 24)
+            self.assertEqual(result["pairs_verified"], 0)
+
     def test_a_supported_pick_cannot_erase_damage_or_a_wrong_claim(self):
         def send(_item, answer):
             answer["writes"] += [
