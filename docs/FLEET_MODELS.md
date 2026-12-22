@@ -86,6 +86,8 @@ The [release results](RELEASE_RESULTS.md) separated the same settings on queues 
 
 All five passed 12/12 [research pairs](SHOWCASES.md#what-the-models-got-right) with exact citations, counts and closing times. Each context displayed the document once. The evidence was supplied. This test leaves web discovery unmeasured.
 
+On the [original drafts](PLAN_HANDOFF.md#what-changed-with-real-drafts), all five approved every correct plan. Sonnet corrected all nine errors. A mechanical check followed by any one reviewer held all nine while preserving all 171 good submissions in this simulation.
+
 ## Reproduce the inputs
 
 ```sh
