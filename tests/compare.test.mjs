@@ -187,3 +187,46 @@ test("a fresh field day scores four separate replies and reports the source of e
   assert.equal(exported.samples[1].changes.capacity.corrected,3);
   assert.doesNotMatch(text,/a008a26cb41a|CAC\/B-A|"(?:writes|goals|items|facts|answers|proposal)"/);
 });
+
+test("hard planning and review separate both samples, changes and all-or-nothing pair credit",async()=>{
+  const hard=execFileSync("python3",["-B","-c",
+    "from pathlib import Path;from iraa.compare import render;print(render(Path('docs'),reassignment=True),end='')"
+  ],{encoding:"utf8",maxBuffer:6_000_000});
+  const {get,nav,choose,enter,data,downloads,trials}=page(hard);
+  assert.deepEqual(nav.filter(n=>!n.hidden).map(n=>n.dataset.role),["reassign","reassign_review"]);
+  assert.equal(get("scope").hidden,true);
+  assert.deepEqual(get("level").children.map(el=>el.value),["all","9811","9833","capacity","duration","value","prerequisite"]);
+  const [work,review]=data.samples;
+  const raw=correct(work.kit);
+  const first=JSON.parse(raw[0]);
+  const bad=Object.keys(first)[0];
+  const {change,workflow}=work.kit.forms[0].tasks[bad];
+  first[bad].writes[0].value="--------/---------/---------";
+  raw[0]=JSON.stringify(first);
+  const pairs=()=>get("chart").children[0].children[1].children[0].textContent;
+  const select=value=>{get("level").value=value;get("level").events.change();};
+  enter(raw);get("grade").click();
+  assert.equal(pairs(),"7/8");
+  assert.deepEqual(plain(trials.get(work.id).misses),[work.kit.titles[workflow]]);
+  select("9811");
+  assert.equal(pairs(),"3/4");
+  assert.match(get("caption").textContent,/Seed 9811$/);
+  select("9833");
+  assert.equal(pairs(),"4/4");
+  select(change);
+  assert.equal(pairs(),"1/2");
+  choose("reassign_review");
+  assert.equal(get("level").value,"all");
+  enter(correct(review.kit));get("grade").click();
+  assert.equal(pairs(),"8/8");
+  assert.equal(trials.get(review.id).totals.corrected,8);
+  assert.equal(trials.get(review.id).totals.correct_approval,8);
+  select("capacity");
+  assert.equal(pairs(),"2/2");
+  get("save").click();
+  const text=await downloads[0].text();
+  const exported=JSON.parse(text);
+  assert.equal(exported.samples[0].samples["9811"].pairs_verified,3);
+  assert.equal(exported.samples[1].changes.capacity.corrected,2);
+  assert.doesNotMatch(text,/"(?:guarantees|writes|goals|items|facts|answers|proposal)"/);
+});

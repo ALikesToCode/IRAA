@@ -64,6 +64,41 @@ const roles = {
   }
 };
 
+roles.reassign = {
+  ...roles.staff,
+  title: "Which commitments keep the most options open?",
+  focus: "Four people share eight morning jobs and nine possible jobs each afternoon. Commit once. A change to just one fact moves at least three morning assignments in every optimal plan.",
+  sample: "Hard planning"
+};
+roles.reassign_review = {
+  ...roles.staff_review,
+  title: "Can you improve a plan that looks finished?",
+  focus: "Every proposal is legal. Approve an optimal one or give a complete replacement. On a flawed plan, no one or two morning changes can improve the outcome, even with perfect afternoons.",
+  sample: "Hard review"
+};
+
+function sampleLabel(kit) {
+  if (kit.role === "research") return "Three seeds in one test";
+  return kit.seeds ? "Seeds " + kit.seeds.join(" and ") : "Seed " + kit.seed;
+}
+
+function setOptions(picker, entries) {
+  picker.replaceChildren();
+  for (const [value, label] of entries) {
+    const option = element("option", label);
+    option.value = value;
+    picker.append(option);
+  }
+  picker.value = entries[0][0];
+}
+
+function breakdownOptions(kit) {
+  const sizes = [["small", "Small shifts"], ["medium", "Medium shifts"], ["large", "Large shifts"]];
+  const parts = kit.seeds ? kit.seeds.map(seed => [String(seed), "Seed " + seed]) : sizes;
+  return [["all", "All shifts"], ...parts, ["capacity", "Time available"], ["duration", "Job length"],
+    ["value", "Job value"], ["prerequisite", "Required morning job"]];
+}
+
 function element(tag, text, className) {
   const node = document.createElement(tag);
   if (text !== undefined) node.textContent = text;
@@ -134,16 +169,17 @@ function drawComparison() {
   }
   drawUsage(usage);
   if (local && !strict) chart.append(drawRow("Your model", local));
-  const title = role === "research" ? "Three seeds" :
-    packets.length === 1 ? "Seed " + packets[0].kit.seed : scopeTitle(packets.length);
-  const size = level === "all" ? "" : " · " + level + " shifts";
-  byId("caption").textContent = "Verified pairs · " + title + size;
+  const kit = packets[0].kit;
+  const title = packets.length === 1 ? sampleLabel(kit) : scopeTitle(packets.length);
+  const slice = level === "all" ? "" : new Map(breakdownOptions(kit)).get(level);
+  const label = kit.seeds?.map(String).includes(level) ? slice : [title, slice].filter(Boolean).join(" · ");
+  byId("caption").textContent = "Verified pairs · " + label;
   const coverage = practice ? "Use four fresh chats for each job. There are no published scores on this page." :
     matched + " of " + study.order.length + " settings followed the procedure for every selected document.";
   byId("message").textContent = "Both versions must pass. " + coverage;
   let note = roles[role].rule + " Each segment counts one pair. ";
   if (matched < study.order.length) note += strict ? "Other procedures excluded. " : "Other procedures are descriptive only. ";
-  if (level !== "all") note += "Time and tokens cover all sizes together. Select all sizes to see them. ";
+  if (level !== "all") note += "Time and tokens cover the full test. Select all shifts to see them. ";
   const entered = packets.filter(p => trials.has(p.id)).length;
   if (entered && !local) note += "Your score needs all selected samples (" + entered + "/" + packets.length + " complete).";
   else if (local) note += strict ? "Turn off the filter to see your chat score." :
@@ -155,23 +191,16 @@ function drawComparison() {
 function drawRole(next) {
   role = next;
   byId("size").hidden = !staffing(role);
-  byId("level").value = "all";
+  if (staffing(role)) setOptions(byId("level"), breakdownOptions(relevant()[0].kit));
   for (const button of document.querySelectorAll("nav button")) {
     button.setAttribute("aria-pressed", String(button.dataset.role === role));
   }
   byId("title").textContent = roles[role].title;
   byId("focus").textContent = roles[role].focus;
   const packets = relevant();
-  const picker = byId("sample");
-  picker.replaceChildren();
-  const options = packets.map(s => [s.id, s.kit.seed === undefined ? "All events" : "Seed " + s.kit.seed]);
+  const options = packets.map(s => [s.id, sampleLabel(s.kit)]);
   if (packets.length > 1) options.unshift(["all", scopeTitle(packets.length)]);
-  for (const [value, label] of options) {
-    const option = element("option", label);
-    option.value = value;
-    picker.append(option);
-  }
-  picker.value = options[0][0];
+  setOptions(byId("sample"), options);
   byId("scope").hidden = packets.length === 1;
   drawComparison();
   drawTest(packets.find(p => !trials.has(p.id)) || packets[0]);
@@ -248,7 +277,7 @@ function drawTest(packet) {
   byId("grade").textContent = four ? "Check all four first replies" : "Check both first replies";
   if (relevant().length > 1) tabs.append(...relevant().map(selectionButton));
   tabs.hidden = tabs.childElementCount === 0;
-  const id = sample.role === "research" ? "Three seeds in one test" : "Seed " + sample.seed;
+  const id = sampleLabel(sample);
   byId("instruction").textContent = [roles[role].sample, id, Object.keys(sample.titles).length + " pairs"].join(" · ");
   byId("error").hidden = true;
   const chats = byId("chats");

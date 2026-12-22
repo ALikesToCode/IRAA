@@ -12,7 +12,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from iraa import compare
-from iraa.domain import encode
+from iraa.domain import digest, encode
 
 REPORTS = Path(__file__).resolve().parents[1] / "docs"
 
@@ -86,6 +86,40 @@ class CompareTests(unittest.TestCase):
             self.assertEqual(json.loads(record)["practice_seed"], 0)
         with self.assertRaisesRegex(ValueError, "seed"):
             compare.practice(2**53)
+
+    def test_hard_practice_uses_frozen_prompts_without_published_scores(self):
+        from iraa import reassignment_packets
+
+        root = Path(self.enterContext(TemporaryDirectory()))
+        out = root / "practice.html"
+        with redirect_stdout(io.StringIO()):
+            compare.main(["--reassignment", "--html", str(out)])
+            compare.main(["--reassignment", "--verify", str(out)])
+        page = out.read_text()
+        (payload,) = re.findall(r'<script type="application/json" id="study">(.*?)</script>', page)
+        data = json.loads(payload)
+        self.assertEqual(data, compare.reassignments())
+        self.assertEqual(data["order"], [])
+        self.assertEqual(data["sources"], {})
+        self.assertLess(out.stat().st_size, 3_000_000)
+        for sample, role in zip(data["samples"], ("worker", "reviewer"), strict=True):
+            kit = sample["kit"]
+            self.assertFalse(sample["scores"])
+            self.assertEqual(kit["seeds"], [9811, 9833])
+            self.assertEqual(len(kit["titles"]), 8)
+            self.assertEqual(len(set(kit["titles"].values())), 8)
+            manifest, files, decks = reassignment_packets.study(role, ("practice",))
+            self.assertEqual(kit["manifest_sha256"], digest(manifest))
+            for form, raw, deck in zip(kit["forms"], files.values(), decks, strict=True):
+                self.assertEqual(form["prompt"].encode(), raw)
+                self.assertEqual(len(form["tasks"]), 4)
+                for t in deck:
+                    record = form["tasks"][t.item.key]
+                    self.assertEqual(record["seed"], t.item.case.seed)
+                    self.assertEqual(len(record["guarantees"]), len(t.optimum.by_start))
+                    self.assertNotIn(t.item.case.workflow, form["prompt"])
+        with self.assertRaises(ValueError):
+            compare.render(root, practice_seed=0, reassignment=True)
 
     def test_no_mixed_results_or_overwritten_files(self):
         self.enterContext(redirect_stderr(io.StringIO()))

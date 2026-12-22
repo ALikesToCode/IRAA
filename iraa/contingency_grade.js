@@ -110,13 +110,13 @@ function shiftTotals(rows, review) {
 }
 
 function staffingReport(data, base, replies) {
-  const review = data.role === "staff_review";
+  const review = data.role === "staff_review" || data.role === "reassign_review";
   const records = data.forms.map(f => JSON.parse(f.prompt).items);
   const results = base.results.map(mark => {
     const { id, form } = mark;
     const writes = mark.failure ? [] : replies[form][id].writes;
     const info = shiftDetail(data.forms[form].tasks[id], records[form][id].facts, mark, writes, review);
-    return { ...mark, ...info };
+    return { ...mark, ...info, seed: data.forms[form].tasks[id].seed };
   });
   function split(key) {
     const names = [...new Set(results.map(row => row[key]))];
@@ -124,5 +124,5 @@ function staffingReport(data, base, replies) {
       [name, shiftTotals(results.filter(r => r[key] === name), review)]));
   }
   return { ...base, role: data.role, results, totals: shiftTotals(results, review),
-    levels: split("level"), changes: split("change") };
+    ...(data.seeds ? { samples: split("seed") } : { levels: split("level") }), changes: split("change") };
 }

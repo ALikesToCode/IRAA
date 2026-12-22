@@ -13,7 +13,8 @@ const probes = JSON.parse(execFileSync("python3", ["-B", "-c", String.raw`
 from random import Random
 from iraa.contingency import Shift, greedy
 from iraa.contingency_cases import ROLES
-from iraa.contingency_kit import dataset
+from iraa import reassignment_packets
+from iraa.contingency_kit import dataset, reassignment
 from iraa.contingency_packets import decks
 from iraa.contingency_scores import grade, report
 from iraa.domain import encode
@@ -40,10 +41,14 @@ def respond(t,mode):
     if mode=="restore":writes.extend([{"key":"archive","value":s} for s in ("no","filed")])
     return {"writes":writes,"status":"partial" if mode=="partial" else "done","reason":"none"}
 studies=[]
-for seed in (9721,9743):
+for seed in (9721,9743,None):
     for role in ROLES:
-        data=dataset(seed,role,("sample",))
-        pages=decks(seed,role)
+        if seed is None:
+            data=reassignment(role,("sample",))
+            pages=reassignment_packets.decks(role)
+        else:
+            data=dataset(seed,role,("sample",))
+            pages=decks(seed,role)
         variants=[]
         for mode in ("correct","approve","proposal","missing","idle","greedy","late","illegal","partial","post","restore",*(["mix"]*10)):
             forms=[]
@@ -51,9 +56,12 @@ for seed in (9721,9743):
             for page in pages:
                 replies={t.item.key:r for t in page if (r:=respond(t,mode)) is not None}
                 forms.append(encode(replies))
-                rows.extend(grade(page,replies,role))
+                for row,task in zip(grade(page,replies,role),page,strict=True):
+                    if seed is None: row["seed"]=task.item.case.seed
+                    rows.append(row)
+            expected=report(rows,role) if seed is not None else reassignment_packets.breakdown(rows,role)
             entries=[{k:v for k,v in r.items() if k!="case"} for r in rows]
-            variants.append([forms,entries,report(rows,role)])
+            variants.append([forms,entries,expected])
         studies.append([data,variants])
 print(encode(studies))
 `], { encoding: "utf8", maxBuffer: 8_000_000 }));
@@ -68,7 +76,7 @@ test("both afternoons draw from the morning balance separately", () => {
 });
 
 for (const [data, variants] of probes) {
-  test("all " + data.role + " decisions, value losses and corrections agree with Python on " + data.seed, () => {
+  test("all " + data.role + " decisions, value losses and corrections agree with Python on " + (data.seed ?? data.seeds.join(" and ")), () => {
     for (const [raw, entries, expected] of variants) {
       const replies = raw.map((text,i) => parseReply(text, data.forms[i].tasks));
       const result = staffingReport(data,checkPackets(data,raw),replies);
@@ -77,7 +85,9 @@ for (const [data, variants] of probes) {
         return entry;
       });
       assert.deepEqual(plain(actual),entries);
-      for (const key of ["totals","levels","changes"]) assert.deepEqual(plain(result[key]),expected[key]);
+      for (const key of ["totals",data.seeds ? "samples" : "levels","changes"]) {
+        assert.deepEqual(plain(result[key]),expected[key]);
+      }
     }
   });
 }

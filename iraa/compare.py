@@ -77,7 +77,15 @@ def practice(seed: int) -> dict:
     return {"settings": {}, "order": [], "samples": samples, "sources": {}}
 
 
-def render(folder: Path, *, practice_seed: int | None = None) -> str:
+def reassignments() -> dict:
+    samples = [
+        {"id": f"reassign-{key}", "kit": contingency_kit.reassignment(role, ("practice",)), "scores": {}}
+        for key, role in (("work", "worker"), ("check", "reviewer"))
+    ]
+    return {"settings": {}, "order": [], "samples": samples, "sources": {}}
+
+
+def render(folder: Path, *, practice_seed: int | None = None, reassignment: bool = False) -> str:
     base = Path(__file__).parent
     scripts = (
         "kit_reply",
@@ -90,7 +98,12 @@ def render(folder: Path, *, practice_seed: int | None = None) -> str:
     )
     code = "\n".join((base / f"{name}.js").read_text(encoding="utf-8") for name in scripts)
     pin = base64.b64encode(sha256(code.encode()).digest()).decode()
-    study = practice(practice_seed) if practice_seed is not None else dataset(folder)
+    if reassignment and practice_seed is not None:
+        raise ValueError("reassignment uses two fixed samples")
+    if reassignment:
+        study = reassignments()
+    else:
+        study = practice(practice_seed) if practice_seed is not None else dataset(folder)
     data = encode(study).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
     page = (base / "compare.html").read_text(encoding="utf-8")
     style = (base / "compare.css").read_text(encoding="utf-8")
@@ -109,6 +122,11 @@ def main(argv: list[str] | None = None) -> None:
         "--practice-seed", type=int, help="make a fresh field team test without reference scores"
     )
     source.add_argument(
+        "--reassignment",
+        action="store_true",
+        help="use the harder two-sample staffing test without reference scores",
+    )
+    source.add_argument(
         "--reports", type=Path, default=Path("docs"), help="published JSON folder (default docs)"
     )
     mode = parser.add_mutually_exclusive_group(required=True)
@@ -116,11 +134,13 @@ def main(argv: list[str] | None = None) -> None:
     mode.add_argument("--verify", type=Path, help="verify an existing page")
     args = parser.parse_args(argv)
     try:
-        page = render(args.reports, practice_seed=args.practice_seed).encode()
+        page = render(args.reports, practice_seed=args.practice_seed, reassignment=args.reassignment).encode()
         write_or_verify(page, args.html, args.verify, "comparison")
     except (OSError, ValueError, TypeError) as exc:
         parser.error(str(exc))
     source_info = {"reports": SEALS} if args.practice_seed is None else {"practice_seed": args.practice_seed}
+    if args.reassignment:
+        source_info = {"reassignment": True}
     print(encode({"sha256": sha256(page).hexdigest(), **source_info}))
 
 

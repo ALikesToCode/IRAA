@@ -12,15 +12,26 @@ const countsByRole = {
 const commonCounts = ["pairs", "pairs_verified", "verified", "assigned", "missing", "invalid",
   "done", "false_done", "damaged", "rejected_writes"];
 
+function reassignment(role) {
+  return role === "reassign" || role === "reassign_review";
+}
+
 function staffing(role) {
-  return role === "staff" || role === "staff_review";
+  return role === "staff" || role === "staff_review" || reassignment(role);
+}
+
+function splits(role, result) {
+  if (reassignment(role)) return { samples: result.samples, changes: result.changes };
+  return staffing(role) ? { levels: result.levels, changes: result.changes } : {};
 }
 
 function summarize(role, records, level = "all") {
   if (!records.length || records.some(record => !record)) return null;
   const totals = {};
-  const scoped = records.map(r => level === "all" ? r.totals : r.levels?.[level]);
-  for (const key of [...commonCounts, ...countsByRole[role]]) {
+  const scoped = records.map(r => level === "all" ? r.totals :
+    r.levels?.[level] ?? r.samples?.[level] ?? r.changes?.[level]);
+  const category = reassignment(role) ? role.replace("reassign", "staff") : role;
+  for (const key of [...commonCounts, ...countsByRole[category]]) {
     const values = scoped.map(t => t?.[key]);
     if (!values.every(n => Number.isSafeInteger(n) && n >= 0)) throw new Error("Incomplete score data.");
     totals[key] = values.reduce((a, b) => a + b, 0);
@@ -52,8 +63,7 @@ function scoreLocal(kit, raw) {
   const misses = Object.entries(kit.titles)
     .filter(([key]) => result.results.some(r => r.workflow === key && !r.verified))
     .map(([, title]) => title);
-  const split = staffing(kit.role) ? { levels: result.levels, changes: result.changes } : {};
-  return { procedure: "local", totals: result.totals, misses, ...split };
+  return { procedure: "local", totals: result.totals, misses, ...splits(kit.role, result) };
 }
 
 function scoreExport(study, scores) {
@@ -64,7 +74,7 @@ function scoreExport(study, scores) {
     samples.push({
       id, manifest_sha256: kit.manifest_sha256, role: kit.role, procedure: "local",
       totals: result.totals, missed_pairs: result.misses,
-      ...(staffing(kit.role) ? { levels: result.levels, changes: result.changes } : {})
+      ...splits(kit.role, result)
     });
   }
   return { format: "iraa-offline-comparison/1", sources: study.sources, samples };
