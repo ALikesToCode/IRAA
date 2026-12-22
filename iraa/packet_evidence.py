@@ -1,0 +1,107 @@
+"""Read paired responses and bind operator measurements to the replies being scored."""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Callable
+from pathlib import Path
+
+from .domain import digest
+from .protocol import decode
+
+_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9.+_@-]{0,79}")
+
+
+def validate_settings(labels: tuple[str, ...], reserved: tuple[str, ...]) -> None:
+    if not labels or any(
+        not isinstance(name, str) or not _NAME.fullmatch(name) or name.lower() in (*reserved, "manifest.json")
+        for name in labels
+    ):
+        raise ValueError("supply public setting labels, using only letters, numbers and .+_@-")
+    if len({name.lower() for name in labels}) != len(labels):
+        raise ValueError("settings must be distinct")
+
+
+def read_object(path: Path) -> dict:
+    if path.is_symlink() or not path.is_file():
+        raise ValueError(f"expected regular file at {path.name}")
+    data = decode(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise TypeError(f"expected JSON object at {path.name}")
+    return data
+
+
+def _attestation(path: Path, score: dict, max_reads: int) -> dict:
+    # These are operator declarations tied to parsed replies. They cannot authenticate a provider.
+    if not path.exists() and not path.is_symlink():
+        return {"procedure": "unrecorded"}
+    data = read_object(path)
+    expected = {
+        "manifest_sha256",
+        "response_sha256",
+        "setting",
+        "reads",
+        "elapsed_ms",
+        "outputs",
+        "identity_confirmed",
+        "other_tools",
+    }
+    if set(data) != expected or data["setting"] != score["participant_label"]:
+        raise ValueError("invalid setting or receipt fields")
+    if any(data[k] != score[k] for k in ("manifest_sha256", "response_sha256")):
+        raise ValueError("receipt refers to different work")
+    if type(data["identity_confirmed"]) is not bool:
+        raise ValueError("expected an identity check")
+    for key in ("reads", "elapsed_ms", "outputs", "other_tools"):
+        values = data[key]
+        if (
+            not isinstance(values, list)
+            or len(values) != 2
+            or not all(type(v) is int and v >= 0 for v in values)
+        ):
+            raise ValueError(f"invalid receipt field {key}")
+    return {
+        "procedure": "matched"
+        if all(1 <= n <= max_reads for n in data["reads"])
+        and data["other_tools"] == [0, 0]
+        and data["identity_confirmed"]
+        else "departure",
+        "identity_confirmed": data["identity_confirmed"],
+        "other_tools": data["other_tools"],
+        "reads": data["reads"],
+        "elapsed_ms": sum(data["elapsed_ms"]),
+        "output_tokens": sum(data["outputs"]),
+    }
+
+
+def replay(
+    folder: Path,
+    label: str,
+    score: Callable[[Path, list[Path], str], dict],
+    *,
+    max_reads: int,
+) -> tuple[dict, dict | None]:
+    """Withhold incomplete packets and keep procedure evidence separate from score details."""
+    validate_settings((label,), ())
+    if folder.is_symlink() or not folder.is_dir():
+        raise ValueError("expected regular packet folder")
+    source = folder / label
+    if source.is_symlink() or (source.exists() and not source.is_dir()):
+        raise ValueError("expected regular participant directory")
+    paths = [source / f"answer-{i}.json" for i in (1, 2)]
+    if any(p.is_symlink() or (p.exists() and not p.is_file()) for p in paths):
+        raise ValueError("response must be a regular file")
+    received = sum(p.exists() for p in paths)
+    proof = source / "measurement.json"
+    if received < 2:
+        if proof.exists() or proof.is_symlink():
+            raise ValueError("measurement without both responses")
+        return {"received": received, "procedure": "missing"}, None
+    scored = score(folder, paths, label)
+    result = {
+        "received": received,
+        "score_sha256": digest(scored),
+        "totals": scored["totals"],
+        **_attestation(proof, scored, max_reads),
+    }
+    return result, scored

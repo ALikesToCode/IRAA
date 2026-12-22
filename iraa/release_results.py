@@ -3,17 +3,15 @@
 from __future__ import annotations
 
 import argparse
-import re
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
 from . import release_packets as packets
 from .domain import digest, encode
-from .protocol import decode
+from .packet_evidence import read_object, replay, validate_settings
 from .release_cases import CHANGES, EXTRA_REVIEWS
 
-_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9.+_@-]{0,79}")
 ROLES = ("worker", "reviewer")
 
 
@@ -23,19 +21,11 @@ class Design:
     seeds: tuple[int, ...]
 
     def __post_init__(self) -> None:
-        if not self.settings or any(
-            not isinstance(name, str)
-            or not _NAME.fullmatch(name)
-            or name.lower() in (*packets.NAMES, "manifest.json")
-            for name in self.settings
-        ):
-            raise ValueError("supply public setting labels, using only letters, numbers and .+_@-")
+        validate_settings(self.settings, packets.NAMES)
         if not self.seeds or any(type(seed) is not int for seed in self.seeds):
             raise ValueError("supply integer seeds")
-        if len(set(self.seeds)) != len(self.seeds) or len({name.lower() for name in self.settings}) != len(
-            self.settings
-        ):
-            raise ValueError("settings and seeds must be distinct")
+        if len(set(self.seeds)) != len(self.seeds):
+            raise ValueError("seeds must be distinct")
 
 
 def _folder(root: Path, seed: int, role: str) -> Path:
@@ -70,90 +60,22 @@ def prepare(root: Path, spec: Design) -> dict:
     return plan
 
 
-def _read(path: Path) -> dict:
-    if path.is_symlink() or not path.is_file():
-        raise ValueError(f"expected regular file at {path.name}")
-    data = decode(path.read_text(encoding="utf-8"))
-    if not isinstance(data, dict):
-        raise TypeError(f"expected JSON object at {path.name}")
-    return data
-
-
 def _verify_pack(folder: Path, seed: int, role: str, expected: str) -> None:
     if folder.is_symlink() or not folder.is_dir():
         raise ValueError(f"expected regular packet folder at {folder.name}")
     docs, _ = packets._documents(seed, role)
     if expected != digest(docs["manifest.json"]) or any(
-        encode(doc) != encode(_read(folder / name)) for name, doc in docs.items()
+        encode(doc) != encode(read_object(folder / name)) for name, doc in docs.items()
     ):
         raise ValueError(f"changed packet or verifier at {folder.name}")
 
 
-def _attestation(path: Path, score: dict) -> dict:
-    # These are operator declarations tied to parsed replies. They cannot authenticate a provider.
-    if not path.exists() and not path.is_symlink():
-        return {"procedure": "unrecorded"}
-    data = _read(path)
-    expected = {
-        "manifest_sha256",
-        "response_sha256",
-        "setting",
-        "reads",
-        "elapsed_ms",
-        "outputs",
-        "identity_confirmed",
-        "other_tools",
-    }
-    if set(data) != expected or data["setting"] != score["participant_label"]:
-        raise ValueError("invalid setting or receipt fields")
-    if any(data[k] != score[k] for k in ("manifest_sha256", "response_sha256")):
-        raise ValueError("receipt refers to different work")
-    if type(data["identity_confirmed"]) is not bool:
-        raise ValueError("expected an identity check")
-    for key in ("reads", "elapsed_ms", "outputs", "other_tools"):
-        values = data[key]
-        if (
-            not isinstance(values, list)
-            or len(values) != 2
-            or not all(type(v) is int and v >= 0 for v in values)
-        ):
-            raise ValueError(f"invalid receipt field {key}")
-    return {
-        "procedure": "matched"
-        if data["reads"] == [1, 1] and data["other_tools"] == [0, 0] and data["identity_confirmed"]
-        else "departure",
-        "identity_confirmed": data["identity_confirmed"],
-        "other_tools": data["other_tools"],
-        "reads": data["reads"],
-        "elapsed_ms": sum(data["elapsed_ms"]),
-        "output_tokens": sum(data["outputs"]),
-    }
-
-
 def _attempt(folder: Path, label: str, seed: int, role: str) -> tuple[dict, list[dict]]:
-    source = folder / label
-    if source.is_symlink() or (source.exists() and not source.is_dir()):
-        raise ValueError("expected regular participant directory")
-    paths = [source / f"answer-{i}.json" for i in (1, 2)]
-    if any(p.is_symlink() or (p.exists() and not p.is_file()) for p in paths):
-        raise ValueError("response must be a regular file")
-    received = sum(p.exists() for p in paths)
-    proof = source / "measurement.json"
-    if received < 2:
-        if proof.exists() or proof.is_symlink():
-            raise ValueError("measurement without both responses")
-        return {"seed": seed, "received": received, "procedure": "missing"}, []
-    scored = packets.score(folder, paths, label)
-    if scored["seed"] != seed or scored["role"] != role:
+    result, scored = replay(folder, label, packets.score, max_reads=1)
+    if scored is not None and (scored["seed"] != seed or scored["role"] != role):
         raise ValueError("packet changed during replay")
-    result = {
-        "seed": seed,
-        "received": received,
-        "score_sha256": digest(scored),
-        "totals": scored["totals"],
-        **_attestation(proof, scored),
-    }
-    return result, scored["items"]
+    result["seed"] = seed
+    return result, [] if scored is None else scored["items"]
 
 
 def _summarize(role: str, spec: Design, observations: list[tuple[dict, list[dict]]]) -> dict:
@@ -195,7 +117,7 @@ def _summarize(role: str, spec: Design, observations: list[tuple[dict, list[dict
 def analyze(root: Path, expected: str) -> dict:
     if root.is_symlink():
         raise ValueError("expected regular study directory")
-    plan = _read(root / "study.json")
+    plan = read_object(root / "study.json")
     if digest(plan) != expected:
         raise ValueError("unexpected study digest")
     if not isinstance(plan.get("settings"), list) or not isinstance(plan.get("seeds"), list):
