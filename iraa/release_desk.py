@@ -40,6 +40,13 @@ class Desk:
     checks: tuple[Check, ...]
     seats: tuple[Seat, ...]
 
+    def __post_init__(self) -> None:
+        # Budgets and balances are positional in the public contract, even for unsorted inputs.
+        ordered = tuple(sorted(self.seats, key=lambda seat: seat.id))
+        if tuple(seat.id for seat in ordered) != tuple(SEATS):
+            raise ValueError("expected one seat each for A, B, C and D")
+        object.__setattr__(self, "seats", ordered)
+
     @classmethod
     def from_facts(cls, facts: dict) -> Desk:
         return cls(

@@ -20,9 +20,11 @@ from .release_desk import Desk, diagnose, greedy, solve
 
 FORMAT = "iraa-release-desk/1"
 NAMES = ("a.json", "b.json")
+_ROWS = 10
+_ROW = "(?:" + "|".join(map(str, range(1, _ROWS + 1))) + ")"
 _NUMBER = r"(?:0|[1-9][0-9]*)"
 _CORRECTION = re.compile(
-    r"audit:(?:[1-9]|10):[FCPIY]|plan:(?:[1-9]|10):[ABCD-]"
+    rf"audit:{_ROW}:[FCPIY]|plan:{_ROW}:[ABCD-]"
     rf"|points:{_NUMBER}|balances:{_NUMBER}(?:,{_NUMBER}){{3}}"
 )
 WORK_METRICS = (
@@ -83,6 +85,8 @@ def _checks(items: list[Case], role: str) -> dict:
 
 def _documents(seed: int, role: str) -> tuple[dict, list[list[packets.Item]]]:
     items = cases(seed, role)
+    if any(len(c.facts["jobs"]) != _ROWS for c in items):
+        raise ValueError("unexpected number of release rows")
     decks = _decks(items, role)
     files: dict[str, dict] = {
         name: {
@@ -166,7 +170,7 @@ def _totals(rows: list[dict], role: str) -> dict:
     totals.update({k: sum(row.get(k, 0) for row in rows) for k in metrics})
     if role == "worker":
         totals.update(
-            gates=len(rows) * 10,
+            gates=len(rows) * _ROWS,
             errors=dict(
                 Counter(reason for r in rows for e in r.get("errors", []) for reason in e["reasons"])
             ),

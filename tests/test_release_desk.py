@@ -115,6 +115,19 @@ class ReleaseDeskTests(unittest.TestCase):
         )
         self.assertIn("self_review", diagnose(desk, {"plan": "----A-"}, solve(desk))["errors"][0]["reasons"])
 
+    def test_seat_ids_bind_debits_and_balances_even_in_a_different_order(self):
+        seats = (Seat("B", "X", 5), Seat("A", "X", 2), Seat("C", "D", 4), Seat("D", "D", 4))
+        jobs = (Job(10, "W", "-", 0, 0, "X", 3, 10),)
+        checks = (Check(1, 10, 1, "pass"),)
+        desk = Desk(jobs, checks, seats)
+        self.assertEqual(solve(desk), Schedule("Y", "B", 10, (2, 2, 4, 4)))
+        self.assertEqual(
+            diagnose(desk, {"plan": "A"}, solve(desk))["errors"], [{"row": 1, "reasons": ["capacity"]}]
+        )
+        for invalid in (seats[:-1], seats + seats[:1], seats[:-1] + seats[:1]):
+            with self.assertRaisesRegex(ValueError, "one seat each"):
+                Desk(jobs, checks, invalid)
+
     def test_break_ties_by_count_then_seat_then_earlier_row(self):
         seats = (Seat("A", "X", 2), Seat("B", "X", 1), Seat("C", "D", 4), Seat("D", "D", 9))
         job = Job(8, "W", "-", 0, 0, "X", 1, 2)
