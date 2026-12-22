@@ -64,6 +64,29 @@ class CompareTests(unittest.TestCase):
         )
         self.assertNotIn("<", payload)
 
+    def test_practice_exercises_use_one_seed_and_no_published_scores(self):
+        root = Path(self.enterContext(TemporaryDirectory()))
+        target = root / "trial.html"
+        args = ["--practice-seed", "0"]
+        out = io.StringIO()
+        with redirect_stdout(out):
+            compare.main([*args, "--html", str(target)])
+            compare.main([*args, "--verify", str(target)])
+        html = target.read_text()
+        (payload,) = re.findall(r'<script type="application/json" id="study">(.*?)</script>', html)
+        practice = json.loads(payload)
+        self.assertEqual(practice["order"], [])
+        self.assertEqual(practice["sources"], {})
+        self.assertEqual([p["kit"]["role"] for p in practice["samples"]], ["staff", "staff_review"])
+        for p in practice["samples"]:
+            self.assertEqual(p["kit"]["seed"], 0)
+            self.assertEqual(len(p["kit"]["forms"]), 4)
+            self.assertFalse(p["scores"])
+        for record in out.getvalue().splitlines():
+            self.assertEqual(json.loads(record)["practice_seed"], 0)
+        with self.assertRaisesRegex(ValueError, "seed"):
+            compare.practice(2**53)
+
     def test_no_mixed_results_or_overwritten_files(self):
         self.enterContext(redirect_stderr(io.StringIO()))
         self.enterContext(redirect_stdout(io.StringIO()))

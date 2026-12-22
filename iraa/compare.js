@@ -2,10 +2,33 @@ const byId = id => document.getElementById(id);
 const study = JSON.parse(byId("study").textContent);
 const trials = new Map();
 const drafts = new Map();
-let role = "worker";
+let role = study.samples[0].kit.role;
+const practice = !study.order.length;
 let selected;
 
 const roles = {
+  staff: {
+    title: "Can one morning plan cover both afternoons?",
+    focus: "Assign the team before you know which requests will clear. Maximize the points guaranteed either way, then the combined total. Every equally good schedule counts.",
+    sample: "Field planning",
+    rule: "One or two displays per document.",
+    columns: t => [
+      ["Legal plans", t.legal + "/" + t.assigned],
+      ["Best guarantee", t.best_guarantees + "/" + t.assigned],
+      ["Points secured", t.guaranteed_points + "/" + t.possible_points]
+    ]
+  },
+  staff_review: {
+    title: "Would you keep this morning plan?",
+    focus: "The proposal is legal and its afternoons are already as good as that morning allows. Approve an optimal plan. If changing the morning helps, supply an entire optimal replacement.",
+    sample: "Field review",
+    rule: "One or two displays per document.",
+    columns: t => [
+      ["Faults flagged", t.flagged + "/" + (t.assigned - t.good)],
+      ["Fully fixed", t.corrected + "/" + (t.assigned - t.good)],
+      ["False approvals", t.false_approval]
+    ]
+  },
   worker: {
     title: "Who can plan a release?",
     focus: "Ten jobs share four reviewers. A plan must maximize points, assign only eligible jobs and report why the others have to wait.",
@@ -58,7 +81,7 @@ function drawRow(name, { totals: t, procedure }) {
   const who = element("div", "", "name");
   who.append(element("strong", name));
   const matched = procedure === "matched";
-  const label = manual ? "Your chats · Unverified" : matched ? "High · Matched" : "High · Extra display";
+  const label = manual ? "Your chats · Unverified" : matched ? "High · Matched" : "High · Procedure differed";
   who.append(element("small", label, manual ? "manual" : matched ? "" : "flag"));
   const score = element("div", "", "value");
   score.append(element("strong", t.pairs_verified + "/" + t.pairs));
@@ -88,31 +111,39 @@ function drawUsage(rows) {
   list.hidden = !rows.length;
 }
 
+function scopeTitle(count) {
+  return count === 2 ? "Both seeds" : "All three seeds";
+}
+
 function drawComparison() {
   const scope = byId("sample").value;
   const packets = relevant().filter(s => scope === "all" || scope === s.id);
   const chart = byId("chart");
   chart.replaceChildren();
-  const strict = byId("only").checked;
-  const local = summarize(role, packets.map(p => trials.get(p.id)));
+  const strict = !practice && byId("only").checked;
+  const level = staffing(role) ? byId("level").value : "all";
+  const local = summarize(role, packets.map(p => trials.get(p.id)), level);
   const usage = [];
   let matched = 0;
   for (const id of study.order) {
-    const record = summarize(role, packets.map(p => p.scores[id]));
+    const record = summarize(role, packets.map(p => p.scores[id]), level);
     if (record.procedure === "matched") matched++;
     else if (strict) continue;
     chart.append(drawRow(study.settings[id], record));
-    usage.push([study.settings[id], record]);
+    if (level === "all") usage.push([study.settings[id], record]);
   }
   drawUsage(usage);
   if (local && !strict) chart.append(drawRow("Your model", local));
   const title = role === "research" ? "Three seeds" :
-    packets.length === 1 ? "Seed " + packets[0].kit.seed : "All three seeds";
-  byId("caption").textContent = "Verified pairs · " + title;
-  byId("message").textContent = "Both versions must pass. " + matched + " of " + study.order.length +
-    " settings followed the procedure for every selected document.";
+    packets.length === 1 ? "Seed " + packets[0].kit.seed : scopeTitle(packets.length);
+  const size = level === "all" ? "" : " · " + level + " shifts";
+  byId("caption").textContent = "Verified pairs · " + title + size;
+  const coverage = practice ? "Use four fresh chats for each job. There are no published scores on this page." :
+    matched + " of " + study.order.length + " settings followed the procedure for every selected document.";
+  byId("message").textContent = "Both versions must pass. " + coverage;
   let note = roles[role].rule + " Each segment counts one pair. ";
-  if (matched < study.order.length) note += strict ? "Extra displays excluded. " : "Extra displays are descriptive only. ";
+  if (matched < study.order.length) note += strict ? "Other procedures excluded. " : "Other procedures are descriptive only. ";
+  if (level !== "all") note += "Time and tokens cover all sizes together. Select all sizes to see them. ";
   const entered = packets.filter(p => trials.has(p.id)).length;
   if (entered && !local) note += "Your score needs all selected samples (" + entered + "/" + packets.length + " complete).";
   else if (local) note += strict ? "Turn off the filter to see your chat score." :
@@ -123,6 +154,8 @@ function drawComparison() {
 
 function drawRole(next) {
   role = next;
+  byId("size").hidden = !staffing(role);
+  byId("level").value = "all";
   for (const button of document.querySelectorAll("nav button")) {
     button.setAttribute("aria-pressed", String(button.dataset.role === role));
   }
@@ -132,7 +165,7 @@ function drawRole(next) {
   const picker = byId("sample");
   picker.replaceChildren();
   const options = packets.map(s => [s.id, s.kit.seed === undefined ? "All events" : "Seed " + s.kit.seed]);
-  if (packets.length > 1) options.unshift(["all", "All three seeds"]);
+  if (packets.length > 1) options.unshift(["all", scopeTitle(packets.length)]);
   for (const [value, label] of options) {
     const option = element("option", label);
     option.value = value;
@@ -160,7 +193,7 @@ function selectionButton(packet) {
 }
 
 function addChat(container, form, index, raw) {
-  const letter = "AB"[index];
+  const letter = "ABCD"[index];
   const block = element("section", "", "chat");
   const head = element("div", "", "chatHead");
   const button = element("button", "Copy prompt " + letter);
@@ -210,7 +243,10 @@ function drawTest(packet) {
   const result = trials.get(packet.id);
   const tabs = byId("tests");
   tabs.replaceChildren();
-  if (sample.role !== "research") tabs.append(...relevant().map(selectionButton));
+  const four = sample.forms.length === 4;
+  byId("tryHeading").textContent = four ? "Try the test in four chats" : "Try the test in two chats";
+  byId("grade").textContent = four ? "Check all four first replies" : "Check both first replies";
+  if (relevant().length > 1) tabs.append(...relevant().map(selectionButton));
   tabs.hidden = tabs.childElementCount === 0;
   const id = sample.role === "research" ? "Three seeds in one test" : "Seed " + sample.seed;
   byId("instruction").textContent = [roles[role].sample, id, Object.keys(sample.titles).length + " pairs"].join(" · ");
@@ -230,7 +266,7 @@ function drawTest(packet) {
     return;
   }
   note.textContent = "";
-  if (!drafts.has(packet.id)) drafts.set(packet.id, ["", ""]);
+  if (!drafts.has(packet.id)) drafts.set(packet.id, sample.forms.map(() => ""));
   sample.forms.forEach((form, i) => addChat(chats, form, i, drafts.get(packet.id)));
 }
 
@@ -271,16 +307,20 @@ function saveScores() {
 }
 
 for (const button of document.querySelectorAll("nav button")) {
-  button.addEventListener("click", () => drawRole(button.dataset.role));
+  button.hidden = !study.samples.some(p => p.kit.role === button.dataset.role);
+  if (!button.hidden) button.addEventListener("click", () => drawRole(button.dataset.role));
 }
 byId("sample").addEventListener("change", () => {
   drawComparison();
   const packet = relevant().find(p => p.id === byId("sample").value);
   if (packet) drawTest(packet);
 });
+byId("matching").hidden = practice;
+byId("costs").hidden = practice;
 byId("only").addEventListener("change", drawComparison);
+byId("level").addEventListener("change", drawComparison);
 byId("grade").addEventListener("click", submitLocal);
 byId("save").addEventListener("click", saveScores);
-drawRole("worker");
+drawRole(role);
 byId("compare").hidden = false;
 byId("try").hidden = false;

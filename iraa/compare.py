@@ -7,7 +7,7 @@ import base64
 from hashlib import sha256
 from pathlib import Path
 
-from . import release_kit, release_results, showcase_kit
+from . import contingency_kit, release_kit, release_results, showcase_kit
 from .chat_page import write_or_verify
 from .domain import digest, encode
 from .packet_evidence import read_object
@@ -69,12 +69,29 @@ def dataset(folder: Path) -> dict:
     return {"settings": SETTINGS, "order": list(SETTINGS), "samples": samples, "sources": SEALS}
 
 
-def render(folder: Path) -> str:
+def practice(seed: int) -> dict:
+    samples = []
+    for role in ("worker", "reviewer"):
+        kit = contingency_kit.dataset(seed, role, ("practice",))
+        samples.append({"id": f"{kit['role']}-{seed}", "kit": kit, "scores": {}})
+    return {"settings": {}, "order": [], "samples": samples, "sources": {}}
+
+
+def render(folder: Path, *, practice_seed: int | None = None) -> str:
     base = Path(__file__).parent
-    scripts = ("kit_reply", "work_grade", "release_grade", "showcase_grade", "compare_scores", "compare")
+    scripts = (
+        "kit_reply",
+        "work_grade",
+        "release_grade",
+        "showcase_grade",
+        "contingency_grade",
+        "compare_scores",
+        "compare",
+    )
     code = "\n".join((base / f"{name}.js").read_text(encoding="utf-8") for name in scripts)
     pin = base64.b64encode(sha256(code.encode()).digest()).decode()
-    data = encode(dataset(folder)).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+    study = practice(practice_seed) if practice_seed is not None else dataset(folder)
+    data = encode(study).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
     page = (base / "compare.html").read_text(encoding="utf-8")
     style = (base / "compare.css").read_text(encoding="utf-8")
     return (
@@ -87,7 +104,11 @@ def render(folder: Path) -> str:
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument(
+        "--practice-seed", type=int, help="make a fresh field team test without reference scores"
+    )
+    source.add_argument(
         "--reports", type=Path, default=Path("docs"), help="published JSON folder (default docs)"
     )
     mode = parser.add_mutually_exclusive_group(required=True)
@@ -95,11 +116,12 @@ def main(argv: list[str] | None = None) -> None:
     mode.add_argument("--verify", type=Path, help="verify an existing page")
     args = parser.parse_args(argv)
     try:
-        page = render(args.reports).encode()
+        page = render(args.reports, practice_seed=args.practice_seed).encode()
         write_or_verify(page, args.html, args.verify, "comparison")
     except (OSError, ValueError, TypeError) as exc:
         parser.error(str(exc))
-    print(encode({"sha256": sha256(page).hexdigest(), "reports": SEALS}))
+    source_info = {"reports": SEALS} if args.practice_seed is None else {"practice_seed": args.practice_seed}
+    print(encode({"sha256": sha256(page).hexdigest(), **source_info}))
 
 
 if __name__ == "__main__":

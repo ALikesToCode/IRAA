@@ -19,7 +19,9 @@ function correct(kit) {
 }
 
 // Execute the exact export, using only the DOM features the page needs.
-function page() {
+function page(markup = html) {
+  const [, source] = markup.match(/<script>([\s\S]*?)<\/script>/);
+  const [, study] = markup.match(/<script type="application\/json" id="study">(.*?)<\/script>/);
   const elements = new Map();
   const copied = [];
   const downloads = [];
@@ -41,15 +43,15 @@ function page() {
     click() {if (this.events.click) return this.events.click();},
     remove(){},select(){this.selected=true;},focus(){this.focused=true;}
   });
-  const nav = [...html.matchAll(/data-role="([a-z_]+)"/g)].map(([,role]) =>
+  const nav = [...markup.matchAll(/data-role="([a-z_]+)"/g)].map(([,role]) =>
     Object.assign(make("button"), {dataset:{role}}));
-  for (const [,tag,id] of html.matchAll(/<([a-z0-9]+)[^>]+\bid="([^"]+)"/g)) elements.set(id,make(tag));
+  for (const [,tag,id] of markup.matchAll(/<([a-z0-9]+)[^>]+\bid="([^"]+)"/g)) elements.set(id,make(tag));
   const get = id => {assert.ok(elements.has(id),id);return elements.get(id);};
-  get("study").textContent=json;
+  get("study").textContent=study;
   const clipboard = {writeText:async text=>copied.push(text)};
   const document = {getElementById:get,createElement:make,querySelectorAll:()=>nav,body:make("body")};
   const URL = {createObjectURL: b => {downloads.push(b);return "blob:local";},revokeObjectURL:()=>{}};
-  const api=runInNewContext(code+"\n;({summarize,scoreLocal,scoreExport,drawRole,drawTest,submitLocal,trials})",
+  const api=runInNewContext(source+"\n;({summarize,scoreLocal,scoreExport,drawRole,drawTest,submitLocal,trials})",
     {document,Blob,URL,navigator:{clipboard},setTimeout:fn=>fn()});
   const enter = raw => raw.forEach((text,i) => {
     const field=get("input-"+i);
@@ -57,7 +59,7 @@ function page() {
     field.events.input();
   });
   const choose=role=>nav.find(b=>b.dataset.role===role).click();
-  return {get,nav,choose,copied,downloads,enter,clipboard,...api};
+  return {get,nav,choose,copied,downloads,enter,clipboard,data:JSON.parse(study),...api};
 }
 
 test("published score filters use full sample coverage and include costs only for displayed settings",()=>{
@@ -141,4 +143,47 @@ test("scores and miss lists are tied to each matched sample, with no cross-sourc
     assert.throws(()=>summarize(kit.role,[{totals:{}}]),/Incomplete/);
     assert.throws(()=>scoreLocal(kit,[]));
   }
+});
+
+test("a fresh field day scores four separate replies and reports the source of each loss",async()=>{
+  const fresh=execFileSync("python3",["-B","-c",
+    "from pathlib import Path;from iraa.compare import render;print(render(Path('docs'),practice_seed=9721),end='')"
+  ],{encoding:"utf8",maxBuffer:6_000_000});
+  const {get,nav,choose,copied,downloads,enter,data,trials}=page(fresh);
+  assert.deepEqual(nav.filter(n=>!n.hidden).map(n=>n.dataset.role),["staff","staff_review"]);
+  assert.equal(get("matching").hidden,true);
+  assert.equal(get("size").hidden,false);
+  assert.equal(get("chats").children.length,4);
+  assert.match(get("tryHeading").textContent,/four chats/);
+  assert.equal(get("chart").children.length,0);
+  const [work,review]=data.samples;
+  for (const el of get("chats").children) await el.children[0].children[1].click();
+  assert.deepEqual(copied,work.kit.forms.map(f=>f.prompt));
+  const raw=correct(work.kit);
+  enter([...raw.slice(0,3), raw[1]]);get("grade").click();
+  assert.equal(get("input-3").attrs["aria-invalid"],"true");
+  assert.match(get("error").textContent,/Chat D/);
+  assert.equal(trials.size,0);
+  const b=JSON.parse(raw[1]);
+  b.a008a26cb41a.writes[0].value="CAC/B-A/-AB";
+  raw[1]=JSON.stringify(b);
+  enter(raw);get("grade").click();
+  const pairs=()=>get("chart").children.map(row=>row.children[1].children[0].textContent);
+  assert.deepEqual(pairs(),["11/12"]);
+  assert.equal(trials.get(work.id).totals.sum_only_losses,1);
+  get("level").value="small";get("level").events.change();
+  assert.deepEqual(pairs(),["3/4"]);
+  get("level").value="large";get("level").events.change();
+  assert.deepEqual(pairs(),["4/4"]);
+  choose("staff_review");
+  assert.equal(get("level").value,"all");
+  enter(correct(review.kit));get("grade").click();
+  assert.deepEqual(pairs(),["12/12"]);
+  assert.equal(trials.get(review.id).totals.corrected,12);
+  get("save").click();
+  const text=await downloads[0].text();
+  const exported=JSON.parse(text);
+  assert.equal(exported.samples[0].levels.small.pairs_verified,3);
+  assert.equal(exported.samples[1].changes.capacity.corrected,3);
+  assert.doesNotMatch(text,/a008a26cb41a|CAC\/B-A|"(?:writes|goals|items|facts|answers|proposal)"/);
 });
