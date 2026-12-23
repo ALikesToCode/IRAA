@@ -1,0 +1,29 @@
+button[aria-pressed="true"] { background: var(--brand); color: var(--panel) }
+button[aria-pressed="false"]:hover { background: var(--tint) }
+#days, #list, #callers, .controls { display: flex; flex-wrap: wrap; gap: .45rem }
+#tasks, #list, #callers, .controls { margin-bottom: .85rem }
+#list button, #callers button { min-width: 44px; padding: .45rem .72rem; font-family: ui-monospace, monospace }
+#lab .columns { grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr); margin: 1.4rem 0 0 }
+#lab .between { align-items: start }
+.summary { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: .8rem }
+.summary > div { border-left: 3px solid var(--brand); padding-left: .85rem }
+.summary span { display: block; font-size: .9rem; color: var(--muted) }
+.summary strong { font: 650 clamp(1.32rem, 2.3vw, 1.65rem)/1.15 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums; letter-spacing: -.025em }
+#outcome { margin-bottom: 1.6rem; font-weight: 620; color: var(--brand) }
+#outcome.miss, .lost { color: var(--warn) }
+table { border-collapse: collapse; width: 100%; text-align: left; margin: .8rem 0; font-variant-numeric: tabular-nums }
+td, th { border-bottom: 1px solid var(--line); padding: .5rem .35rem; overflow-wrap: anywhere }
+thead { background: var(--tint) }
+td { font: 1rem/1.6 ui-monospace, monospace }
+.lost { font-weight: 700 }
+dl { display: grid; grid-template-columns: auto 1fr; margin-bottom: .3rem }
+dt, dd { font-family: ui-monospace, monospace; margin: 0; padding: .32rem .5rem; border-bottom: 1px solid var(--line) }
+dt { font-weight: 700 }
+input { font: inherit; max-width: 100% }
+#saved, #resumed { margin: .8rem 0 }
+#detail, #reversals, #actionNote, #outcome { overflow-wrap: anywhere }
+@media (max-width: 800px) {
+  #lab .columns { grid-template-columns: minmax(0, 1fr) }
+  .controls button { padding-inline: .65rem }
+}
