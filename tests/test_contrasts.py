@@ -9,6 +9,8 @@ from iraa.call_sheet import packets as buses
 from iraa.call_sheet.results import report as bus_report
 from iraa.contrasts import compare, main
 from iraa.domain import digest, encode
+from iraa.mail_merge import packets as mail
+from iraa.mail_merge.results import report as mail_report
 from iraa.print_run import packets as press
 from iraa.print_run.desk import Planner
 from iraa.print_run.results import report as print_report
@@ -188,6 +190,36 @@ class ContrastTests(unittest.TestCase):
         self.assertEqual(data["comparison"]["lost"], [])
         with self.assertRaises(ValueError):
             compare(source, ("calc", "extra"))
+
+    def mail(self):
+        seal = mail.prepare(self.root, (14203, 14201, 14202), ("a", "b", "c", "d", "extra"), ("b", "c"))[
+            "manifest_sha256"
+        ]
+        _, tasks = mail.verify(self.root, seal)
+        for label in "abcd":
+            replies = [{"filters": t.constructed if label in "ac" else t.opposite} for t in tasks]
+            record(self.root, seal, label, replies, calculations=int(label in "bc"))
+        return mail_report(self.root, seal)
+
+    def test_mailing_separates_optional_calculation_and_checks_each_signature(self):
+        report = self.mail()
+        result = compare(report, ("b", "c"))
+        self.assertEqual(result["primary"]["settings"], ["b", "c"])
+        self.assertEqual(result["unassisted"]["settings"], ["a", "d"])
+        self.assertEqual(result["settings"]["b"]["loss_seeds"], [14201, 14202, 14203])
+        self.assertEqual(result["comparison"]["gained"], ["14201/11", "14202/13", "14203/9"])
+        self.assertEqual(result["excluded"], {"extra": "missing"})
+
+    def test_mailing_rejects_mismatched_counts_and_mixed_registers(self):
+        data = self.mail()
+        sample = data["settings"]["a"]["items"][0]
+        sample["unauthorized"] = 1
+        with self.assertRaisesRegex(ValueError, "delivery evidence"):
+            compare(data)
+        sample["unauthorized"] = 0
+        data["controls"][0]["signed"] = not data["controls"][0]["signed"]
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            compare(data)
 
     def test_repeat_retains_both_directions_and_ignores_unrecorded_runs(self):
         seal = study.prepare(self.root, (10453,), ("x", "y"), 2)["manifest_sha256"]
