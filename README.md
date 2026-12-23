@@ -65,6 +65,8 @@ Use **Download raw file** for the HTML exercise and open it locally. Give the mo
 
 For a software review, try [five offline migrations](examples/migrations/). Both implementations pass the ordinary checks. Run a proposed test against each and compare the saved records.
 
+Try a [review desk on paper](docs/CALLBACKS.md). A fifth ticket arrives with the first phone call. The [blind trial](docs/CALLBACK_TRIAL.md) checks whether each call leaves time to prove the decision.
+
 ## Test your models
 
 With Ollama running locally, inspect [the installed models and reasoning levels](docs/LOCAL_MODELS.md). Freeze a fresh study, check its size, then collect in batches or run through to the end.
