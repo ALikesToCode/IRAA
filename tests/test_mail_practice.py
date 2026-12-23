@@ -4,6 +4,7 @@ import unittest
 from hashlib import sha256
 from pathlib import Path
 
+from iraa.mail_merge.amendments import amendment
 from iraa.mail_merge.cases import SIZES, pair, response
 from iraa.mail_merge.practice import DEFAULT, LIMIT, dataset, render, replay
 
@@ -43,6 +44,30 @@ class MailPracticeTests(unittest.TestCase):
         for seed in (2**53 - 2, -(2**53), False):
             with self.assertRaises(ValueError):
                 dataset(seed)
+
+    def test_amendments_use_a_distinct_sample_and_save_file(self):
+        page = render(amendments=True)
+        path = Path(__file__).resolve().parents[1] / "examples" / "amendments.html"
+        self.assertEqual(path.read_bytes(), page.encode())
+        self.assertIn("Invitation amendments", page)
+        self.assertIn("iraa-amendments-", page)
+        self.assertNotRegex(page, r"constructed|anchors|candidates|opposite_signature|{{")
+        self.assertNotRegex(page, r"(?i)fetch\(|src=|XMLHttpRequest|innerHTML|https?://|localStorage")
+        source = page.split("<script>")[1].split("</script>")[0]
+        pin = base64.b64encode(sha256(source.encode()).digest()).decode()
+        self.assertIn(f"script-src 'sha256-{pin}'", page)
+        sample = json.loads(page.split('id="study">')[1].split("</script>")[0])
+        self.assertEqual(sample, dataset(amendments=True))
+        self.assertEqual(
+            [len(json.loads(d)["schools"]) for d in sample["documents"]], [13, 13, 17, 17, 21, 21]
+        )
+        record = {k: sample[k] for k in ("format", "seed", "sample_sha256")}
+        record["replies"] = [response(x).decode() for i in range(3) for x in amendment(DEFAULT + i, i).plans]
+        self.assertEqual(replay(record, amendments=True)["pairs"], [True] * 3)
+        with self.assertRaisesRegex(ValueError, "wrong mail merge"):
+            replay(record)
+        with self.assertRaisesRegex(ValueError, "wrong mail merge"):
+            replay(self.record, amendments=True)
 
     def test_page_is_local_reproducible_and_uses_public_prompts_only(self):
         page = render()

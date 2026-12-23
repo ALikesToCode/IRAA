@@ -9,12 +9,17 @@ from iraa.mail_merge.practice import DEFAULT,render
 from iraa.mail_merge.cases import pair,SIZES,greedy,response
 from iraa.mail_merge.desk import explain
 from iraa.mail_merge.audit import independent
+from iraa.mail_merge.amendments import amendment,anchors,search,FULL
+import sys
+revised=sys.argv[1]=="amendments"
+generate=amendment if revised else pair
 samples=[]
 for i in range(len(SIZES)):
-    twins=pair(DEFAULT+i,i)
+    twins=generate(DEFAULT+i,i)
     for j,t in enumerate(twins.jobs):
         truth=twins.plans[j]
-        proposals=[truth,twins.plans[j^1],independent(t.document()).filters,greedy(t),(),
+        proof=search(t,anchors(t),FULL) if revised else independent(t.document())
+        proposals=[truth,twins.plans[j^1],proof.filters,greedy(t),(),
                    tuple((y[::-1],z[::-1]) for y,z in reversed(truth)),truth+truth]
         for pos in range(len(truth)):
             for replacement in [(),(truth[(pos+1)%len(truth)],),(("A","b"),)]:
@@ -25,14 +30,18 @@ for i in range(len(SIZES)):
               '{"filters":[],"__proto__":{}}','{"filters":[["A"," a"]]}','{"filters":[["AB","aa"]]}',
               '{"filters":[["A","z"]]}','{"filters":[["","a"]]}','{"filters":[["A","b"],[]]}']
         samples.append([[r,explain(t,r.encode())] for r in raw])
-print(encode([render(),samples]))
+print(encode([render(amendments=revised),samples]))
 `;
-const [page,samples]=JSON.parse(execFileSync("python3",["-BS","-c",fixture],{encoding:"utf8",maxBuffer:8*1024*1024}));
-const code=page.match(/<script>([\s\S]*?)<\/script>/)[1];
-const record=page.match(/id="study">(.*?)<\/script>/)[1];
+function sample(mode){
+  const raw=execFileSync("python3",["-BS","-c",fixture,mode],{encoding:"utf8",maxBuffer:16*1024*1024});
+  return JSON.parse(raw);
+}
+const [page,samples]=sample("original");
 const native=obj=>JSON.parse(JSON.stringify(obj));
 
-function build(){
+function build(html=page){
+  const code=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const record=html.match(/id="study">(.*?)<\/script>/)[1];
   const ids=new Map(), copied=[], blobs=[];
   function make(tag) {
     return {
@@ -47,7 +56,7 @@ function build(){
       focus(){this.focused=true;},select(){this.selected=true;},click(){return this.onclick?.();}
     };
   }
-  for(const [,tag,id] of page.matchAll(/<(\w+)\b[^>]*\bid="([^"]+)"/g)){
+  for(const [,tag,id] of html.matchAll(/<(\w+)\b[^>]*\bid="([^"]+)"/g)){
     assert.ok(!ids.has(id));
     ids.set(id,make(tag));
   }
@@ -96,6 +105,35 @@ test("preview filters hide actual problems and selecting a cell explains the ful
   assert.equal(saveData().replies[0],samples[0][1][0]);
   get("first").click();
   assert.equal(get("reply").value,samples[0][1][0]);
+});
+
+test("amended registers replay every rule and keep their own first replies",async()=>{
+  const [html,cases]=sample("amendments");
+  const {get,choose,send,jobs,checkMail,saveData,blobs}=build(html);
+  let count=0;
+  for(const [i,rows] of cases.entries()){
+    for(const [raw,target] of rows){
+      assert.deepEqual(native(checkMail(jobs[i],raw)),target);
+      count++;
+    }
+    choose(i);
+    send(rows[1][0]);
+    assert.match(get("verdict").textContent,/Preview passed, full check failed/);
+    assert.equal(get("matrix").querySelectorAll("button").length,jobs[i].schools.length**2);
+    get("next").click();
+    assert.match(get("cell").textContent,/Outside the preview/);
+    send(rows[0][0]);
+    assert.match(get("verdict").textContent,/Edited copy · Every enrollment passed/);
+  }
+  assert.equal(count,330);
+  assert.match(get("pairs").textContent,/0 passed/);
+  get("download").click();
+  const file=await blobs[0].text();
+  assert.throws(()=>build().resume(file));
+  const fresh=build(html);
+  fresh.resume(file);
+  assert.deepEqual(native(fresh.saveData()),native(saveData()));
+  assert.throws(()=>build(html).resume(JSON.stringify(build().saveData())));
 });
 
 test("download and resume preserve first attempts and never replace a draft",async()=>{
