@@ -41,6 +41,8 @@ For longer decisions, try the [release queue](docs/RELEASE_DESK.md#try-the-same-
 
 Open [the offline scorecard](examples/compare.html) with **Download raw file**. Choose a job and expand **Pairs across** to see which pairs everyone passed, which split the settings and which everyone missed. Select **Only matching procedures** to exclude runs outside the stated rules. An incomplete sample has no score. The number of settings can change as you filter.
 
+Expand **Where did two settings differ?** Choose two visible rows. The list names the pairs only one setting passed and the ones both missed. For example, on **Plan a field day**, Astra and Opus each passed 22/24 pairs. [They shared only one miss](docs/BENCHMARK_AUDIT.md#which-pairs-tell-two-settings-apart).
+
 To try the same cases, choose **Test another model**. Copy each prompt into a separate fresh chat, then paste the first replies unchanged. Keep the page private because it contains solutions. When all selected samples are complete, clear the procedure filter to see your row. **Save my scores** leaves out the raw replies. Reloading clears all entries.
 
 The 17 samples cover 11 jobs. The release and field jobs have multiple samples each. Compare settings within a job and sample. A routing miss can cost two staff minutes or send a ticket to the wrong office. The scorecard shows the difference.
