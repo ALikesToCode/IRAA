@@ -1,0 +1,35 @@
+.intro { padding: 1.6rem 0 }
+.intro p { max-width: 78ch }
+.columns { grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr); align-items: start }
+#clock { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; margin-top: .6rem }
+#clock span { border-radius: .15rem; height: .65rem; background: var(--brand) }
+#clock .spent { background: var(--line) }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: left }
+th, td { padding: .33rem .25rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere }
+thead { background: var(--tint); color: var(--brand) }
+th:first-child { width: 31% }
+th:last-child { width: 19% }
+tbody button { width: 100%; padding: .45rem .15rem }
+td { font: 1rem/1.6 ui-monospace, monospace }
+td.ruled { text-decoration: line-through; color: var(--muted) }
+td.confirmed { background: var(--tint); font-weight: 700 }
+#log, #queue { font-weight: 640; margin: .9rem 0 }
+#choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(3rem, 1fr)); gap: .5rem }
+#choices label { text-align: center; font-weight: 650; min-height: 44px; margin: 0 }
+#choices input { display: block; width: 1.3rem; height: 1.3rem; margin: .5rem auto; accent-color: var(--brand) }
+#choices select { width: 100%; display: block; color: var(--ink); font: inherit; background: var(--paper);
+  min-height: 44px; border-radius: .35rem; border: 1px solid var(--muted); text-align: center; margin-top: .45rem }
+.actions { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: 1.2rem }
+#result { border-left: .3rem solid var(--brand); padding-left: 1rem }
+#result.miss { border-color: var(--warn) }
+#result p { margin: .75rem 0 }
+#result .miss, #risk.miss { color: var(--warn) }
+@media (max-width: 760px) {
+  .columns { grid-template-columns: minmax(0, 1fr) }
+  .intro p { font-size: 1rem }
+}
+@media (max-width: 480px) {
+  td, th, tbody button { font-size: .875rem }
+  td, th { padding: .3rem .1rem }
+  .panel { padding: .9rem }
+}

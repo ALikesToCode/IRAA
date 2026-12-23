@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-{{pin}}'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>IRAA · Review desk</title>
+<style>{{style}}</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand">
+    <svg width="28" height="26" aria-hidden="true" viewBox="0 0 28 26" fill="currentColor">
+      <rect x="0" y="1" width="7" height="24" rx="2"/><rect x="10" y="1" width="7" height="16" rx="2"/>
+      <rect x="20" y="1" width="7" height="24" rx="2"/><circle cx="13.5" cy="22" r="3.5"/>
+    </svg>
+    <strong>IRAA</strong><span>Review desk</span>
+  </div>
+  <nav aria-label="Practice visit"><button id="first">Visit 1</button><button id="second">Visit 2</button></nav>
+</header>
+<noscript>Enable JavaScript in the saved file to place calls. No network connection is needed.</noscript>
+<section class="intro">
+  <h1>Who gets the next call?</h1>
+  <p>Five tickets need five different reviewers. Your first call reveals whether X or Y joins tickets 1–4.
+    Each call must leave enough time to prove a decision for every possible reply.</p>
+</section>
+<div class="columns">
+  <section aria-labelledby="call-title">
+    <div class="between">
+      <h2 id="call-title">Reviewer directory</h2>
+      <strong class="meter" id="time"></strong>
+    </div>
+    <div id="clock" aria-hidden="true"></div>
+    <p class="hint">Call once per person. Only calls cost time. Each person works one shift and can review one listed ticket.</p>
+    <table>
+      <thead><tr><th scope="col">Call</th><th scope="col">Early</th><th scope="col">Late</th><th scope="col">Reply</th></tr></thead>
+      <tbody id="people"></tbody>
+    </table>
+    <p id="log" role="status" aria-atomic="true"></p>
+    <details id="guide">
+      <summary>Show a planning hint</summary>
+      <p id="coaching"></p>
+      <p class="hint">For each first choice the planner checks every possible reply. It then picks the quickest safe follow-up for each reply separately. The total includes the calls already made.</p>
+    </details>
+  </section>
+  <section class="panel" aria-labelledby="decision-title">
+    <h2 id="decision-title">Release or hold?</h2>
+    <p id="queue"></p>
+    <div id="decision" hidden>
+      <nav aria-label="Choose a decision"><button id="assign">Release</button><button id="hold">Hold</button></nav>
+      <p id="instructions" class="hint"></p>
+      <div id="choices"></div>
+      <div class="actions">
+        <button id="check">Check decision</button>
+        <button class="quiet" id="stop">Leave unresolved</button>
+      </div>
+    </div>
+    <section id="result" hidden tabindex="-1" aria-labelledby="verdict">
+      <h3 id="verdict"></h3>
+      <p id="answer"></p>
+      <p id="proof"></p>
+      <p id="risk"></p>
+      <button id="other"></button>
+    </section>
+    <p class="hint" id="pair"></p>
+    <button class="quiet" id="reset">Restart this visit</button>
+  </section>
+</div>
+<details>
+  <summary>How do the visits differ?</summary>
+  <p>Only the fifth ticket changes. The shifts stay the same. During each visit use only the replies from that visit.
+    The check separates what happens on these shifts, what the replies prove, and whether your calls protected the deadline.</p>
+  <p>This is a public practice desk. Hints and restarts are welcome. Saved decisions are for learning, outside the blind study.</p>
+</details>
+<footer class="between">
+  <span>Works offline · Closing this page clears the desk.</span>
+  <button class="quiet" id="download" disabled>Save checked decisions</button>
+</footer>
+</main>
+<script type="application/json" id="study">{{study}}</script>
+<script>{{code}}</script>
+</body>
+</html>

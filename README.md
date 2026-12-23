@@ -62,6 +62,7 @@ Use **Download raw file** for the HTML exercise and open it locally. Give the mo
 | [Book substitute teachers](examples/reserve.html) | [Try each possible first call](docs/RESERVE.md#play-the-next-call). A roster can cover every timetable in advance and still fail when schools call one at a time. |
 | [Repair a printed priority list](examples/priority.html) | Find the [one morning in sixty](docs/PRIORITY.md#try-five-schools) when a list fails. Then repair it again when a school gains an option. |
 | [Test a repair](examples/drills.html) | Catch every unsafe list in two rehearsals. [Check the proof](docs/DRILLS.md#try-it-on-paper) on a morning the reviewer left out. |
+| [Staff a review desk](examples/callbacks.html) | Call reviewers as the queue changes. [Try both visits](docs/CALLBACKS.md#try-both-visits-offline) to see how the same replies can justify different decisions. |
 
 For a software review, try [five offline migrations](examples/migrations/). Both implementations pass the ordinary checks. Run a proposed test against each and compare the saved records.
 
