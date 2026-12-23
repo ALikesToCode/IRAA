@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-{{pin}}'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>IRAA · Test a repair</title>
+<style>{{style}}</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand">
+    <svg width="28" height="26" aria-hidden="true" viewBox="0 0 28 26" fill="currentColor">
+      <rect x="0" y="1" width="7" height="24" rx="2"/><rect x="10" y="1" width="7" height="16" rx="2"/>
+      <rect x="20" y="1" width="7" height="24" rx="2"/><circle cx="13.5" cy="22" r="3.5"/>
+    </svg>
+    <strong>IRAA</strong><span>Rehearsals</span>
+  </div>
+  <span>Offline practice</span>
+</header>
+<noscript>Turn on JavaScript to check the lists locally.</noscript>
+<div class="intro">
+  <h1>Would your checks catch a bad repair?</h1>
+  <p>A school gains a teacher. Yesterday’s checks now let three unsafe lists through. Find one before the clerk takes the first call.</p>
+</div>
+<nav id="mode" aria-label="Exercise">
+  <button id="example" aria-controls="lesson">Try five schools</button>
+  <button id="practice" aria-controls="chats">Test a chat</button>
+</nav>
+<section id="lesson" class="columns" aria-label="Guided exercise">
+  <div class="panel">
+    <h2 id="day">Monday</h2>
+    <p>Three different schools call. Read the same teacher list from the start for every call. Send the first free teacher who can serve it. Nobody returns until tomorrow.</p>
+    <dl id="schools" aria-label="Eligible teachers by school"></dl>
+    <nav aria-label="Change one school">
+      <button id="monday">Monday</button><button id="tuesday">Tuesday · add C at b</button>
+    </nav>
+    <label for="drills">Practice mornings</label>
+    <input id="drills" value="dca deb" spellcheck="false" autocapitalize="off" maxlength="120">
+    <p class="hint">Use one word per morning. For example, dca means d calls first, then c, then a.</p>
+    <label for="witnesses">Teacher lists that prove the minimum</label>
+    <input id="witnesses" value="ACBD BDCA" spellcheck="false" autocapitalize="characters" maxlength="120">
+    <p class="hint">Try two unsafe lists that never fail on the same morning. If no morning can catch both, you need at least two.</p>
+    <div class="controls">
+      <button id="good" class="quiet">Tuesday’s solution</button>
+      <button id="trick" class="quiet">Try a faulty proof</button>
+      <button id="reset" class="quiet">Start over</button>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>What got through?</h2>
+    <div id="verdict" role="status"></div>
+    <div id="walk"></div>
+    <p class="hint">Switch days without changing your answers. Then try the faulty proof. Checking the two chosen mornings alone would miss the problem.</p>
+  </div>
+</section>
+<section id="chats" hidden aria-label="Check a chat">
+  <p id="progress" aria-live="polite"></p>
+  <nav id="pages" aria-label="Choose one of eight jobs"></nav>
+  <div class="columns">
+    <div class="panel">
+      <h2 id="job"></h2>
+      <p>Send only this request to a fresh chat. Keep tool access the same for every job. Paste the whole first reply, including mistakes.</p>
+      <label for="prompt">Request</label>
+      <textarea id="prompt" readonly rows="6"></textarea>
+      <div class="controls"><button id="copy" class="quiet">Copy request</button><span id="notice" role="status"></span></div>
+      <label for="reply">Reply</label>
+      <textarea id="reply" spellcheck="false" rows="5" autocapitalize="off"></textarea>
+      <div class="controls"><button id="check">Check reply</button><button class="quiet" id="first">Show first reply</button></div>
+      <p class="hint">The first check counts, even when the format is wrong. Try edits to understand a miss.</p>
+    </div>
+    <div class="panel">
+      <h2>Review</h2>
+      <div id="result" role="status"></div>
+      <div id="trace"></div>
+      <h3>Keep your first replies</h3>
+      <p class="hint">Everything stays on this device. Save before closing. The file contains the replies. Keep it private.</p>
+      <button id="save" class="quiet">Save first replies</button>
+      <label for="restore">Resume in a fresh tab</label>
+      <input id="restore" type="file" accept=".json,application/json">
+      <p id="resumed" role="status"></p>
+    </div>
+  </div>
+</section>
+</main>
+<script type="application/json" id="study">{{study}}</script>
+<script>{{code}}</script>
+</body>
+</html>
