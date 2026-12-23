@@ -10,7 +10,8 @@ button[aria-pressed="false"]:hover { background: var(--tint) }
 .summary span { display: block; font-size: .9rem; color: var(--muted) }
 .summary strong { font: 650 clamp(1.32rem, 2.3vw, 1.65rem)/1.15 system-ui, sans-serif;
   font-variant-numeric: tabular-nums; letter-spacing: -.025em }
-#outcome { margin-bottom: 1.6rem; font-weight: 620; color: var(--brand) }
+#effect { margin: .4rem 0 1.25rem; font-variant-numeric: tabular-nums }
+#outcome { margin-bottom: 0; font-weight: 620; color: var(--brand) }
 #outcome.miss, .lost { color: var(--warn) }
 table { border-collapse: collapse; width: 100%; text-align: left; margin: .8rem 0; font-variant-numeric: tabular-nums }
 td, th { border-bottom: 1px solid var(--line); padding: .5rem .35rem; overflow-wrap: anywhere }
@@ -26,4 +27,5 @@ input { font: inherit; max-width: 100% }
 @media (max-width: 800px) {
   #lab .columns { grid-template-columns: minmax(0, 1fr) }
   .controls button { padding-inline: .65rem }
+  td, th { padding: .45rem .2rem; font-size: .875rem }
 }

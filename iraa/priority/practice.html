@@ -71,13 +71,17 @@
     </div>
   </div>
   <p class="hint" id="explain">Switch days to see what happens to calls d, e and b. Then try a minimum repair on Monday and take it to Tuesday.</p>
+  <button type="button" class="quiet" id="incident">Try BDCA on Tuesday</button>
   <div class="columns">
     <div>
       <div class="summary">
         <div><strong id="coverage"></strong><span>Mornings covered</span></div>
         <div><strong id="changes"></strong><span>Pairs reversed</span></div>
       </div>
-      <p id="outcome" role="status"></p>
+      <div role="status">
+        <p id="outcome"></p>
+        <p id="effect" class="hint"></p>
+      </div>
       <h3>Teacher priority</h3>
       <p class="hint">Highest priority comes first. Pick a teacher, then move them. Each step reverses one pair.</p>
       <div id="list" role="group" aria-label="Select a teacher"></div>
@@ -98,7 +102,7 @@
     <div>
       <h3 id="traceTitle">Call by call</h3>
       <p class="hint" id="traceNote"></p>
-      <table><thead><tr><th scope="col">School</th><th scope="col">Eligible</th><th scope="col">Sent</th></tr></thead>
+      <table aria-label="Teachers sent by this list and by alphabetical order"><thead><tr><th scope="col">School</th><th scope="col">Eligible</th><th scope="col">This list</th><th scope="col">A–Z</th></tr></thead>
         <tbody id="trace"></tbody>
       </table>
       <p id="actionNote" class="hint"></p>
@@ -107,6 +111,7 @@
         <button id="undo" type="button" class="quiet">Undo call</button>
         <button id="start" type="button" class="quiet">Clear calls</button>
         <button id="failure" type="button" class="quiet">Show a missed call</button>
+        <button id="newMiss" type="button" hidden>Replay a new miss</button>
       </div>
       <details><summary>Who can teach at each school?</summary><dl id="directory"></dl></details>
     </div>

@@ -68,6 +68,29 @@ test("a single new eligibility changes which priority works", async () => {
   assert.equal(get("tuesday")["aria-pressed"], "true");
 });
 
+test("a replacement that fixes every old complaint can lose new mornings", async () => {
+  const {get, shown, saveData} = await build();
+  const before = native(saveData());
+  get("incident").click();
+  assert.equal(get("tuesday")["aria-pressed"], "true");
+  assert.equal(shown("list"), "BDCA");
+  assert.equal(get("coverage").textContent, "58 / 60");
+  assert.match(get("effect").textContent, /17 of 17.*2 of 43/);
+  assert.equal(get("newMiss").hidden, false);
+  get("start").click();
+  get("newMiss").click();
+  assert.equal(get("traceNote").textContent, "Calls c → e → b");
+  const table = get("trace").children.map(row => row.children.map(cell => cell.textContent));
+  assert.deepEqual(table, [["c","AC","C","A"],["e","BCD","B","B"],["b","BC","Missed","C"]]);
+  get("best").click();
+  assert.equal(get("newMiss").hidden, true);
+  assert.match(get("effect").textContent, /17 of 17.*0 of 43/);
+  get("original").click();
+  assert.equal(get("newMiss").hidden, true);
+  assert.match(get("effect").textContent, /alphabetical/i);
+  assert.deepEqual(native(saveData()), before);
+});
+
 test("moving a teacher and building a morning respect first failure and unique calls", async () => {
   const {get, shown} = await build();
   get("original").click();
@@ -121,6 +144,8 @@ test("all eight first replies survive edits, switching jobs, download and regrad
     await submit(JSON.stringify({miss, priority:desks.get(i).best[0]}));
     assert.match(get("verdict").textContent, i ? /First reply.*work/ : /Practice edit.*work/);
     assert.equal(get("lab").hidden, false);
+    assert.equal(get("incident").hidden, true);
+    assert.equal(get("newMiss").hidden, true);
     get("original").click();
     assert.match(get("outcome").textContent, /fail/);
   }

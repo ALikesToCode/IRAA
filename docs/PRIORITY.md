@@ -28,7 +28,7 @@ Using Tuesday’s answer on Monday serves **59 of 60** possible mornings. The on
 
 ## A repair can fix every known failure and cause new ones
 
-Try `BDCA` on Tuesday. All **17** mornings that failed under alphabetical dispatch now work, including the complaint `ca`. Checking only those mornings would approve the repair.
+In the [practice desk](../examples/priority.html), select **Try BDCA on Tuesday**, then **Replay a new miss**. The last two columns show the new list and alphabetical dispatch side by side. All **17** mornings that failed under alphabetical dispatch now work, including the complaint `ca`. Checking only those mornings would approve the repair.
 
 Two other mornings, `ceb` and `ecb`, now fail. In the first, c gets C and e gets B. In the second, e gets B and c gets C. School b needs B or C. Both are gone. Alphabetical dispatch would give c teacher A and leave C for b. The list `DBCA` covers all 60 mornings.
 

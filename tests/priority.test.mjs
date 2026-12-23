@@ -3,10 +3,10 @@ import {readFileSync} from "node:fs";
 import test from "node:test";
 import {runInNewContext} from "node:vm";
 
-const src = ["kit_reply.js", "priority/grade.js"].map(path =>
+const src = ["kit_reply.js", "priority/grade.js", "priority/explore.js"].map(path =>
   readFileSync(new URL("../iraa/" + path, import.meta.url), "utf8")).join("\n");
-const {safePriorities, auditList, priorityDesk, changedPairs, traceCalls} =
-  runInNewContext(src + "\n({safePriorities, auditList, priorityDesk, changedPairs, traceCalls})");
+const {safePriorities, auditList, priorityDesk, changedPairs, traceCalls, compareMornings} =
+  runInNewContext(src + "\n({safePriorities, auditList, priorityDesk, changedPairs, traceCalls, compareMornings})");
 const plain = v => JSON.parse(JSON.stringify(v));
 const first = {teachers:"ABCD", calls:3, eligible:{a:"A", b:"B", c:"AC", d:"ACD", e:"BCD"}};
 const second = {...first, eligible:{...first.eligible, b:"BC"}};
@@ -39,9 +39,22 @@ function simulate(job, priority) {
   return {miss, orders, lost};
 }
 
+function crossCheck(job, priority) {
+  const measured = compareMornings(job, priority);
+  const expected = {rescued:0, introduced:0, lostBoth:0, servedBoth:0, example:""};
+  for (const order of permutations(Object.keys(job.eligible).sort().join(""), job.calls)) {
+    const oldMiss = traceCalls(job, job.teachers, order).endsWith("-");
+    const newMiss = traceCalls(job, priority, order).endsWith("-");
+    if (!oldMiss && newMiss && !expected.example) expected.example = order;
+    expected[oldMiss ? newMiss ? "lostBoth" : "rescued" : newMiss ? "introduced" : "servedBoth"]++;
+  }
+  assert.deepEqual(plain(measured), expected);
+}
+
 async function compare(job) {
   const safe = [];
   for (const p of permutations(job.teachers, job.teachers.length)) {
+    crossCheck(job, p);
     const expected = simulate(job, p);
     assert.deepEqual(plain(auditList(job, p)), expected);
     if (!expected.lost) safe.push(p);
