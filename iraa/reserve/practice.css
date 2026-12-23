@@ -1,0 +1,26 @@
+h3 { margin: .9rem 0 .35rem; font-size: 1rem }
+#verdict { margin-top: 1.1rem }
+#reply { margin-bottom: .5rem }
+#detail, #resumed { color: var(--muted) }
+#restore { max-width: 100%; font: inherit; font-size: .94rem }
+#restore::file-selector-button { min-height: 44px; margin-right: .4rem; font: inherit }
+.inspect { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(15rem, 1fr); gap: 1.4rem }
+.scroller { overflow: auto }
+.scroller:focus-visible { outline: 2px solid var(--focus) }
+table { border-collapse: collapse; text-align: left; width: 100% }
+th, td { padding: .4rem .55rem; border-bottom: 1px solid var(--line) }
+td, #fees { font: 1rem/1.6 ui-monospace, monospace; font-variant-numeric: tabular-nums }
+th { color: var(--muted); font-size: .9rem }
+th[scope=row] { position: sticky; left: 0; background: var(--panel) }
+th button { min-width: 44px; padding: .3rem .6rem }
+tr.active, button.quiet[aria-pressed=true] { background: var(--tint); color: var(--brand) }
+td.miss { color: var(--warn); font-weight: 750 }
+#choices { display: flex; flex-wrap: wrap; gap: .4rem; margin: .7rem 0 }
+#history { padding-left: 1.6rem; line-height: 1.6 }
+#history:empty { display: none }
+#caller { font-weight: 620 }
+#caller:focus, #verdict:focus { outline-offset: 4px }
+@media (max-width: 790px) {
+  .inspect { grid-template-columns: minmax(0, 1fr); gap: .65rem }
+  td, th { padding: .35rem .25rem; font-size: .9rem }
+}
