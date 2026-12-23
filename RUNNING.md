@@ -37,6 +37,19 @@ Compare `manifest_sha256` and `totals` in both results. Generate a different set
 
 For longer decisions, try the [release queue](docs/RELEASE_DESK.md#try-the-same-sample-in-a-chat-app). The two downloads use matching queues and separate chats for each role. The review adds two pairs that isolate arithmetic errors.
 
+## Compare models on the same jobs
+
+Open [the offline scorecard](examples/compare.html) with **Download raw file**. Choose a job and expand **Pairs across** to see which pairs everyone passed, which split the settings and which everyone missed. Select **Only matching procedures** to exclude runs outside the stated rules. An incomplete sample has no score. The number of settings can change as you filter.
+
+To try the same cases, choose **Test another model**. Copy each prompt into a separate fresh chat, then paste the first replies unchanged. Keep the page private because it contains solutions. When all selected samples are complete, clear the procedure filter to see your row. **Save my scores** leaves out the raw replies. Reloading clears all entries.
+
+The 17 samples cover 11 jobs. The release and field jobs have multiple samples each. Compare settings within a job and sample. A routing miss can cost two staff minutes or send a ticket to the wrong office. The scorecard shows the difference.
+
+```sh
+python3 -m iraa.compare --verify examples/compare.html
+python3 -m iraa.compare --html comparison.html
+```
+
 ## Try it offline
 
 Use Python 3.12 or newer from this directory. The runtime uses only the standard library. These checks need no model or account.
