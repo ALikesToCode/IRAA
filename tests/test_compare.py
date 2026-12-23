@@ -21,16 +21,31 @@ class CompareTests(unittest.TestCase):
     def test_the_same_documents_and_counts_as_the_published_studies(self):
         data = compare.dataset(REPORTS)
         self.assertEqual(data["order"], ["astra", "opus", "sonnet", "neon", "helium"])
-        self.assertEqual(len({p["id"] for p in data["samples"]}), 7)
+        self.assertEqual(len({p["id"] for p in data["samples"]}), 17)
+        self.assertEqual(data["samples"][0]["id"], "triage")
         expected = {
             "worker": [17, 18, 18, 17, 12],
             "reviewer": [23, 24, 24, 24, 24],
             "research": [12, 12, 12, 12, 12],
+            "staff": [22, 22, 24, 24, 22],
+            "staff_review": [None, 23, 24, 24, 21],
+            "reassign": [None, 8, 5, 8, 4],
+            "reassign_review": [None, 8, 8, 7, 7],
+            "booking": [None, 12, 12, 11, 12],
+            "attendance": [None, 12, 11, 12, 12],
+            "gradebook": [None, 12, 11, 12, 7],
+            "triage": [None, 11, 9, 10, 6],
         }
+        self.assertEqual({p["kit"]["role"] for p in data["samples"]}, set(expected))
         for role, scores in expected.items():
             packets = [p for p in data["samples"] if p["kit"]["role"] == role]
             self.assertEqual(
-                [sum(p["scores"][k]["totals"]["pairs_verified"] for p in packets) for k in data["order"]],
+                [
+                    None
+                    if any(p["scores"][k]["procedure"] == "missing" for p in packets)
+                    else sum(p["scores"][k]["totals"]["pairs_verified"] for p in packets)
+                    for k in data["order"]
+                ],
                 scores,
             )
             for p in packets:
@@ -42,11 +57,37 @@ class CompareTests(unittest.TestCase):
                         r'"(?:blocker|goals|seed|workflow|manifest_sha256|participants|answers)"\s*:',
                     )
                 for row in p["scores"].values():
+                    if row["procedure"] == "missing":
+                        self.assertIsNone(row["totals"])
+                        self.assertEqual(set(row), {"procedure", "received", "totals"})
+                        continue
                     self.assertEqual(row["totals"]["pairs"], len(p["kit"]["titles"]))
+                    self.assertLessEqual(set(row["missed"]), set(p["kit"]["titles"]))
+                    self.assertEqual(
+                        len(set(row["missed"])),
+                        row["totals"]["pairs"] - row["totals"]["pairs_verified"],
+                    )
                     self.assertEqual(
                         row["totals"]["assigned"], sum(len(f["tasks"]) for f in p["kit"]["forms"])
                     )
                     self.assertTrue(set(row) >= {"totals", "procedure", "elapsed_ms", "output_tokens"})
+
+    def test_pair_keys_must_match_the_sample_and_number_of_failures(self):
+        kit = {"titles": {"a": "A", "b": "B"}}
+        row = {"procedure": "matched", "totals": {"pairs": 2, "pairs_verified": 0}}
+        self.assertEqual(compare._align(kit, row, ["a", "b"])["missed"], ["a", "b"])
+        for missed in (None, ["a"], ["a", "a"], ["a", "c"]):
+            with self.subTest(missed=missed), self.assertRaisesRegex(ValueError, "pair outcomes"):
+                compare._align(kit, row, missed)
+        with self.assertRaisesRegex(ValueError, "incomplete packet"):
+            compare._align(kit, {"procedure": "missing"}, [])
+
+    def test_pair_list_must_cover_the_exact_published_samples(self):
+        with self.assertRaisesRegex(ValueError, "different results"):
+            compare._add_pairs([], {"format": "unknown", "sources": {}})
+        replay = json.loads((REPORTS / "PAIR_RESULTS.json").read_bytes())
+        with self.assertRaisesRegex(ValueError, "unexpected list"):
+            compare._add_pairs([], replay)
 
     def test_self_contained_offline_script_and_no_raw_inputs(self):
         with patch("socket.socket", side_effect=AssertionError("network")):

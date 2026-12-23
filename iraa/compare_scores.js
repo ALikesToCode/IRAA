@@ -81,11 +81,11 @@ function scoreLocal(kit, raw) {
   const base = checkPackets(kit, raw);
   const [grade, explain] = handlers(kit.role);
   const result = grade(kit, base, answers);
-  const misses = Object.entries(kit.titles)
-    .filter(([key]) => result.results.some(r => r.workflow === key && !r.verified))
-    .map(([, title]) => title);
+  const missed = Object.keys(kit.titles)
+    .filter(key => result.results.some(r => r.workflow === key && !r.verified));
+  const misses = missed.map(key => kit.titles[key]);
   const feedback = explain ? explain(kit, result.results) : [];
-  return { procedure: "local", totals: result.totals, misses, feedback, ...splits(kit.role, result) };
+  return { procedure: "local", totals: result.totals, missed, misses, feedback, ...splits(kit.role, result) };
 }
 
 function scoreExport(study, scores) {

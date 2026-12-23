@@ -168,7 +168,7 @@ function relevant() {
   return study.samples.filter(s => s.kit.role === role);
 }
 
-function drawRow(name, { totals: t, procedure }) {
+function drawRow(name, { totals: t, procedure }, columns, passed) {
   const manual = procedure === "local";
   const row = element("div", "", "chartRow" + (manual ? " mine" : ""));
   const who = element("div", "", "name");
@@ -180,7 +180,11 @@ function drawRow(name, { totals: t, procedure }) {
   score.append(element("strong", t.pairs_verified + "/" + t.pairs));
   const bar = element("div", "", "track");
   bar.setAttribute("aria-hidden", "true");
-  for (let i = 0; i < t.pairs; i++) bar.append(element("span", "", i < t.pairs_verified ? "pass" : ""));
+  columns.forEach(({ title }, i) => {
+    const segment = element("span", "", passed[i] ? "pass" : "miss");
+    segment.title = (i + 1) + ". " + title + (passed[i] ? " · Passed" : " · Missed");
+    bar.append(segment);
+  });
   score.append(bar);
   row.append(who, score);
   for (const [title, value] of roles[role].columns(t)) {
@@ -215,23 +219,31 @@ function drawComparison() {
   chart.replaceChildren();
   const strict = !practice && byId("only").checked;
   const level = staffing(role) || evidenceRole(role) ? byId("level").value : "all";
-  const local = summarize(role, packets.map(p => trials.get(p.id)), level);
+  const columns = pairColumns(packets, level);
+  const published = [];
+  const enteredScores = packets.map(p => trials.get(p.id));
+  const local = summarize(role, enteredScores, level);
   const usage = [];
   const incomplete = [];
   let matched = 0;
   for (const id of study.order) {
-    const record = summarize(role, packets.map(p => p.scores[id]), level);
+    const scores = packets.map(p => p.scores[id]);
+    const record = summarize(role, scores, level);
     if (!record) {
       incomplete.push(study.settings[id]);
       continue;
     }
     if (record.procedure === "matched") matched++;
     else if (strict) continue;
-    chart.append(drawRow(study.settings[id], record));
+    const passed = pairOutcomes(columns, scores, record.totals);
+    published.push({ name: study.settings[id], passed });
+    chart.append(drawRow(study.settings[id], record, columns, passed));
     if (level === "all") usage.push([study.settings[id], record]);
   }
   drawUsage(usage);
-  if (local && !strict) chart.append(drawRow("Your model", local));
+  const submitted = local && !strict ? pairOutcomes(columns, enteredScores, local.totals) : null;
+  if (submitted) chart.append(drawRow("Your model", local, columns, submitted));
+  drawPairs(columns, published, submitted);
   const kit = packets[0].kit;
   const title = packets.length === 1 ? sampleLabel(kit) : scopeTitle(packets.length);
   const slice = level === "all" ? "" : new Map(breakdownOptions(kit)).get(level);

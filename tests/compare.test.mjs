@@ -62,6 +62,62 @@ function page(markup = html) {
   return {get,nav,choose,copied,downloads,enter,clipboard,data:JSON.parse(study),...api};
 }
 
+test("aligned pair segments explain ties and omit incomplete settings from the comparison", () => {
+  const { get, choose } = page();
+  choose("staff");
+  assert.match(get("pairSummary").textContent, /5 settings · 19 passed by all · 5 split · 0 passed by none/);
+  const rows = () => get("chart").children.map(row => row.children[1].children[1].children);
+  const [astra, opus] = rows();
+  assert.equal(astra.length, 24);
+  assert.equal(opus.length, 24);
+  assert.equal(astra.filter(c => c.className === "miss").length, 2);
+  assert.equal(opus.filter(c => c.className === "miss").length, 2);
+  assert.equal(astra.filter((c, i) => c.className !== opus[i].className).length, 2);
+  assert.equal(get("pairRows").children.length, 24);
+  assert.equal(get("pairRows").children.filter(li => li.className === "split").length, 5);
+  const capacity = opus.findIndex(c => c.title.includes("9743 · Large · time available"));
+  assert.ok(capacity >= 0);
+  assert.equal(opus[capacity].className, "miss");
+  assert.equal(astra[capacity].className, "pass");
+  assert.match(get("pairRows").children[capacity].children[1].textContent, /Missed by Claude Opus/);
+  get("level").value = "small";
+  get("level").events.change();
+  assert.match(get("pairSummary").textContent, /8 passed by all · 0 split/);
+  assert.equal(rows()[0].length, 8);
+  choose("staff_review");
+  assert.match(get("pairSummary").textContent, /4 settings · 21 passed by all · 3 split/);
+  assert.ok(get("pairRows").children.every(li => !li.children[1].textContent.includes("Astra")));
+  get("sample").value = "check-9721";
+  get("sample").events.change();
+  assert.match(get("pairSummary").textContent, /5 settings · 11 passed by all · 1 split/);
+  choose("worker");
+  assert.match(get("pairSummary").textContent, /5 settings · 11 passed by all · 7 split/);
+  get("only").checked = true;
+  get("only").events.change();
+  assert.match(get("pairSummary").textContent, /3 settings · 17 passed by all · 1 split/);
+  choose("research");
+  assert.match(get("pairSummary").textContent, /5 settings · 12 passed by all · 0 split/);
+});
+
+test("each selected breakdown reconciles per-pair outcomes to the visible scores", () => {
+  const { get, choose, nav } = page();
+  for (const button of nav) {
+    choose(button.dataset.role);
+    const levels = get("size").hidden ? ["all"] : get("level").children.map(option => option.value);
+    for (const level of levels) {
+      get("level").value = level;
+      get("level").events.change();
+      for (const row of get("chart").children) {
+        const [score, segments] = row.children[1].children;
+        const [count, total] = score.textContent.split("/").map(Number);
+        assert.equal(segments.children.length, total);
+        assert.equal(get("pairRows").children.length, total);
+        assert.equal(segments.children.filter(c => c.className === "pass").length, count);
+      }
+    }
+  }
+});
+
 test("published score filters use full sample coverage and include costs only for displayed settings",()=>{
   assert.ok(html.includes("script-src 'sha256-"+createHash("sha256").update(code).digest("base64")+"'"));
   const {get,choose}=page();
