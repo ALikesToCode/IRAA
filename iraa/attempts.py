@@ -9,6 +9,8 @@ from pathlib import Path
 
 from .call_sheet import results as buses
 from .domain import digest, encode
+from .drills import study as drills
+from .drills.cases import FORMAT as DRILLS
 from .mail_merge import results as mail
 from .mail_merge import revisions
 from .packet_evidence import checked_report, read_object, responses
@@ -29,6 +31,7 @@ _REPORTS = {
     "iraa-recall/1": recalls.report,
     RESERVE: reserve.report,
     PRIORITY: priority.report,
+    DRILLS: drills.report,
 }
 _FIELDS = {"receipt_sha256", "answer_sha256", "accessed", "stop", "elapsed_ms", "outputs"}
 _STOPS = ("provider", "output_limit", "deadline")
