@@ -39,7 +39,7 @@ One withdrawal shows why exact evidence matters. On seed 9511, event B had 119 a
 
 Every setting passed each of the four changes three times. Each context read its assigned document once with no other recorded tools. The reported execution and usage IDs agreed. The [aggregate data](SHOWCASE_RESULTS.json) retain scores and procedure checks. The raw replies are private.
 
-Times and token counts sum two provider turns per setting. The providers count work differently. Two turns cannot establish a speed or price advantage. This sample has no observed accuracy difference to guide routing. A stronger test would require finding the right records among distractors or recognizing when a required source is absent.
+Times and token counts sum two provider turns per setting. The providers count work differently. Two turns cannot establish a speed or price advantage. This sample has no observed accuracy difference to guide routing. The [attendance exercise](ATTENDANCE.md) asks what can still be established after an office withdraws one of its figures. Each answer has to show the most and the fewest people who could have attended twice or more.
 
 ## Try it in two chats
 
