@@ -107,6 +107,8 @@ def _workshop(row: dict, pairs: dict[str, int], trial: str) -> Outcome:
     )
     if set(sample["seed"]) != {str(seed) for seed in pairs.values()}:
         raise ValueError("inconsistent shift seeds")
+    if not losses <= {pairs[key] for key in pairs.keys() - passed}:
+        raise ValueError("a workshop loss needs a missed pair on the same draw")
     return Outcome(passed, losses)
 
 

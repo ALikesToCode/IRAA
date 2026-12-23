@@ -8,7 +8,7 @@ from iraa.calibration import assess, assess_many, main
 from iraa.call_sheet import packets as buses
 from iraa.call_sheet.checks import independent
 from iraa.call_sheet.results import report as bus_report
-from iraa.contrasts import MAIL, WORKSHOP
+from iraa.contrasts import MAIL, WORKSHOP, compare
 from iraa.domain import digest, encode
 from iraa.mail_merge import packets, results, revisions
 from iraa.print_run import packets as press
@@ -198,6 +198,16 @@ class CalibrationTests(unittest.TestCase):
         self.assertIsNone(group["required_splits"])
         self.assertIsNone(group["distinguishes"])
         self.assertIsNone(group["settings"]["b"]["recurring"])
+
+    def test_losses_must_be_on_draws_with_missed_pairs(self):
+        source = workshop([(1, "fee"), (1, "stop")], [1, 2])
+        with self.assertRaisesRegex(ValueError, "same draw"):
+            assess(source)
+        source = workshop([(1, "fee"), (1, "stop")], [1])
+        self.assertFalse(assess(source)["conditions"]["first"]["settings"]["other"]["recurring"])
+        source["settings"]["other"]["trials"]["2"]["seed"]["1"]["rejected"] = 1
+        with self.assertRaisesRegex(ValueError, "same draw"):
+            compare(source, repeat="other")
 
     def test_invalid_evidence_is_rejected(self):
         source = workshop([], [])
