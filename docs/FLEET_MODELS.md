@@ -88,6 +88,8 @@ All five passed 12/12 [research pairs](SHOWCASES.md#what-the-models-got-right) w
 
 On the [original drafts](PLAN_HANDOFF.md#what-changed-with-real-drafts), all five approved every correct plan. Sonnet corrected all nine errors. A mechanical check followed by any one reviewer held all nine while preserving all 171 good submissions in this simulation.
 
+The [gradebook test](GRADEBOOK.md) asks a verifier to write a short replay that can identify any of six import faults. It scores detection, diagnosis and test length separately.
+
 ## Reproduce the inputs
 
 ```sh
