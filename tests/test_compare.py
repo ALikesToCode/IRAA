@@ -87,6 +87,34 @@ class CompareTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "seed"):
             compare.practice(2**53)
 
+    def test_triage_preserves_all_tied_goals_outside_the_prompt(self):
+        from iraa import triage_packets
+
+        root = Path(self.enterContext(TemporaryDirectory()))
+        target = root / "triage.html"
+        with redirect_stdout(io.StringIO()):
+            compare.main(["--triage", "--html", str(target)])
+            compare.main(["--triage", "--verify", str(target)])
+        (payload,) = re.findall(
+            r'<script type="application/json" id="study">(.*?)</script>', target.read_text()
+        )
+        data = json.loads(payload)
+        self.assertEqual((data["order"], data["sources"]), ([], {}))
+        (sample,) = data["samples"]
+        kit = sample["kit"]
+        self.assertEqual((sample["scores"], kit["role"], len(kit["titles"])), ({}, "triage", 12))
+        manifest, files, pages = triage_packets.study(("practice",))
+        self.assertEqual(kit["manifest_sha256"], digest(manifest))
+        for label, form, page in zip(triage_packets.FILES, kit["forms"], pages, strict=True):
+            self.assertEqual(form["prompt"].encode(), files[label])
+            for task in page:
+                goals = [{"tree": tree} for tree in task.table.solution.trees]
+                self.assertEqual(form["tasks"][task.item.key]["goals"], goals)
+                for goal in goals:
+                    self.assertNotIn(goal["tree"], form["prompt"])
+        with self.assertRaisesRegex(ValueError, "triage"):
+            compare.render(root, triage=True, practice_seed=0)
+
     def test_gradebook_preserves_all_tied_goals_outside_the_prompt(self):
         from iraa import gradebook_packets
 

@@ -15,6 +15,7 @@ from . import (
     release_kit,
     release_results,
     showcase_kit,
+    triage_kit,
 )
 from .chat_page import write_or_verify
 from .domain import digest, encode
@@ -103,6 +104,7 @@ def render(
     bookings: bool = False,
     attendance: bool = False,
     gradebook: bool = False,
+    triage: bool = False,
 ) -> str:
     base = Path(__file__).parent
     scripts = (
@@ -115,6 +117,7 @@ def render(
         "booking_grade",
         "attendance_grade",
         "gradebook_grade",
+        "triage_grade",
         "compare_scores",
         "compare",
     )
@@ -122,6 +125,7 @@ def render(
     pin = base64.b64encode(sha256(code.encode()).digest()).decode()
     choices = {
         "gradebook": gradebook,
+        "triage": triage,
         "attendance": attendance,
         "bookings": bookings,
         "reassignment": reassignment,
@@ -134,6 +138,7 @@ def render(
         "bookings": booking_kit.dataset,
         "attendance": attendance_kit.dataset,
         "gradebook": gradebook_kit.dataset,
+        "triage": triage_kit.dataset,
     }
     if selected and selected[0] in standalone:
         name = selected[0]
@@ -167,6 +172,11 @@ def main(argv: list[str] | None = None) -> None:
         help="use the harder two-sample staffing test without reference scores",
     )
     source.add_argument(
+        "--triage",
+        action="store_true",
+        help="route help desk tickets without reference scores",
+    )
+    source.add_argument(
         "--gradebook",
         action="store_true",
         help="design tests for grade imports without reference scores",
@@ -196,6 +206,7 @@ def main(argv: list[str] | None = None) -> None:
             bookings=args.bookings,
             attendance=args.attendance,
             gradebook=args.gradebook,
+            triage=args.triage,
         ).encode()
         write_or_verify(page, args.html, args.verify, "comparison")
     except (OSError, ValueError, TypeError) as exc:
@@ -203,6 +214,8 @@ def main(argv: list[str] | None = None) -> None:
     source_info = {"reports": SEALS} if args.practice_seed is None else {"practice_seed": args.practice_seed}
     if args.reassignment:
         source_info = {"reassignment": True}
+    if args.triage:
+        source_info = {"triage": True}
     if args.gradebook:
         source_info = {"gradebook": True}
     if args.attendance:

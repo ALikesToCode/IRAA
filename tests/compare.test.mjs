@@ -262,6 +262,37 @@ test("hard planning and review separate both samples, changes and all-or-nothing
   assert.doesNotMatch(text,/"(?:guarantees|writes|goals|items|facts|answers|proposal)"/);
 });
 
+test("support tickets show misroutes and keep the submitted tree out of the score",async()=>{
+  const exercise=execFileSync("python3",["-B","-c",
+    "from pathlib import Path;from iraa.compare import render;print(render(Path('docs'),triage=True),end='')"
+  ],{encoding:"utf8"});
+  const {get,nav,enter,data,downloads,trials}=page(exercise);
+  assert.deepEqual(nav.filter(n=>!n.hidden).map(n=>n.dataset.role),["triage"]);
+  const [sample]=data.samples;
+  assert.deepEqual(get("level").children.map(b=>b.value),
+    ["all","10211","10247","9","16","reading","office","opening"]);
+  const raw=correct(sample.kit);
+  const a=JSON.parse(raw[0]);
+  const [key]=Object.keys(a);
+  const task=sample.kit.forms[0].tasks[key];
+  a[key].writes.find(w=>w.key==="tree").value="X";
+  raw[0]=JSON.stringify(a);
+  enter(raw);get("grade").click();
+  const {totals,feedback}=trials.get("triage");
+  assert.equal(totals.pairs_verified,11);
+  assert.equal(totals.valid,24);
+  assert.equal(totals.routed,23);
+  assert.ok(totals.misrouted>0);
+  assert.match(feedback[0].change,/in chat B/);
+  assert.match(feedback[0].explanation,/went to X and needed [YZ]/);
+  get("level").value=String(task.size);get("level").events.change();
+  assert.equal(get("chart").children[0].children[1].children[0].textContent,"5/6");
+  get("save").click();
+  const text=await downloads[0].text();
+  assert.equal(JSON.parse(text).samples[0].edits[task.edit].pairs_verified,3);
+  assert.doesNotMatch(text,/"(?:tree|checks|path|tickets|writes|facts|goals)"/);
+});
+
 test("gradebook diagnoses name the event, show the right output and omit the test from exports",async()=>{
   const exercise=execFileSync("python3",["-B","-c",
     "from pathlib import Path;from iraa.compare import render;print(render(Path('docs'),gradebook=True),end='')"
