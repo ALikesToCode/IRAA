@@ -41,7 +41,8 @@ class Outcome:
     assisted: bool = False
 
 
-def _pairs(report: dict) -> dict[str, int]:
+def pair_keys(report: dict) -> dict[str, int]:
+    """Preserve the grader’s pair order and map each pair to its independent draw."""
     seeds = report["seeds"]
     if not seeds or any(type(n) is not int for n in seeds) or len(set(seeds)) != len(seeds):
         raise ValueError("expected distinct integer seeds")
@@ -245,7 +246,7 @@ def _change(before: Outcome, after: Outcome, pairs: dict[str, int]) -> dict:
 
 
 def compare(report: dict, labels: tuple[str, str] | None = None, repeat: str | None = None) -> dict:
-    pairs = _pairs(report)
+    pairs = pair_keys(report)
     workshop = report["format"] == WORKSHOP
     recall = report["format"] == RECALL
     if repeat is not None and (not workshop or labels is not None):

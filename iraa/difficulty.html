@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>IRAA · Which tasks separate the settings?</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #192e34; --muted: #486166; --border: #cbd7d5; --paper: #f7f8f5;
+  --panel: #fff; --positive: #135e55; --negative: #8d371b;
+  --cool: #e4f3ef; --warm: #fff1e8; --focus: #803bb7;
+  --all: #196c65; --split: #f2b84e; --none: #804534;
+  font-family: system-ui, sans-serif; font-size: 100%; line-height: 1.5;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --ink: #edf3ef; --muted: #bacbc6; --border: #46595b; --paper: #122022;
+    --panel: #1a292c; --positive: #89dac8; --negative: #ffc4a8;
+    --cool: #1e3d39; --warm: #46302b; --focus: #d5b6ff;
+  }
+}
+* {box-sizing: border-box}
+body {margin: 0; background: var(--paper); color: var(--ink)}
+main {max-width: 73rem; margin: auto; padding: clamp(1rem, 4vw, 3.5rem)}
+header {padding-bottom: 1rem}
+.brand {letter-spacing: .16em; text-transform: uppercase; font-size: .78rem; color: var(--positive); font-weight: 760}
+h1,h2 {line-height: 1.06; text-wrap: balance; letter-spacing: -.035em}
+h1 {font: 500 clamp(2.4rem,5vw,4rem)/1.07 Georgia,serif; margin: .6rem 0 1rem}
+h2 {font-size: clamp(1.4rem,3vw,2rem); margin: .2rem 0 .6rem}
+p {margin: .4rem 0 1rem; text-wrap: pretty; max-width: 78ch}
+a {color: var(--positive); text-underline-offset: .25em}
+nav,.legend {display: flex; flex-wrap: wrap; gap: .6rem 1.6rem; font-size: .93rem; font-weight: 640}
+nav {padding: 1rem 0; border-block: 1px solid var(--border); margin-top: 1.5rem}
+.legend {margin: 1.1rem 0 .6rem}
+.legend i {display:inline-block; width:1em; height:1em; border-radius:3px; margin-right:.4em; vertical-align:-.12em}
+section {padding: 1.7rem 0; border-top: 1px solid var(--border); scroll-margin-top: .6rem}
+details {border: 1px solid var(--border); border-radius: .6rem; background:var(--panel); margin-bottom:.7rem}
+summary {display:grid; grid-template-columns:auto 1fr minmax(12rem,34%); align-items:center; gap:1rem; cursor:pointer; padding:1rem}
+summary::-webkit-details-marker {display:none}
+summary::before {content:"+";color:var(--positive);font-size:1.65rem;line-height:1}
+details[open] summary::before {content:"−"}
+summary:hover b {text-decoration: underline; text-underline-offset:.23em}
+:focus-visible {outline: 3px solid var(--focus); outline-offset: 2px}
+small,.empty {display:block; font-size:.88rem; color:var(--muted)}
+details p {padding:0 1rem; font-size:.92rem}
+.empty {text-align:right}
+.chart small {font-size:.78rem; padding-top:.25rem; text-align:center}
+.strip {display:flex; border-radius:.35rem; overflow:hidden; font-weight:bold; font-variant-numeric:tabular-nums}
+.strip span {text-align:center; padding:.26rem 0; min-width:1.25rem}
+.all {background:var(--all); color:white}
+.split {background:var(--split); color:#30250c}
+.none {background:var(--none); color:white}
+.scroller {overflow-x:auto; border-radius:0 0 .6rem .6rem}
+table {border-collapse: separate; border-spacing:0; width:100%; text-align:left; font-size:.93rem; font-variant-numeric:tabular-nums}
+th,td,caption {border-top:1px solid var(--border); padding:.65rem 1rem; max-width:18rem; overflow-wrap:anywhere}
+caption {text-align:left; color:var(--muted); font-size:.85rem}
+th:first-child {position:sticky; left:0; background:var(--panel); max-width:12rem; min-width:8.5rem}
+thead th:not(:first-child) {min-width:8rem}
+.ok {background:var(--cool); color:var(--positive)}
+.miss {background:var(--warm); color:var(--negative); font-weight:650}
+.tag {display:inline-block; background:var(--split); color:#30250c; padding:0 .4rem; font-size:.8rem; border-radius:.25rem}
+tfoot strong {display:block; color:var(--negative)}
+.digest,.omissions,footer {color:var(--muted);font-size:.86rem; overflow-wrap:anywhere; max-width:none}
+.digest {margin-bottom:0; font-size:.78rem}
+@media (max-width:42rem) {
+  summary {grid-template-columns:1rem 1fr; gap:.5rem .8rem}
+  .chart,.empty {grid-column:2; text-align:left}
+  th,td {padding:.55rem .6rem}
+  th:first-child {max-width:8rem; min-width:6rem}
+}
+@media print {
+  :root {color-scheme:light;--ink:#000;--panel:white;--paper:white;--muted:#333;--positive:#004744;--negative:#6c2400}
+  nav,.strip,summary::before {display:none}
+  main {padding:0}
+  section {break-inside:avoid}
+  table {font-size:8pt}
+  .scroller {overflow:visible}
+  th,td,th:first-child,thead th:not(:first-child) {min-width:0; padding:.25rem}
+}
+</style>
+</head>
+<body><main>
+<header>
+<div id="top" class="brand">IRAA &nbsp; / &nbsp; Paired work samples</div>
+<h1>Which tasks separate the settings?</h1>
+<p>Each pair changes one fact. A setting must pass both versions to earn the point.
+Open a row to see what each setting missed. Compare settings within a row, where everyone had the same tools and assignments.</p>
+<nav aria-label="Work samples">{{links}}</nav>
+<div class="legend"><span><i class="all"></i>All pass</span><span><i class="split"></i>Some pass</span><span><i class="none"></i>All miss</span></div>
+<p>The bars count pairs. The first number in each pair name identifies the draw. Several pairs can share one draw.
+A substantive mistake on two or more different draws counts as recurring at the planned sample size. A setting can make recurring mistakes even if the other settings make them too.</p>
+</header>
+{{studies}}
+<footer>
+<p>These small samples describe the submitted work. Provider names and settings come from the operator. Check the source reports for recorded effort, interruptions and procedure details. Each digest identifies the exact input report.</p>
+<a href="#top">Back to the start</a>
+</footer>
+</main></body>
+</html>
