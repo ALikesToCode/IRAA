@@ -99,6 +99,15 @@ function begin(i, focus = true) {
   play(desk.start(desk.mask(plan.roster)),i,focus);
 }
 
+function recoveryText() {
+  const {revise, retain} = reserveRecovery(desk,plan);
+  const correct = revise === 0 ? "Changing the instructions alone can restore service." :
+    "With revised instructions the district needs at least " + revise + " more in fees.";
+  const keep = retain === null ? "Keeping all first instructions cannot work, even with every teacher." :
+    "Keeping all first instructions costs " + retain + " extra.";
+  return correct + " " + keep;
+}
+
 function describeScore() {
   const verdict = byId("verdict"), detail = byId("detail");
   verdict.className = score && !score.verified ? "miss" : "";
@@ -126,6 +135,7 @@ function describeScore() {
   detail.textContent = example ? "There are two calls and no hold. If a calls first, sending A leaves nobody for b. Try sending C instead." :
     fees + trouble + (score.team_safe ? "" : score.hindsight ?
     "This team would work if you knew the calls in advance." : "Even knowing the calls in advance would leave a gap.");
+  if (score.failed_openings) detail.textContent += " " + recoveryText();
 }
 
 function display(raw) {

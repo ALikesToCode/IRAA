@@ -6,7 +6,8 @@ import {runInNewContext} from "node:vm";
 const fixture=String.raw`
 from iraa.domain import encode
 from iraa.reserve.cases import assignments,first_available,prune
-from iraa.reserve.desk import Plan
+from iraa.reserve.desk import Plan,parse
+from iraa.reserve.repair import additions
 from iraa.reserve.practice import DEFAULT, render
 from iraa.reserve.mark import mark
 from iraa.reserve.solver import solve,teacher_set
@@ -27,7 +28,12 @@ for t in assignments(tuple(range(DEFAULT,DEFAULT+4))):
     raw+=['null','[]','text','{}','{"first":"A"}','{"roster":[],"first":""}',
           '{"roster":"A","roster":"B","first":"C"}',plan.raw().decode().replace("{",'{"\\u0066irst":"X",'),
           plan.raw().decode().replace("{",'{"__proto__":{},')]
-    samples.append([[r,mark(day,hold,r.encode())] for r in raw])
+    rows=[]
+    for r in raw:
+        score=mark(day,hold,r.encode())
+        cost=additions(day,hold,parse(day,r.encode())) if score["paid"] is not None else None
+        rows.append([r,score,cost])
+    samples.append(rows)
 print(encode([render(),samples]))
 `;
 const [page,samples]=JSON.parse(execFileSync("python3",["-BS","-c",fixture],{encoding:"utf8"}));
@@ -59,7 +65,7 @@ function build(html=page){
   const document={getElementById:get,createElement:make};
   const URL={createObjectURL(blob){blobs.push(blob);return "blob:local";},revokeObjectURL(){}};
   const navigator={clipboard:{writeText:async text=>copied.push(text)}};
-  const state=runInNewContext(code+"\n;({reserveDesk,checkReserve,saveData,resume,choose,jobs,study})",
+  const state=runInNewContext(code+"\n;({reserveDesk,reserveRecovery,checkReserve,saveData,resume,choose,jobs,study})",
     {document,URL,navigator,Blob,setTimeout:f=>f()});
   function send(raw){get("reply").value=raw;get("reply").oninput();get("check").click();}
   return {...state,get,send,copied,blobs};
@@ -77,6 +83,30 @@ test("every proposed change to a first move agrees with the Python solver",()=>{
     }
   }
   assert.ok(["pass","malformed","prohibited","first","excess"].every(r=>reasons.has(r)));
+});
+
+test("rescue prices agree for the same roster with and without revised instructions",()=>{
+  const {jobs,reserveDesk,reserveRecovery}=build();
+  for (const [i,rows] of samples.entries()) {
+    const desk=reserveDesk(jobs[i]);
+    for (const [raw,,cost] of rows) {
+      if (cost) assert.deepEqual(native(reserveRecovery(desk,JSON.parse(raw))),cost);
+    }
+  }
+  const day={schools:"ab",fee:{A:2,B:3,C:7},eligible:{a:"AB",b:"AC"},calls:2,hold_allowed:false};
+  const plan={roster:"A",first:"AA"};
+  assert.deepEqual(native(reserveRecovery(reserveDesk(day),plan)),{revise:3,retain:10,premium:0});
+  const {get,send}=build();
+  get("demo").click();
+  assert.match(get("detail").textContent,/instructions alone/);
+  assert.match(get("detail").textContent,/even with every teacher/);
+  get("demo").click();
+  const losing=samples[0].find(([,score])=>score.reason==="first");
+  assert.ok(losing);
+  send(losing[0]);
+  assert.match(get("detail").textContent,/instructions alone/);
+  send("bad");
+  assert.doesNotMatch(get("detail").textContent,/instructions alone/);
 });
 
 test("a legal but unsafe dispatch exposes the next caller, then a safe alternative",()=>{

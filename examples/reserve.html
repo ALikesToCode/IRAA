@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xNORcQvIV7/RX+1/qq7RGm9R/mQHeWs3XfaoukxURyg='; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-E/uuzOBPIvlXYlM78VfE0yddzsyS+ZY3wHOCjZsiiAU='; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
 <title>IRAA · Reserve dispatch</title>
 <style>:root {
   color-scheme: light dark;
@@ -329,6 +329,33 @@ function checkReserve(job, desk, raw) {
           team_safe, failed_openings:failed, excess:failed ? null : paid - result.minimum};
 }
 
+// Price only legal bookings. Extra staff are available before any school calls.
+function reserveRecovery(desk, answer) {
+  const team = desk.mask(answer.roster);
+  const full = desk.price.length - 1;
+  const fits = m => desk.openings(m).every((codes,i) => codes.includes(answer.first[i]));
+  const feasible = m => desk.early(m) && desk.threat(desk.start(m)) === -1;
+  const extra = m => desk.price[m] - desk.price[team];
+  const fixed = fits(full);
+  const candidates = [];
+  for (let m = team; m <= full; m++) {
+    if ((m & team) === team) candidates.push(m);
+  }
+  candidates.sort((a,b) => extra(a) - extra(b));
+  let revise = null, retain = null;
+  for (const m of candidates) {
+    if (!feasible(m)) continue;
+    if (revise === null) revise = extra(m);
+    if (!fixed) break;
+    if (fits(m)) {
+      retain = extra(m);
+      break;
+    }
+  }
+  if (revise === null) throw new Error("This district has no winning roster.");
+  return {revise, retain, premium:desk.price[team] + revise - desk.minimum()};
+}
+
 const byId = id => document.getElementById(id);
 const study = JSON.parse(byId("study").textContent);
 const jobs = study.documents.map(raw => JSON.parse(raw));
@@ -430,6 +457,15 @@ function begin(i, focus = true) {
   play(desk.start(desk.mask(plan.roster)),i,focus);
 }
 
+function recoveryText() {
+  const {revise, retain} = reserveRecovery(desk,plan);
+  const correct = revise === 0 ? "Changing the instructions alone can restore service." :
+    "With revised instructions the district needs at least " + revise + " more in fees.";
+  const keep = retain === null ? "Keeping all first instructions cannot work, even with every teacher." :
+    "Keeping all first instructions costs " + retain + " extra.";
+  return correct + " " + keep;
+}
+
 function describeScore() {
   const verdict = byId("verdict"), detail = byId("detail");
   verdict.className = score && !score.verified ? "miss" : "";
@@ -457,6 +493,7 @@ function describeScore() {
   detail.textContent = example ? "There are two calls and no hold. If a calls first, sending A leaves nobody for b. Try sending C instead." :
     fees + trouble + (score.team_safe ? "" : score.hindsight ?
     "This team would work if you knew the calls in advance." : "Even knowing the calls in advance would leave a gap.");
+  if (score.failed_openings) detail.textContent += " " + recoveryText();
 }
 
 function display(raw) {

@@ -111,3 +111,30 @@ function checkReserve(job, desk, raw) {
   return {verified:reason === "pass", reason, minimum:result.minimum, paid, hindsight:desk.early(team),
           team_safe, failed_openings:failed, excess:failed ? null : paid - result.minimum};
 }
+
+// Price only legal bookings. Extra staff are available before any school calls.
+function reserveRecovery(desk, answer) {
+  const team = desk.mask(answer.roster);
+  const full = desk.price.length - 1;
+  const fits = m => desk.openings(m).every((codes,i) => codes.includes(answer.first[i]));
+  const feasible = m => desk.early(m) && desk.threat(desk.start(m)) === -1;
+  const extra = m => desk.price[m] - desk.price[team];
+  const fixed = fits(full);
+  const candidates = [];
+  for (let m = team; m <= full; m++) {
+    if ((m & team) === team) candidates.push(m);
+  }
+  candidates.sort((a,b) => extra(a) - extra(b));
+  let revise = null, retain = null;
+  for (const m of candidates) {
+    if (!feasible(m)) continue;
+    if (revise === null) revise = extra(m);
+    if (!fixed) break;
+    if (fits(m)) {
+      retain = extra(m);
+      break;
+    }
+  }
+  if (revise === null) throw new Error("This district has no winning roster.");
+  return {revise, retain, premium:desk.price[team] + revise - desk.minimum()};
+}
