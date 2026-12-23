@@ -77,7 +77,7 @@ def experiment(start: int = 20101, groups: int = 8) -> dict:
     }
 
 
-def explain(request: Path, reply: Path) -> dict:
+def load_request(request: Path) -> tuple[District, bool]:
     doc = read_object(request)
     day = District(
         tuple(doc["fee"][t] for t in sorted(doc["fee"])),
@@ -87,6 +87,11 @@ def explain(request: Path, reply: Path) -> dict:
     hold = doc["hold_allowed"]
     if (encode(doc) + "\n").encode() != day.document(hold):
         raise ValueError("expected a reserve dispatch request")
+    return day, hold
+
+
+def explain(request: Path, reply: Path) -> dict:
+    day, hold = load_request(request)
     return count_orders(day, hold, reply.read_bytes())
 
 
