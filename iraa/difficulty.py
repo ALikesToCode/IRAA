@@ -131,14 +131,13 @@ def _strip(group: dict) -> str:
     return f'<span class="chart"><span class="strip" aria-hidden="true">{"".join(parts)}</span><small>{label}</small></span>'
 
 
-def _matrix(report: dict, group: dict, name: str) -> str:
-    keys = pair_keys(report)
+def _matrix(keys: list[str], group: dict, name: str) -> str:
     settings = group["settings"]
     if not settings:
         return "<p>No complete setting followed the procedure for this condition.</p>"
     labels = sorted(settings)
     header = "".join(f'<th scope="col">{escape(label)}</th>' for label in labels)
-    columns = {label: _outcomes(report, label, keys) for label in labels}
+    columns = {label: dict(zip(keys, settings[label]["outcomes"], strict=True)) for label in labels}
     rows = []
     split = 0
     for key in keys:
@@ -159,10 +158,8 @@ def _matrix(report: dict, group: dict, name: str) -> str:
     totals, losses = [], []
     for label in labels:
         data = settings[label]
-        if list(columns[label].values()).count("Pass") != data["passed"]:
-            raise ValueError("displayed passes disagree with calibration")
         totals.append(f"<td>{data['passed']} / {len(keys)}</td>")
-        affected = ", ".join(str(seed) for seed in data["loss_seeds"]) or "None"
+        affected = ", ".join(map(str, data["loss_draws"])) or "None"
         flag = " <strong>Recurring</strong>" if data["recurring"] else ""
         losses.append(f"<td>{affected}{flag}</td>")
     return (
@@ -181,8 +178,7 @@ def _coverage(study: dict) -> str:
     return f'<p class="omissions"><b>Outside the comparison</b> · {entries}</p>'
 
 
-def _panel(report: dict, study: dict, index: int) -> str:
-    kind = report["format"]
+def _panel(kind: str, study: dict, index: int) -> str:
     title, criterion = JOBS[kind]
     lines = [f'<section id="study-{index}"><h2>{title}</h2><p><b>Substantive errors</b> · {criterion}</p>']
     for name, group in study["conditions"].items():
@@ -191,7 +187,7 @@ def _panel(report: dict, study: dict, index: int) -> str:
         n = len(rows)
         count = f"{n} matched setting{'s' if n != 1 else ''}"
         minimum = group["required_splits"]
-        expanded = " open" if any(r["loss_seeds"] for r in rows.values()) else ""
+        expanded = " open" if any(r["loss_draws"] for r in rows.values()) else ""
         lines.append(
             f"<details{expanded}><summary><span><b>{VIEWS[name]}</b> · {'Primary' if primary else 'Secondary'}"
             f"<small>{count} · {_comparison(group, study['pairs'])}</small></span>{_strip(group)}</summary>"
@@ -204,7 +200,7 @@ def _panel(report: dict, study: dict, index: int) -> str:
             lines.append(
                 "<p>Outside the planned sample size. Recurrence and separation decisions withheld.</p>"
             )
-        lines.append(_matrix(report, group, f"{title} · {VIEWS[name]}"))
+        lines.append(_matrix(study["pair_names"], group, f"{title} · {VIEWS[name]}"))
         lines.append("</details>")
     lines.extend(
         [
@@ -216,15 +212,39 @@ def _panel(report: dict, study: dict, index: int) -> str:
     return "".join(lines)
 
 
-def render(reports: Iterable[dict]) -> str:
+def tables(reports: Iterable[dict]) -> dict:
+    """Attach a fixed vocabulary of outcomes in the original grader's pair order."""
     docs = list(reports)
     studies = assess_many(docs)["studies"]
-    by_kind = {doc["format"]: doc for doc in docs}
+    for report in docs:
+        study = studies[report["format"]]
+        keys = pair_keys(report)
+        study["pair_names"] = list(keys)
+        for group in study["conditions"].values():
+            for label, row in group["settings"].items():
+                row["loss_draws"] = row.pop("loss_seeds")
+                row["outcomes"] = list(_outcomes(report, label, keys).values())
+                if row["outcomes"].count("Pass") != row["passed"]:
+                    raise ValueError("displayed passes disagree with calibration")
+    return studies
+
+
+def render_tables(studies: dict, *, numbered: bool = False) -> str:
     order = [kind for kind in JOBS if kind in studies]
     links = [f'<a href="#study-{i}">{JOBS[k][0]}</a>' for i, k in enumerate(order, 1)]
-    sections = [_panel(by_kind[k], studies[k], i) for i, k in enumerate(order, 1)]
+    sections = [_panel(k, studies[k], i) for i, k in enumerate(order, 1)]
     template = Path(__file__).with_suffix(".html").read_text(encoding="utf-8")
-    return template.replace("{{links}}", "".join(links)).replace("{{studies}}", "\n".join(sections))
+    note = (
+        "<p>Draws are numbered in manifest order within each study. The second number identifies "
+        "the pair within that draw. Numbers do not link cases across studies.</p>\n"
+        if numbered
+        else ""
+    )
+    return template.replace("{{links}}", "".join(links)).replace("{{studies}}", note + "\n".join(sections))
+
+
+def render(reports: Iterable[dict]) -> str:
+    return render_tables(tables(reports))
 
 
 def main(argv: list[str] | None = None) -> None:
