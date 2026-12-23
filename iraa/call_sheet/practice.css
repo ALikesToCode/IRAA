@@ -1,0 +1,45 @@
+h1 { max-width: none }
+h3 { font-size: 1rem }
+#limit, #clock, #meaning { font-weight: 650; font-variant-numeric: tabular-nums }
+#limit { color: var(--brand) }
+#switches { margin-top: 1rem }
+#opening { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem }
+#opening label { margin: .25rem 0 .75rem; font-size: .92rem }
+select { display: block; width: 100%; font: 600 1rem/1.25 system-ui, sans-serif; padding: .55rem .7rem; color: var(--ink); background: var(--paper); border: 1px solid var(--muted); border-radius: .45rem; margin-top: .35rem; min-height: 44px }
+#verdict { padding-top: 1rem; margin-top: .75rem; border-top: 1px solid var(--line); font-size: 1.1rem }
+#steps { gap: .35rem }
+#clock { margin: .85rem 0 .5rem }
+.scroll { overflow-x: auto; margin: .8rem 0 }
+table { text-align: center; border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: .95rem }
+caption { text-align: left; font-weight: 600; margin-bottom: .55rem }
+th, td { padding: .32rem .4rem; min-width: 2rem; border-bottom: 1px solid var(--line) }
+th:first-child { text-align: left; padding-left: .65rem }
+thead { background: var(--paper); color: var(--muted) }
+thead tr:first-child, thead tr:last-child { color: var(--ink) }
+tbody tr.out { color: var(--muted); text-decoration: line-through }
+tbody td.changed { outline: 2px solid var(--focus); outline-offset: -2px }
+td.disagree { color: var(--warn); font-weight: 700; text-decoration: underline }
+.read { background: var(--tint) }
+tbody td:last-child { font-weight: 750; color: var(--brand) }
+#why { margin-top: .75rem }
+aside { padding: 0 }
+aside section { border-bottom: 1px solid var(--line); padding: 0 0 1.2rem; margin-bottom: 1.25rem }
+#saved { border: none }
+#pairs { list-style: none; padding: 0; margin: .5rem 0 0 }
+#pairs li { margin: .35rem 0; font-variant-numeric: tabular-nums }
+#copy, #exchange .action { margin-top: .75rem }
+#answer { background: var(--panel); border-color: var(--muted) }
+#answer:read-only { background: var(--paper) }
+#rows .between { margin-top: .75rem; padding-top: .75rem; border-top: 1px solid var(--line) }
+#rows .miss { color: var(--warn) }
+#load { font: inherit; font-size: .92rem; color: inherit; max-width: 100% }
+#restore { margin-top: .5rem }
+@media (max-width: 540px) {
+  #opening { gap: .4rem }
+  #opening label { display: flex; flex-direction: column; justify-content: space-between }
+  select { padding: .45rem }
+  #steps button { padding: .35rem .55rem }
+  th, td { padding: .3rem; min-width: 1.7rem }
+}
+#back { margin: .9rem 0 .2rem }
+#drill-title { overflow-wrap: anywhere }
