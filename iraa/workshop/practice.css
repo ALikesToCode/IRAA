@@ -1,0 +1,71 @@
+:root {
+  color-scheme: light dark;
+  --paper: #f5f6f2; --panel: #fff; --ink: #142d2b; --muted: #48615c; --line: #ccd7d3;
+  --brand: #086654; --tint: #e0f2e9; --warn: #983d16; --focus: #a54b00;
+  font: 16px/1.55 system-ui, sans-serif;
+  color: var(--ink); background: var(--paper);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #111e1c; --panel: #192927; --ink: #f2f7f3; --muted: #bbd0ca; --line: #435b55;
+    --brand: #8bdec4; --tint: #24453f; --warn: #ffb88f; --focus: #ffc587;
+  }
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body, h1, h2, h3, p { margin: 0 }
+main { width: min(1100px, 92%); margin: 0 auto 2rem }
+header, .brand, .between, .action, .progress, nav { display: flex; align-items: center; gap: .7rem }
+header, .between, .progress { justify-content: space-between; flex-wrap: wrap }
+header { min-height: 4.6rem; padding: .8rem 0; color: var(--muted); border-bottom: 1px solid var(--line) }
+.brand { font-size: 1.04rem }
+.brand strong, svg { color: var(--brand) }
+.brand span { border-left: 1px solid var(--line); padding-left: .8rem }
+.intro { padding: clamp(1.4rem, 4vw, 3rem) 0 1.5rem }
+h1 { font-size: clamp(1.9rem, 4vw, 3.3rem); max-width: 24ch; line-height: 1.07; letter-spacing: -.045em; text-wrap: balance }
+.intro p { margin-top: .8rem; color: var(--muted); font-size: 1.08rem; text-wrap: pretty }
+h2 { font-size: 1.25rem; letter-spacing: -.02em }
+h3 { font-size: 1.14rem }
+.progress { padding: 0 0 1.25rem }
+nav { gap: .4rem; flex-wrap: wrap }
+button, textarea { color: inherit; font: inherit; max-width: 100%; border-radius: .5rem }
+button { cursor: pointer; font-weight: 650; border: 1px solid transparent; padding: .55rem 1rem; background: var(--brand); color: var(--panel); min-height: 44px }
+button:hover { box-shadow: inset 0 0 0 2px var(--ink) }
+button:disabled { cursor: default; opacity: .6; box-shadow: none }
+button.quiet, nav button { background: var(--panel); border-color: var(--line); color: var(--brand) }
+nav button { min-width: 44px; padding: .45rem .7rem }
+nav button[aria-pressed=true] { background: var(--brand); color: var(--panel) }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px }
+.columns { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(265px, 1fr); gap: clamp(1.1rem, 3vw, 2.25rem); margin-bottom: 1.5rem }
+.panel { border: 1px solid var(--line); border-radius: 1rem; background: var(--panel); padding: clamp(1rem, 2vw, 1.55rem); min-width: 0 }
+label { display: block; font-weight: 600; margin: 1rem 0 .4rem }
+#direction { font-weight: 400; color: var(--muted); margin-top: .75rem }
+textarea { padding: .8rem; width: 100%; display: block; min-width: 0; background: var(--paper); border: 1px solid var(--line); resize: vertical; font: .94rem/1.55 ui-monospace, monospace }
+#message { min-height: 7rem; overflow-wrap: anywhere }
+#command { min-height: 48px; background: var(--panel); border-color: var(--muted) }
+.action { align-items: stretch }
+.action button { flex: none }
+#notice, #error { font-size: .94rem; margin-top: .4rem; min-height: 1.46em }
+#notice, #score, .meter, #verdict { font-weight: 620; color: var(--brand) }
+#error, #verdict.miss { color: var(--warn) }
+#detail { margin: .5rem 0 1rem }
+aside { padding: .9rem 0 0 }
+aside ol { padding-left: 1.35rem; margin-top: .8rem }
+li { margin: .5rem 0 }
+li::marker { font-weight: 650; color: var(--brand) }
+.track { background: var(--line); border-radius: .25rem; margin-top: .45rem }
+#bar { background: var(--brand); height: .4rem; border-radius: inherit }
+.hint, footer, #sample { color: var(--muted); font-size: .91rem }
+.hint { margin: .7rem 0 }
+details { border-top: 1px solid var(--line); padding: .9rem 0 }
+details p { max-width: 75ch; margin-top: .5rem }
+summary { cursor: pointer; font-weight: 650 }
+#history { font: .95rem/1.5 ui-monospace, monospace; overflow-wrap: anywhere }
+footer { margin-top: 1rem }
+@media (max-width: 760px) {
+  .columns { grid-template-columns: minmax(0, 1fr) }
+  .action { align-items: start; flex-direction: column }
+  .progress { flex-direction: column; align-items: start }
+  .action button { width: 100% }
+  header { gap: .35rem }
+}
