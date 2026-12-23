@@ -13,6 +13,7 @@
 * On [reserve dispatch](RESERVE.md#how-late-can-we-reveal-the-remaining-calls), revealing the last two callers together let an exact solver buy a team too cheap to guarantee service in 114 of 128 development cases. A verifier that sees the future would give credit to a plan the dispatcher could never carry out reliably.
 * In the [dispatch sampling check](RESERVE.md#how-often-would-random-checks-miss-an-unsafe-plan), 130 legal edits each cost just one call order. A hundred random checks would miss 1,559 of the 2,920 unsafe edits with at least 99% probability each. Keep the exhaustive guarantee and report how many orders a bad opening can lose.
 * The [amendment test](MAIL_AMENDMENTS.md#why-the-amended-registers-still-have-a-shortcut) ruled out that shortcut. A different check on the rows and columns of each register solved 96 of 96 fresh pairs without backtracking. A high search count for one method tells us little about other methods.
+* In the [delivery recovery check](RECEIPTS.md), planning for one visibly unavailable page left a hidden ambiguity in 47 of 58 solvable districts. In 43, no choice at that price was safe. A lookup can return a plausible list while some names are still missing.
 
 A pair changes a fact. A repeat keeps the facts fixed and starts over. These answer different questions. And two assignments in one chat share context. Twenty-four answers from four chats do not provide 24 independent replications.
 
