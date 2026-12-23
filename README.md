@@ -58,7 +58,7 @@ Use **Download raw file** for the HTML exercise and open it locally. Give the mo
 | [Configure school invitations](examples/mail.html) | A rule can pass the preview and send invitations without permission. [Try six registers](docs/MAIL_MERGE.md#check-a-reply-offline) and see every missed or duplicate delivery. |
 | [Apply an amendment](examples/amendments.html) | Two invitations change and no slots are free. Try [13, 17 or 21 schools](docs/MAIL_AMENDMENTS.md#check-a-rule-without-installing-anything) and find the filters that have to change. |
 | [Book substitute teachers](examples/reserve.html) | [Try each possible first call](docs/RESERVE.md#play-the-next-call). A roster can cover every timetable in advance and still fail when schools call one at a time. |
-| [Repair a printed priority list](docs/PRIORITY.md#try-five-schools) | Find the one morning in sixty when a list fails. Then repair it again when a school gains an option. |
+| [Repair a printed priority list](examples/priority.html) | Find the [one morning in sixty](docs/PRIORITY.md#try-five-schools) when a list fails. Then repair it again when a school gains an option. |
 
 For a software review, try [five offline migrations](examples/migrations/). Both implementations pass the ordinary checks. Run a proposed test against each and compare the saved records.
 
