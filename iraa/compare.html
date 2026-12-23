@@ -51,6 +51,18 @@
     <p class="note">Read left to right in the same order on every row. A solid segment means both versions passed. Stripes mark a miss. Counts above cover only the published settings shown.</p>
     <ol id="pairRows"></ol>
   </details>
+  <details id="twoSettings" hidden>
+    <summary>Where did two settings differ?</summary>
+    <div class="options">
+      <label>First <select id="firstSetting"></select></label>
+      <label>Second <select id="secondSetting"></select></label>
+    </div>
+    <div aria-live="polite" aria-atomic="true">
+      <p id="overlap"></p>
+      <dl id="differences"></dl>
+    </div>
+    <p class="note">A second model helps only if you can tell when to use its answer. These counts show what each passed on this sample.</p>
+  </details>
   <p class="note" id="procedures"></p>
   <details id="context">
     <summary>How to read these scores</summary>

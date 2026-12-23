@@ -33,6 +33,42 @@ function pairSummary(columns, published) {
   return { all, split: columns.length - all - none, none, misses };
 }
 
+function drawTwoSettings(columns, published, local) {
+  const rows = new Map(published.map(row => [row.name, row.passed]));
+  if (local) rows.set("Your model", local);
+  const panel = byId("twoSettings");
+  panel.hidden = rows.size < 2;
+  const list = byId("differences");
+  list.replaceChildren();
+  const first = byId("firstSetting"), second = byId("secondSetting");
+  const previous = [first.value, second.value];
+  byId("overlap").textContent = "";
+  if (panel.hidden) {
+    first.replaceChildren();
+    second.replaceChildren();
+    return;
+  }
+  const choices = [...rows.keys()].map(name => [name, name]);
+  setOptions(first, choices);
+  if (rows.has(previous[0])) first.value = previous[0];
+  const others = choices.filter(([name]) => name !== first.value);
+  setOptions(second, others);
+  if (others.some(([name]) => name === previous[1])) second.value = previous[1];
+  const left = rows.get(first.value), right = rows.get(second.value);
+  const common = left.filter((v, i) => v && right[i]).length;
+  const missed = columns.filter((_, i) => !left[i] && !right[i]);
+  byId("overlap").textContent = "Of " + columns.length + " pairs, both passed " + common +
+    " and both missed " + missed.length + ".";
+  const show = (label, cases) => {
+    list.append(element("dt", label + " · " + cases.length),
+      element("dd", cases.map(c => c.title).join(" / ") || "None"));
+  };
+  const label = name => "Only " + (name === "Your model" ? "your model" : name) + " passed";
+  show(label(first.value), columns.filter((_, i) => left[i] && !right[i]));
+  show(label(second.value), columns.filter((_, i) => !left[i] && right[i]));
+  if (missed.length) show("Both missed", missed);
+}
+
 function drawPairs(columns, published, local) {
   const panel = byId("pairList");
   const list = byId("pairRows");

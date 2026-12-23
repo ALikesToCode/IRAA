@@ -244,6 +244,7 @@ function drawComparison() {
   const submitted = local && !strict ? pairOutcomes(columns, enteredScores, local.totals) : null;
   if (submitted) chart.append(drawRow("Your model", local, columns, submitted));
   drawPairs(columns, published, submitted);
+  drawTwoSettings(columns, published, submitted);
   const kit = packets[0].kit;
   const title = packets.length === 1 ? sampleLabel(kit) : scopeTitle(packets.length);
   const slice = level === "all" ? "" : new Map(breakdownOptions(kit)).get(level);
@@ -441,6 +442,8 @@ byId("sample").addEventListener("change", () => {
 byId("matching").hidden = practice;
 byId("costs").hidden = practice;
 byId("only").addEventListener("change", drawComparison);
+byId("firstSetting").addEventListener("change", drawComparison);
+byId("secondSetting").addEventListener("change", drawComparison);
 byId("level").addEventListener("change", drawComparison);
 byId("grade").addEventListener("click", submitLocal);
 byId("save").addEventListener("click", saveScores);

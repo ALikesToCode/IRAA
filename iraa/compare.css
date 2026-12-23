@@ -59,6 +59,12 @@ nav { gap: 6px; margin: 18px 0 20px }
 .track span { flex: 1; min-width: 1px; border-radius: 1px;
   background: repeating-linear-gradient(135deg, var(--line), var(--line) 2px, transparent 2px, transparent 4px) }
 .track .miss { outline: 1px solid var(--soft); outline-offset: -1px }
+#twoSettings { font-size: 14px; margin-top: 10px }
+#twoSettings .options { justify-content: flex-start; margin: 12px 0 }
+#twoSettings label { max-width: 100% }
+#differences { margin: 8px 0 12px }
+#differences dt { font-weight: 620; margin-top: 6px }
+#differences dd { color: var(--soft); margin-left: 0 }
 #pairList { margin-top: 10px; font-size: 14px }
 #pairList summary { padding: 5px 0; font-weight: 620 }
 #pairRows { margin: 7px 0; padding-left: 2em }

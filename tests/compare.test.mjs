@@ -99,6 +99,43 @@ test("aligned pair segments explain ties and omit incomplete settings from the c
   assert.match(get("pairSummary").textContent, /5 settings · 12 passed by all · 0 split/);
 });
 
+test("compare two settings on common pairs and keep ineligible rows out", () => {
+  const { get, choose, enter } = page();
+  const pick = (id, value) => { get(id).value = value; get(id).events.change(); };
+  const labels = () => get("differences").children.map(x => x.textContent);
+  const first = get("firstSetting"), second = get("secondSetting");
+  assert.equal(first.value, "Claude Opus 5.6");
+  assert.equal(second.value, "Claude Sonnet 5.6");
+  assert.equal(first.children.length, 4);
+  assert.equal(second.children.length, 3);
+  assert.equal(get("overlap").textContent, "Of 12 pairs, both passed 8 and both missed 0.");
+  assert.equal(labels()[0], "Only Claude Opus 5.6 passed · 3");
+  assert.equal(labels()[2], "Only Claude Sonnet 5.6 passed · 1");
+  choose("staff");
+  pick("secondSetting", "GPT-6.3 Astra");
+  assert.equal(get("overlap").textContent, "Of 24 pairs, both passed 21 and both missed 1.");
+  assert.equal(labels()[0], "Only Claude Opus 5.6 passed · 1");
+  assert.equal(labels()[2], "Only GPT-6.3 Astra passed · 1");
+  assert.match(labels()[3], /9743 · Large · time available/);
+  assert.equal(labels()[4], "Both missed · 1");
+  pick("level", "small");
+  assert.equal(get("overlap").textContent, "Of 8 pairs, both passed 8 and both missed 0.");
+  assert.equal(labels()[1], "None");
+  assert.equal(labels().length, 4);
+  choose("triage");
+  assert.ok(!second.children.some(c => c.value.includes("Astra")));
+  enter(correct(data.samples[0].kit));
+  get("grade").click();
+  pick("firstSetting", "Your model");
+  assert.ok(!second.children.some(c => c.value === first.value));
+  pick("secondSetting", "Claude Opus 5.6");
+  assert.equal(labels()[0], "Only your model passed · 1");
+  get("only").checked = true;
+  get("only").events.change();
+  assert.ok(!first.children.some(c => c.value === "Your model"));
+  assert.notEqual(first.value, second.value);
+});
+
 test("each selected breakdown reconciles per-pair outcomes to the visible scores", () => {
   const { get, choose, nav } = page();
   for (const button of nav) {
