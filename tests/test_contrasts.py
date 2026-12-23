@@ -12,6 +12,8 @@ from iraa.domain import digest, encode
 from iraa.print_run import packets as press
 from iraa.print_run.desk import Planner
 from iraa.print_run.results import report as print_report
+from iraa.recall import packets as recalls
+from iraa.recall.results import report as recall_report
 from iraa.stockroom import packets as stock
 from iraa.stockroom.results import report as stock_report
 from iraa.workshop import study
@@ -21,7 +23,7 @@ from tests.test_stockroom_packets import SEEDS, write_answers
 from tests.test_workshop_study import operate
 
 
-def record(root, seal, setting, replies, *, calculations=None):
+def record(root, seal, setting, replies, *, calculations=None, reads=None):
     hashes = []
     for n, reply in enumerate(replies, 1):
         raw = encode(reply).encode()
@@ -32,7 +34,7 @@ def record(root, seal, setting, replies, *, calculations=None):
         "manifest_sha256": seal,
         "identity_confirmed": True,
         "response_sha256": hashes,
-        "reads": [1] * len(hashes),
+        "reads": [1] * len(hashes) if reads is None else reads,
         "outputs": [50] * len(hashes),
         "elapsed_ms": [100] * len(hashes),
         "other_tools": [0] * len(hashes),
@@ -57,6 +59,53 @@ class ContrastTests(unittest.TestCase):
             replies[0][target.key] = "BFF" if label == "a" else None
             record(self.root, seal, label, replies)
         return bus_report(self.root, seal)
+
+    def recalls(self):
+        info = recalls.prepare(self.root, (13201,), ("a", "b", "waiting"))
+        seal = info["manifest_sha256"]
+        manifest, tasks = recalls.verify(self.root, seal)
+        for label in ("a", "b", "a-sheets", "b-sheets"):
+            docs = info["documents"][manifest["settings"][label]]
+            replies = [t.target() for t in tasks]
+            if label == "b-sheets":
+                site = next(s for s in replies[0].values() if s)
+                site[next(iter(site))] += 1
+            submitted = [{}, None, *replies[2:]] if label == "a" else replies
+            record(self.root, seal, label, submitted, reads=[[1] * n for _, n in docs])
+        return recall_report(self.root, seal)
+
+    def test_prepared_sheets_never_compete_with_archives_by_default(self):
+        source = self.recalls()
+        data = compare(source, ("a", "a-sheets"))
+        self.assertEqual(data["primary"]["settings"], ["a", "b"])
+        self.assertEqual(data["sheets"]["settings"], ["a-sheets", "b-sheets"])
+        self.assertEqual(data["primary"]["split_seeds"], [13201])
+        self.assertEqual(len(data["sheets"]["split"]), 1)
+        self.assertEqual(data["excluded"], {"waiting": "missing", "waiting-sheets": "missing"})
+        self.assertEqual(data["settings"]["a"]["loss_seeds"], [13201])
+        self.assertEqual(data["settings"]["b-sheets"]["loss_seeds"], [])
+        self.assertEqual(len(data["comparison"]["gained"]), 2)
+        self.assertEqual(data["comparison"]["lost"], [])
+        self.assertEqual(len(compare(source, ("b", "b-sheets"))["comparison"]["lost"]), 1)
+
+    def test_recall_refuses_mixed_views_or_inconsistent_evidence(self):
+        source = self.recalls()
+        row = source["settings"]["a"]
+        for target, field, bad in [
+            (row, "arm", "sheets"),
+            (row["items"][0], "missing_sites", True),
+            (row["items"][0], "required_lines", 0),
+            (row["items"][1], "traced", True),
+            (row["items"][2], "short", 1),
+            (row["totals"], "cases", 3),
+            (row["totals"], "seeds_with_loss", 0),
+            (source, "pair_order", source["pair_order"][:1]),
+        ]:
+            original = target[field]
+            target[field] = bad
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                compare(source)
+            target[field] = original
 
     def test_stockroom_wrong_approvals_and_repaired_pairs(self):
         seal = stock.prepare(self.root, SEEDS, ("exact", "approve", "extra"))["manifest_sha256"]
