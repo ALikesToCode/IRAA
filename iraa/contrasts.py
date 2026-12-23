@@ -1,4 +1,4 @@
-"""Compare paired outcomes in one workshop, print or bus report without pooling conditions."""
+"""Compare paired outcomes in one workshop, print, bus or stockroom report without pooling conditions."""
 
 from __future__ import annotations
 
@@ -11,11 +11,14 @@ from .domain import digest, encode
 from .packet_evidence import checked_report, read_object
 from .print_run.cases import EDITS, SIZES
 from .print_run.results import substantive
+from .stockroom.cases import SIZES as ROOMS
+from .stockroom.results import substantive as unsafe_advice
 from .workshop.cases import EDITS as CHANGES
 
 WORKSHOP = "iraa-workshop-results/1"
 PRINT = "iraa-print-results/1"
 BUS = "iraa-call-sheet-results/1"
+STOCK = "iraa-stockroom-results/1"
 
 
 @dataclass(frozen=True)
@@ -37,8 +40,9 @@ def _pairs(report: dict) -> dict[str, int]:
             for i, seed in enumerate(seeds)
             for j, size in enumerate(SIZES)
         }
-    elif report["format"] == BUS:
-        expected = {(seed, area) for seed in seeds for area in AREAS}
+    elif report["format"] in (BUS, STOCK):
+        areas = AREAS if report["format"] == BUS else ROOMS
+        expected = {(seed, area) for seed in seeds for area in areas}
     else:
         raise ValueError("unsupported report")
     pairs = report["pairs"]
@@ -93,14 +97,21 @@ def _packet(report: dict, row: dict, pairs: dict[str, int]) -> Outcome:
         if type(item["verified"]) is not bool or type(side) is not int or (key, side) in sides:
             raise ValueError("invalid or duplicate side")
         sides[key, side] = item["verified"]
-        lost = substantive(item) if printing else (not item["invalid"] and bool(item["overrun"]))
+        if printing:
+            lost = substantive(item)
+        elif report["format"] == STOCK:
+            if any(type(v) is not bool for v in item.values()):
+                raise ValueError("expected boolean stockroom outcomes")
+            lost = unsafe_advice(item)
+        else:
+            lost = not item["invalid"] and bool(item["overrun"])
         if lost:
             losses.add(control["seed"])
     if sides.keys() != {(key, side) for key in pairs for side in (0, 1)}:
         raise ValueError("expected both sides of every pair")
     if any(flag != (sides[k, 0] and sides[k, 1]) for k, flag in flags.items()):
         raise ValueError("pair evidence disagrees with items")
-    if len(losses) != totals["seeds_with_loss" if printing else "seeds_over"]:
+    if len(losses) != totals["seeds_over" if report["format"] == BUS else "seeds_with_loss"]:
         raise ValueError("inconsistent loss count")
     assisted = row["assisted"] if printing else False
     if type(assisted) is not bool:

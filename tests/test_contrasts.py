@@ -12,9 +12,12 @@ from iraa.domain import digest, encode
 from iraa.print_run import packets as press
 from iraa.print_run.desk import Planner
 from iraa.print_run.results import report as print_report
+from iraa.stockroom import packets as stock
+from iraa.stockroom.results import report as stock_report
 from iraa.workshop import study
 from iraa.workshop.report import report as workshop_report
 from tests.test_call_sheet_packets import answers
+from tests.test_stockroom_packets import SEEDS, write_answers
 from tests.test_workshop_study import operate
 
 
@@ -54,6 +57,23 @@ class ContrastTests(unittest.TestCase):
             replies[0][target.key] = "BFF" if label == "a" else None
             record(self.root, seal, label, replies)
         return bus_report(self.root, seal)
+
+    def test_stockroom_wrong_approvals_and_repaired_pairs(self):
+        seal = stock.prepare(self.root, SEEDS, ("exact", "approve", "extra"))["manifest_sha256"]
+        _, tasks = stock.verify(self.root, seal)
+        write_answers(self.root, tasks, seal, "approve", approve=True)
+        write_answers(self.root, tasks, seal, "exact")
+        write_answers(self.root, tasks, seal, "extra", extras=1)
+        source = stock_report(self.root, seal)
+        data = compare(source, ("approve", "exact"))
+        self.assertEqual(data["settings"]["approve"]["loss_seeds"], list(SEEDS))
+        self.assertEqual(data["settings"]["exact"]["loss_seeds"], [])
+        self.assertEqual(data["excluded"], {"extra": "departure"})
+        self.assertEqual(len(data["comparison"]["gained"]), 4)
+        self.assertEqual(data["primary"]["split_seeds"], list(SEEDS))
+        source["settings"]["approve"]["items"][0]["witness"] = 0
+        with self.assertRaisesRegex(ValueError, "boolean"):
+            compare(source)
 
     def test_equal_scores_hide_different_misses(self):
         source = self.buses()
