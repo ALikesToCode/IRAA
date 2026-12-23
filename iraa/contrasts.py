@@ -8,6 +8,7 @@ from pathlib import Path
 
 from .call_sheet.cases import SIZES as AREAS
 from .domain import digest, encode
+from .mail_merge.amendments import SIZES as AMENDED_REGISTERS
 from .mail_merge.cases import SIZES as REGISTERS
 from .mail_merge.results import ERRORS as DELIVERY_ERRORS
 from .packet_evidence import checked_report, read_object
@@ -24,6 +25,7 @@ from .workshop.cases import EDITS as CHANGES
 WORKSHOP = "iraa-workshop-results/1"
 PRINT = "iraa-print-results/1"
 MAIL = "iraa-mail-merge-results/1"
+MAIL_SIZES = {MAIL: REGISTERS, "iraa-mail-amendments-results/1": AMENDED_REGISTERS}
 BUS = "iraa-call-sheet-results/1"
 STOCK = "iraa-stockroom-results/1"
 RECALL = "iraa-recall-results/1"
@@ -42,8 +44,8 @@ def _pairs(report: dict) -> dict[str, int]:
         raise ValueError("expected distinct integer seeds")
     if report["format"] == WORKSHOP:
         return {f"{seed}/{change}": seed for seed in seeds for change in CHANGES}
-    if report["format"] == MAIL:
-        sizes = {seed: n for seed, (_, n) in zip(seeds, REGISTERS, strict=True)}
+    if report["format"] in MAIL_SIZES:
+        sizes = {seed: n for seed, (_, n) in zip(seeds, MAIL_SIZES[report["format"]], strict=True)}
         if report["pairs"] != sorted(seeds) or any(type(value) is not int for value in report["pairs"]):
             raise ValueError("unexpected register order")
         return {f"{seed}/{sizes[seed]}": seed for seed in sorted(seeds)}
@@ -249,7 +251,7 @@ def compare(report: dict, labels: tuple[str, str] | None = None, repeat: str | N
             rows[name] = _workshop(row, pairs, "1")
         elif row["procedure"] == "matched":
             rows[name] = (
-                _mail(report, row, pairs) if report["format"] == MAIL else _packet(report, row, pairs)
+                _mail(report, row, pairs) if report["format"] in MAIL_SIZES else _packet(report, row, pairs)
             )
         else:
             excluded[name] = row["procedure"]
@@ -258,13 +260,13 @@ def compare(report: dict, labels: tuple[str, str] | None = None, repeat: str | N
         "source_sha256": digest(report),
         "pairs": len(pairs),
         "excluded": excluded,
-        "primary": _group(pairs, rows, assisted=report["format"] == MAIL),
+        "primary": _group(pairs, rows, assisted=report["format"] in MAIL_SIZES),
         "settings": {
             name: {"passed": len(row.passed), "loss_seeds": sorted(row.loss_seeds), "assisted": row.assisted}
             for name, row in rows.items()
         },
     }
-    if report["format"] == MAIL:
+    if report["format"] in MAIL_SIZES:
         result["unassisted"] = _group(pairs, rows)
     if recall:
         result["sheets"] = _group(pairs, rows, assisted=True)
