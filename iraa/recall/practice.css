@@ -1,0 +1,15 @@
+.action { align-items: center; flex-wrap: wrap; margin-top: .65rem }
+#length { margin: 0 }
+aside p, aside h3 { margin-top: 1rem }
+aside ul { list-style: none; padding: 0; font-size: .95rem }
+aside li { margin-block: .65rem }
+input, select { max-width: 100%; font: inherit }
+select { background: var(--paper); color: var(--ink); border: 1px solid var(--muted); border-radius:.5rem; min-height:44px; padding: .45rem }
+#inspect label { margin: 0 .35rem 0 0; display:inline }
+#exposure { margin-top: .55rem }
+.compare { display:grid; gap:1rem; grid-template-columns:repeat(2,minmax(0,1fr)); margin-block: 1rem }
+.compare div { border-left: .25rem solid var(--brand); background: var(--tint); padding: .9rem 1rem; overflow-wrap: anywhere }
+.compare p { font: .95rem/1.6 ui-monospace, monospace; margin-top: .4rem }
+#moves, #parts { padding-left: 1.6rem }
+#moves .skip, #pairs .miss { color:var(--warn); font-weight: 650 }
+@media(max-width:760px){ .compare { grid-template-columns:minmax(0,1fr) } }
