@@ -7,7 +7,7 @@ import base64
 from hashlib import sha256
 from pathlib import Path
 
-from . import booking_kit, contingency_kit, release_kit, release_results, showcase_kit
+from . import attendance_kit, booking_kit, contingency_kit, release_kit, release_results, showcase_kit
 from .chat_page import write_or_verify
 from .domain import digest, encode
 from .packet_evidence import read_object
@@ -88,7 +88,12 @@ def reassignments() -> dict:
 
 
 def render(
-    folder: Path, *, practice_seed: int | None = None, reassignment: bool = False, bookings: bool = False
+    folder: Path,
+    *,
+    practice_seed: int | None = None,
+    reassignment: bool = False,
+    bookings: bool = False,
+    attendance: bool = False,
 ) -> str:
     base = Path(__file__).parent
     scripts = (
@@ -99,17 +104,23 @@ def render(
         "contingency_grade",
         "contingency_feedback",
         "booking_grade",
+        "attendance_grade",
         "compare_scores",
         "compare",
     )
     code = "\n".join((base / f"{name}.js").read_text(encoding="utf-8") for name in scripts)
     pin = base64.b64encode(sha256(code.encode()).digest()).decode()
+    if attendance and (bookings or reassignment or practice_seed is not None):
+        raise ValueError("attendance uses two fixed samples")
     if bookings and (reassignment or practice_seed is not None):
         raise ValueError("booking uses two fixed samples")
     if reassignment and practice_seed is not None:
         raise ValueError("reassignment uses two fixed samples")
-    if bookings:
-        sample = {"id": "bookings", "kit": booking_kit.dataset(("practice",)), "scores": {}}
+    if bookings or attendance:
+        name, build = (
+            ("bookings", booking_kit.dataset) if bookings else ("attendance", attendance_kit.dataset)
+        )
+        sample = {"id": name, "kit": build(("practice",)), "scores": {}}
         study = {"settings": {}, "order": [], "samples": [sample], "sources": {}}
     elif reassignment:
         study = reassignments()
@@ -138,6 +149,11 @@ def main(argv: list[str] | None = None) -> None:
         help="use the harder two-sample staffing test without reference scores",
     )
     source.add_argument(
+        "--attendance",
+        action="store_true",
+        help="verify repeat attendance claims without reference scores",
+    )
+    source.add_argument(
         "--bookings",
         action="store_true",
         help="check two samples of missing booking receipts without reference scores",
@@ -155,6 +171,7 @@ def main(argv: list[str] | None = None) -> None:
             practice_seed=args.practice_seed,
             reassignment=args.reassignment,
             bookings=args.bookings,
+            attendance=args.attendance,
         ).encode()
         write_or_verify(page, args.html, args.verify, "comparison")
     except (OSError, ValueError, TypeError) as exc:
@@ -162,6 +179,8 @@ def main(argv: list[str] | None = None) -> None:
     source_info = {"reports": SEALS} if args.practice_seed is None else {"practice_seed": args.practice_seed}
     if args.reassignment:
         source_info = {"reassignment": True}
+    if args.attendance:
+        source_info = {"attendance": True}
     if args.bookings:
         source_info = {"bookings": True}
     print(encode({"sha256": sha256(page).hexdigest(), **source_info}))

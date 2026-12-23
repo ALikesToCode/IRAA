@@ -46,4 +46,6 @@ test("one column per pair at every supported breakdown", () => {
   }}];
   assert.deepEqual(plain(pairColumns(mixed, "4")), [{ key:"a", index:0, title:"First" }]);
   assert.deepEqual(plain(pairColumns(mixed, "811")), [{ key:"b", index:0, title:"Second" }]);
+  mixed[0].kit.forms[0].tasks.left = { workflow: "a", width: 5, seed: 10007 };
+  assert.deepEqual(plain(pairColumns(mixed, "5")), [{ key:"a", index:0, title:"First" }]);
 });

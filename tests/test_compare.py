@@ -87,6 +87,34 @@ class CompareTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "seed"):
             compare.practice(2**53)
 
+    def test_attendance_checks_the_frozen_notices_and_keeps_the_key_local(self):
+        from iraa import attendance_packets
+
+        root = Path(self.enterContext(TemporaryDirectory()))
+        target = root / "attendance.html"
+        with redirect_stdout(io.StringIO()):
+            compare.main(["--attendance", "--html", str(target)])
+            compare.main(["--attendance", "--verify", str(target)])
+        (payload,) = re.findall(
+            r'<script type="application/json" id="study">(.*?)</script>', target.read_text()
+        )
+        data = json.loads(payload)
+        self.assertEqual((data["order"], data["sources"]), ([], {}))
+        (sample,) = data["samples"]
+        kit = sample["kit"]
+        self.assertEqual((sample["scores"], kit["role"], len(kit["titles"])), ({}, "attendance", 12))
+        manifest, files, decks = attendance_packets.study(("practice",))
+        self.assertEqual(kit["manifest_sha256"], digest(manifest))
+        for label, form, page in zip(attendance_packets.FILES, kit["forms"], decks, strict=True):
+            self.assertEqual(form["prompt"].encode(), files[label])
+            for t in page:
+                task = form["tasks"][t.item.key]
+                self.assertEqual(task["counts"], t.claim.evidence.counts)
+                self.assertEqual(task["goals"], [t.claim.goal()])
+                self.assertNotIn(task["workflow"], form["prompt"])
+        with self.assertRaisesRegex(ValueError, "attendance"):
+            compare.render(root, attendance=True, bookings=True)
+
     def test_bookings_use_the_four_original_documents_without_published_scores(self):
         from iraa import booking_packets
 

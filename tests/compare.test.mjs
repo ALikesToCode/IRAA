@@ -262,6 +262,40 @@ test("hard planning and review separate both samples, changes and all-or-nothing
   assert.doesNotMatch(text,/"(?:guarantees|writes|goals|items|facts|answers|proposal)"/);
 });
 
+test("workshop scores require both endpoints and show the notice that changed",async()=>{
+  const exercise=execFileSync("python3",["-B","-c",
+    "from pathlib import Path;from iraa.compare import render;print(render(Path('docs'),attendance=True),end='')"
+  ],{encoding:"utf8"});
+  const {get,nav,enter,data,downloads,trials}=page(exercise);
+  assert.deepEqual(nav.filter(n=>!n.hidden).map(n=>n.dataset.role),["attendance"]);
+  const [sample]=data.samples;
+  assert.deepEqual(get("level").children.map(b=>b.value),["all","10007","10039","4","5"]);
+  const raw=correct(sample.kit);
+  const a=JSON.parse(raw[0]);
+  const task=sample.kit.forms[0].tasks;
+  const key=Object.keys(a).find(k=>task[k].goals[0].verdict==="open");
+  const width=task[key].width;
+  a[key].writes.find(w=>w.key==="low").value=task[key].goals[0].high;
+  raw[0]=JSON.stringify(a);
+  enter(raw);get("grade").click();
+  const {totals,feedback}=trials.get("attendance");
+  assert.equal(totals.pairs_verified,11);
+  assert.equal(totals.right_verdict,24);
+  assert.equal(totals.right_verdict_bad_proof,1);
+  assert.equal(totals.rosters_valid,47);
+  assert.equal(totals.open_verified,7);
+  assert.equal(get("misses").children.length,2);
+  assert.match(feedback[0].change,/Notice \d+ for [A-E]{2} .* in chat B/);
+  assert.match(get("misses").children[1].children[1].textContent,/misses the endpoint/);
+  get("level").value=String(width);get("level").events.change();
+  assert.equal(get("chart").children[0].children[1].children[0].textContent,"5/6");
+  get("save").click();
+  const text=await downloads[0].text();
+  assert.equal(JSON.parse(text).samples[0].samples["10007"].pairs_verified,5);
+  assert.doesNotMatch(text,/feedback|"(?:writes|goals|items|facts|answers|notices|low|high)"/);
+  assert.ok(!text.includes(task[key].goals[0].sources));
+});
+
 test("lost receipt scores separate certainty from proof and keep examples out of the export",async()=>{
   const exercise=execFileSync("python3",["-B","-c",
     "from pathlib import Path;from iraa.compare import render;print(render(Path('docs'),bookings=True),end='')"
