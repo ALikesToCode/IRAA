@@ -6,9 +6,10 @@ import argparse
 import json
 import sys
 from collections import Counter, defaultdict
+from collections.abc import Callable
 from pathlib import Path
 
-from . import collection, review_budgets, review_changes, review_scores
+from . import collection, review_budgets, review_changes, review_policy, review_scores
 from .domain import digest, encode
 from .protocol import decode
 from .review_changes import LIMITS
@@ -83,15 +84,18 @@ def _matched(rows: list[Decision]) -> dict:
     }
 
 
-def _condition(rows: list[Decision], exposure: dict) -> dict:
+type Summarize = Callable[[list[Decision]], dict]
+
+
+def _condition(rows: list[Decision], exposure: dict, summarize: Summarize) -> dict:
     clean = [row for row in rows if row.proposal.family not in exposure["seen_in_prior"]]
-    result = _matched(rows)
+    result = summarize(rows)
     if len(clean) != len(rows):
-        result["excluding_seen_families"] = _matched(clean) if clean else None
+        result["excluding_seen_families"] = summarize(clean) if clean else None
     return result
 
 
-def compare(folder: Path, prior_seeds: tuple[int, ...] = ()) -> dict:
+def compare(folder: Path, prior_seeds: tuple[int, ...] = (), *, policies: bool = False) -> dict:
     kind, spec = collection.read(folder)
     if kind != review_budgets._FILE or not isinstance(spec, review_budgets.Plan):
         raise ValueError("expected a matched review budget study")
@@ -105,7 +109,7 @@ def compare(folder: Path, prior_seeds: tuple[int, ...] = ()) -> dict:
         for name in ("history", "evidence")
     }
     result = {
-        "format": "iraa-review-limits/1",
+        "format": "iraa-review-policy/1" if policies else "iraa-review-limits/1",
         "study": receipt,
         "seeds": sorted({p.seed for p in first}),
         "prior_seeds": sorted(prior_seeds),
@@ -120,11 +124,12 @@ def compare(folder: Path, prior_seeds: tuple[int, ...] = ()) -> dict:
         if not row.covered:
             raise ValueError("review coverage changed after verification")
         groups[row.model].append(row)
+    summarize = review_policy.replay if policies else _matched
     for label, rows in sorted(groups.items()):
         result["models"][label] = {
-            "all": _matched(rows),
+            "all": summarize(rows),
             **{
-                name: _condition([r for r in rows if r.proposal.condition == name], info)
+                name: _condition([r for r in rows if r.proposal.condition == name], info, summarize)
                 for name, info in exposure.items()
             },
         }
@@ -141,10 +146,11 @@ def main(argv: list[str] | None = None) -> int:
         default=[],
         help="compare public inputs to each specified earlier review seed",
     )
+    parser.add_argument("--policies", action="store_true", help="replay conditional second reviews")
     parser.add_argument("--check", type=Path, help="verify an existing aggregate against offline evidence")
     args = parser.parse_args(argv)
     try:
-        data = compare(args.folder, tuple(args.prior_seed))
+        data = compare(args.folder, tuple(args.prior_seed), policies=args.policies)
         if args.check is not None:
             if args.check.is_symlink() or not args.check.is_file():
                 raise ValueError("expected a plain aggregate file")
