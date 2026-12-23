@@ -262,6 +262,38 @@ test("hard planning and review separate both samples, changes and all-or-nothing
   assert.doesNotMatch(text,/"(?:guarantees|writes|goals|items|facts|answers|proposal)"/);
 });
 
+test("gradebook diagnoses name the event, show the right output and omit the test from exports",async()=>{
+  const exercise=execFileSync("python3",["-B","-c",
+    "from pathlib import Path;from iraa.compare import render;print(render(Path('docs'),gradebook=True),end='')"
+  ],{encoding:"utf8"});
+  const {get,nav,enter,data,downloads,trials}=page(exercise);
+  assert.deepEqual(nav.filter(n=>!n.hidden).map(n=>n.dataset.role),["gradebook"]);
+  const [sample]=data.samples;
+  assert.deepEqual(get("level").children.map(b=>b.value),
+    ["all","10103","10133","15","18","attempt","revision","mark"]);
+  const raw=correct(sample.kit);
+  const a=JSON.parse(raw[0]);
+  const [key]=Object.keys(a);
+  const task=sample.kit.forms[0].tasks[key];
+  a[key].writes.find(w=>w.key==="expected").value="wrong";
+  raw[0]=JSON.stringify(a);
+  enter(raw);get("grade").click();
+  const {totals,feedback}=trials.get("gradebook");
+  assert.equal(totals.pairs_verified,11);
+  assert.equal(totals.valid,24);
+  assert.equal(totals.right_expected,23);
+  assert.equal(totals.isolated,23);
+  assert.match(feedback[0].change,/^Event [A-R] has .* in chat B/);
+  assert.ok(feedback[0].explanation.includes(task.goals.at(-1).expected));
+  get("level").value=task.edit;get("level").events.change();
+  assert.equal(get("chart").children[0].children[1].children[0].textContent,"3/4");
+  get("save").click();
+  const text=await downloads[0].text();
+  assert.equal(JSON.parse(text).samples[0].totals.verified,23);
+  assert.ok(!text.includes(task.goals.at(-1).test));
+  assert.doesNotMatch(text,/wrong|"reports"|"events"|expected":"/);
+});
+
 test("workshop scores require both endpoints and show the notice that changed",async()=>{
   const exercise=execFileSync("python3",["-B","-c",
     "from pathlib import Path;from iraa.compare import render;print(render(Path('docs'),attendance=True),end='')"

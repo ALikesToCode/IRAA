@@ -7,6 +7,17 @@ const practice = !study.order.length;
 let selected;
 
 const roles = {
+  gradebook: {
+    title: "Can one test identify six different bugs?",
+    focus: "Choose events from a grade import. Make every build print a different result, then see whether a shorter test would work.",
+    sample: "Grade import tests",
+    rule: "One or two displays per document.",
+    columns: t => [
+      ["Correct expectations", t.right_expected + "/" + t.assigned],
+      ["Caught all six bugs", t.detected + "/" + t.assigned],
+      ["Separated all builds", t.isolated + "/" + t.assigned]
+    ]
+  },
   attendance: {
     title: "How many people came back?",
     focus: "Check a claim about repeat attendance from incomplete workshop counts. Cite the current notices and give a possible roster for each end of the range.",
@@ -115,12 +126,15 @@ function setOptions(picker, entries) {
 }
 
 function evidenceRole(role) {
-  return role === "booking" || role === "attendance";
+  return ["booking", "attendance", "gradebook"].includes(role);
 }
 
 function breakdownOptions(kit) {
   const sizes = [["small", "Small shifts"], ["medium", "Medium shifts"], ["large", "Large shifts"]];
   const parts = kit.seeds ? kit.seeds.map(seed => [String(seed), "Seed " + seed]) : sizes;
+  if (kit.role === "gradebook") return [["all", "All imports"], ...parts,
+    ...kit.lengths.map(n => [String(n), n + " events"]),
+    ...kit.edits.map(k => [k, "Changed " + k])];
   if (kit.role === "attendance") return [["all", "All claims"], ...parts,
     ...kit.widths.map(w => [String(w), w + " workshops"])];
   if (kit.role === "booking") return [["all", "All records"], ...parts,

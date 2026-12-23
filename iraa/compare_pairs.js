@@ -9,7 +9,7 @@ function pairColumns(packets, level) {
     }
     for (const [key, title] of Object.entries(kit.titles)) {
       const task = tasks.get(key);
-      const tags = [task.level, task.change, task.seed, task.depth, task.width];
+      const tags = [task.level, task.change, task.seed, task.depth, task.width, task.length, task.edit];
       if (level !== "all" && !tags.some(tag => String(tag) === level)) continue;
       const prefix = packets.length === 1 ? "" : kit.seed + " · ";
       columns.push({ index, key, title: prefix + title });

@@ -87,6 +87,34 @@ class CompareTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "seed"):
             compare.practice(2**53)
 
+    def test_gradebook_preserves_all_tied_goals_outside_the_prompt(self):
+        from iraa import gradebook_packets
+
+        root = Path(self.enterContext(TemporaryDirectory()))
+        target = root / "gradebook.html"
+        with redirect_stdout(io.StringIO()):
+            compare.main(["--gradebook", "--html", str(target)])
+            compare.main(["--gradebook", "--verify", str(target)])
+        (payload,) = re.findall(
+            r'<script type="application/json" id="study">(.*?)</script>', target.read_text()
+        )
+        data = json.loads(payload)
+        self.assertEqual((data["order"], data["sources"]), ([], {}))
+        (sample,) = data["samples"]
+        kit = sample["kit"]
+        self.assertEqual((sample["scores"], kit["role"], len(kit["titles"])), ({}, "gradebook", 12))
+        manifest, files, pages = gradebook_packets.study(("practice",))
+        self.assertEqual(kit["manifest_sha256"], digest(manifest))
+        for label, form, page in zip(gradebook_packets.FILES, kit["forms"], pages, strict=True):
+            self.assertEqual(form["prompt"].encode(), files[label])
+            for task in page:
+                goals = [task.subject.goal(test) for test in task.subject.solution.shortest]
+                self.assertEqual(form["tasks"][task.item.key]["goals"], goals)
+                for goal in goals:
+                    self.assertNotIn(goal["test"], form["prompt"])
+        with self.assertRaisesRegex(ValueError, "gradebook"):
+            compare.render(root, gradebook=True, practice_seed=0)
+
     def test_attendance_checks_the_frozen_notices_and_keeps_the_key_local(self):
         from iraa import attendance_packets
 
