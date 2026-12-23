@@ -1,0 +1,151 @@
+{
+  "checks": {
+    "counts": {
+      "coverage": {},
+      "graded": 0,
+      "planned": 0,
+      "ungraded": 0
+    },
+    "runs": {}
+  },
+  "format": "iraa-collection/2",
+  "retrieval": {
+    "counts": {
+      "coverage": {
+        "finished": 192
+      },
+      "graded": 192,
+      "planned": 192,
+      "ungraded": 0
+    },
+    "runs": {
+      "compatible-records-7300": {
+        "coverage": {
+          "finished": 96
+        },
+        "planned": 96,
+        "plans": [
+          "df6bb5eb02d73f91e3fb13def495d8a33cec733df42a86f365b3f77df9490adf"
+        ],
+        "receipt_sha256": "fd5e19d5af258c4072840743b8eaad548df293b07f2b744303f778e359fa70aa",
+        "ungraded": 0
+      },
+      "native-records-7300": {
+        "coverage": {
+          "finished": 96
+        },
+        "planned": 96,
+        "plans": [
+          "7ce4f224e96fcf18582dafd60f0f679120e0327d3dbb562318b579f1bdc402ae"
+        ],
+        "receipt_sha256": "3c13ec576f76f9c66540eecaf4272e498a17494896ae70e4093dfde71721afd6",
+        "ungraded": 0
+      }
+    },
+    "unit": "pair_batch"
+  },
+  "studies": {
+    "counts": {
+      "coverage": {
+        "budget": 8,
+        "finished": 8968,
+        "interrupted": 2,
+        "malformed": 2832
+      },
+      "graded": 11808,
+      "planned": 11810,
+      "ungraded": 2
+    },
+    "runs": {
+      "chat-interface-8219": {
+        "coverage": {
+          "finished": 86
+        },
+        "planned": 86,
+        "plans": [
+          "6646eef8a5ce7a47a8529be690919337c7b7c644544524cc8e40f77a9e378872",
+          "c66691ec934ba449c2302ee2cd05e0fdbfb49c9df33041b2cb043d0c128c2b71"
+        ],
+        "receipt_sha256": "7c5941f47fb7e0ec038e0fd0ff9b2b9d403a052fe2038e0f2e6919279f299edd",
+        "ungraded": 0
+      },
+      "local-discovery-6001": {
+        "coverage": {
+          "finished": 2078,
+          "interrupted": 2,
+          "malformed": 758
+        },
+        "partial_results_sha256": "731a7863bb58e0421eba77098eb9c61913e7c136f67721f234189b6ee3f4fd8e",
+        "planned": 2838,
+        "plans": [
+          "de8bfec6e284e160c892c45ca9b3e6e43676dad4c5a12d6a6f54da2dbe46a980",
+          "b12129367eea9097a0f2790a369ea8017995f8bba51c46c786b5e82354c19c23"
+        ],
+        "ungraded": 2
+      },
+      "local-discovery-6301": {
+        "coverage": {
+          "finished": 2098,
+          "malformed": 740
+        },
+        "planned": 2838,
+        "plans": [
+          "c6bab1381680ce4c60a95b84b81bdf959264133a6b5a9a3c8d0406e264989eb5",
+          "7822193511f8d5dfb8774ac4c1db387d92e950e173f0eddcb6f7d17cb107bdf2"
+        ],
+        "receipt_sha256": "f7efc3171c33f68224a4ee7b1a1b65414dfacca649571deaf630dc3b2da6395e",
+        "ungraded": 0
+      },
+      "local-review-6901": {
+        "coverage": {
+          "budget": 3,
+          "finished": 1858,
+          "malformed": 603
+        },
+        "planned": 2464,
+        "plans": [
+          "ba0391df111a04a06aac2dffab10360a303cbaffbf43da305fd4cdeaa926486d"
+        ],
+        "receipt_sha256": "a88da4a6a45964048d241b991b64ada1b69aac5fc92671cbc54c67956b415e41",
+        "ungraded": 0
+      },
+      "local-transfer-6701": {
+        "coverage": {
+          "budget": 5,
+          "finished": 655
+        },
+        "planned": 660,
+        "plans": [
+          "2cc57d8c1b95cb1bade303b1fffc900c0afbe01014296ab941bb9607987674f8"
+        ],
+        "receipt_sha256": "6278c0f07695de5289a2acd24e6c19893f3e891c73a1c3f2249b2242077000f9",
+        "ungraded": 0
+      },
+      "local-validation-6601": {
+        "coverage": {
+          "finished": 2107,
+          "malformed": 731
+        },
+        "planned": 2838,
+        "plans": [
+          "9477b78082353a2d7a11af7b1226dcfba70943ee7d66a6ef1781d8bd3cff3038",
+          "958f7d15bfca39fb8ce6249c4776d2befb489d4c16d8b633c80be4c772ffe518"
+        ],
+        "receipt_sha256": "00e3b20de6bacb801e075e669141c219d93c98c19f84e65a14906ab1f953184a",
+        "ungraded": 0
+      },
+      "native-interface-8219": {
+        "coverage": {
+          "finished": 86
+        },
+        "planned": 86,
+        "plans": [
+          "54e14cd6b6f801e792f8821a48367dcf778809944ca73b0b304ff83d8810ff85",
+          "f8dbd528569297158156de4ee50ab4343db0af868f1ee2d32879b9e3d5b89d34"
+        ],
+        "receipt_sha256": "bef80ab2eddb3b73be6f075f8eeb90697c16529ec7443f58fcaf912ab9122075",
+        "ungraded": 0
+      }
+    }
+  }
+}

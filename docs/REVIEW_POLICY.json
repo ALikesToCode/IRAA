@@ -1,0 +1,3907 @@
+{
+  "format": "iraa-review-policy/1",
+  "inputs": {
+    "evidence": {
+      "assigned": 56,
+      "distinct": 56,
+      "seen_in_prior": {
+        "errands": 4,
+        "fleet-route": 4,
+        "hindi": 2
+      }
+    },
+    "history": {
+      "assigned": 56,
+      "distinct": 56,
+      "seen_in_prior": {}
+    }
+  },
+  "models": {
+    "gemma3:4b@default": {
+      "all": {
+        "long": {
+          "abstain": 0,
+          "false_accept": 46,
+          "false_reject": 10,
+          "no_verdict": 0,
+          "pairs_verified": 3,
+          "usage": {
+            "calls": 112,
+            "elapsed_ms": 124879,
+            "input_tokens": 59754,
+            "output_tokens": 6352,
+            "unmetered": 0
+          },
+          "verified": 56
+        },
+        "pairs": 56,
+        "repeat_unless_rejected": {
+          "abstain": 0,
+          "extra_calls": 91,
+          "false_accept": 45,
+          "false_reject": 10,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -5186,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 3,
+          "qualifies": false,
+          "usage": {
+            "calls": 203,
+            "elapsed_ms": 233437,
+            "input_tokens": 108767,
+            "output_tokens": 11538,
+            "unmetered": 0
+          },
+          "verified": 57
+        },
+        "repeat_unresolved": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 45,
+          "false_reject": 10,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -28,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 3,
+          "qualifies": false,
+          "usage": {
+            "calls": 112,
+            "elapsed_ms": 131981,
+            "input_tokens": 59754,
+            "output_tokens": 6380,
+            "unmetered": 0
+          },
+          "verified": 57
+        },
+        "short": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 45,
+          "false_reject": 10,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -28,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 3,
+          "qualifies": false,
+          "usage": {
+            "calls": 112,
+            "elapsed_ms": 131981,
+            "input_tokens": 59754,
+            "output_tokens": 6380,
+            "unmetered": 0
+          },
+          "verified": 57
+        }
+      },
+      "evidence": {
+        "excluding_seen_families": {
+          "long": {
+            "abstain": 0,
+            "false_accept": 16,
+            "false_reject": 6,
+            "no_verdict": 0,
+            "pairs_verified": 1,
+            "usage": {
+              "calls": 44,
+              "elapsed_ms": 46612,
+              "input_tokens": 19886,
+              "output_tokens": 2369,
+              "unmetered": 0
+            },
+            "verified": 22
+          },
+          "pairs": 22,
+          "repeat_unless_rejected": {
+            "abstain": 0,
+            "extra_calls": 32,
+            "false_accept": 16,
+            "false_reject": 6,
+            "new_false_accept": 0,
+            "new_false_reject": 0,
+            "new_unresolved": 0,
+            "no_verdict": 0,
+            "output_saved": -1735,
+            "pairs_gained": 0,
+            "pairs_lost": 0,
+            "pairs_verified": 1,
+            "qualifies": false,
+            "usage": {
+              "calls": 76,
+              "elapsed_ms": 87846,
+              "input_tokens": 34392,
+              "output_tokens": 4104,
+              "unmetered": 0
+            },
+            "verified": 22
+          },
+          "repeat_unresolved": {
+            "abstain": 0,
+            "extra_calls": 0,
+            "false_accept": 16,
+            "false_reject": 6,
+            "new_false_accept": 0,
+            "new_false_reject": 0,
+            "new_unresolved": 0,
+            "no_verdict": 0,
+            "output_saved": 10,
+            "pairs_gained": 0,
+            "pairs_lost": 0,
+            "pairs_verified": 1,
+            "qualifies": true,
+            "usage": {
+              "calls": 44,
+              "elapsed_ms": 53667,
+              "input_tokens": 19886,
+              "output_tokens": 2359,
+              "unmetered": 0
+            },
+            "verified": 22
+          },
+          "short": {
+            "abstain": 0,
+            "extra_calls": 0,
+            "false_accept": 16,
+            "false_reject": 6,
+            "new_false_accept": 0,
+            "new_false_reject": 0,
+            "new_unresolved": 0,
+            "no_verdict": 0,
+            "output_saved": 10,
+            "pairs_gained": 0,
+            "pairs_lost": 0,
+            "pairs_verified": 1,
+            "qualifies": true,
+            "usage": {
+              "calls": 44,
+              "elapsed_ms": 53667,
+              "input_tokens": 19886,
+              "output_tokens": 2359,
+              "unmetered": 0
+            },
+            "verified": 22
+          }
+        },
+        "long": {
+          "abstain": 0,
+          "false_accept": 22,
+          "false_reject": 6,
+          "no_verdict": 0,
+          "pairs_verified": 1,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 56670,
+            "input_tokens": 25484,
+            "output_tokens": 2835,
+            "unmetered": 0
+          },
+          "verified": 28
+        },
+        "pairs": 28,
+        "repeat_unless_rejected": {
+          "abstain": 0,
+          "extra_calls": 44,
+          "false_accept": 22,
+          "false_reject": 6,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -2198,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 1,
+          "qualifies": false,
+          "usage": {
+            "calls": 100,
+            "elapsed_ms": 107952,
+            "input_tokens": 45588,
+            "output_tokens": 5033,
+            "unmetered": 0
+          },
+          "verified": 28
+        },
+        "repeat_unresolved": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 22,
+          "false_reject": 6,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": 13,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 1,
+          "qualifies": true,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 63715,
+            "input_tokens": 25484,
+            "output_tokens": 2822,
+            "unmetered": 0
+          },
+          "verified": 28
+        },
+        "short": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 22,
+          "false_reject": 6,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": 13,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 1,
+          "qualifies": true,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 63715,
+            "input_tokens": 25484,
+            "output_tokens": 2822,
+            "unmetered": 0
+          },
+          "verified": 28
+        }
+      },
+      "history": {
+        "long": {
+          "abstain": 0,
+          "false_accept": 24,
+          "false_reject": 4,
+          "no_verdict": 0,
+          "pairs_verified": 2,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 68209,
+            "input_tokens": 34270,
+            "output_tokens": 3517,
+            "unmetered": 0
+          },
+          "verified": 28
+        },
+        "pairs": 28,
+        "repeat_unless_rejected": {
+          "abstain": 0,
+          "extra_calls": 47,
+          "false_accept": 23,
+          "false_reject": 4,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -2988,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 2,
+          "qualifies": false,
+          "usage": {
+            "calls": 103,
+            "elapsed_ms": 125485,
+            "input_tokens": 63179,
+            "output_tokens": 6505,
+            "unmetered": 0
+          },
+          "verified": 29
+        },
+        "repeat_unresolved": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 23,
+          "false_reject": 4,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -41,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 2,
+          "qualifies": false,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 68266,
+            "input_tokens": 34270,
+            "output_tokens": 3558,
+            "unmetered": 0
+          },
+          "verified": 29
+        },
+        "short": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 23,
+          "false_reject": 4,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -41,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 2,
+          "qualifies": false,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 68266,
+            "input_tokens": 34270,
+            "output_tokens": 3558,
+            "unmetered": 0
+          },
+          "verified": 29
+        }
+      }
+    },
+    "gemma4:e2b@off": {
+      "all": {
+        "long": {
+          "abstain": 0,
+          "false_accept": 40,
+          "false_reject": 15,
+          "no_verdict": 0,
+          "pairs_verified": 4,
+          "usage": {
+            "calls": 112,
+            "elapsed_ms": 174058,
+            "input_tokens": 59530,
+            "output_tokens": 7664,
+            "unmetered": 0
+          },
+          "verified": 57
+        },
+        "pairs": 56,
+        "repeat_unless_rejected": {
+          "abstain": 0,
+          "extra_calls": 83,
+          "false_accept": 40,
+          "false_reject": 15,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -5327,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 4,
+          "qualifies": false,
+          "usage": {
+            "calls": 195,
+            "elapsed_ms": 297362,
+            "input_tokens": 104038,
+            "output_tokens": 12991,
+            "unmetered": 0
+          },
+          "verified": 57
+        },
+        "repeat_unresolved": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 41,
+          "false_reject": 14,
+          "new_false_accept": 1,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -76,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 4,
+          "qualifies": false,
+          "usage": {
+            "calls": 112,
+            "elapsed_ms": 177877,
+            "input_tokens": 59530,
+            "output_tokens": 7740,
+            "unmetered": 0
+          },
+          "verified": 57
+        },
+        "short": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 41,
+          "false_reject": 14,
+          "new_false_accept": 1,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -76,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 4,
+          "qualifies": false,
+          "usage": {
+            "calls": 112,
+            "elapsed_ms": 177877,
+            "input_tokens": 59530,
+            "output_tokens": 7740,
+            "unmetered": 0
+          },
+          "verified": 57
+        }
+      },
+      "evidence": {
+        "excluding_seen_families": {
+          "long": {
+            "abstain": 0,
+            "false_accept": 15,
+            "false_reject": 6,
+            "no_verdict": 0,
+            "pairs_verified": 3,
+            "usage": {
+              "calls": 44,
+              "elapsed_ms": 61915,
+              "input_tokens": 19798,
+              "output_tokens": 3037,
+              "unmetered": 0
+            },
+            "verified": 23
+          },
+          "pairs": 22,
+          "repeat_unless_rejected": {
+            "abstain": 0,
+            "extra_calls": 31,
+            "false_accept": 15,
+            "false_reject": 6,
+            "new_false_accept": 0,
+            "new_false_reject": 0,
+            "new_unresolved": 0,
+            "no_verdict": 0,
+            "output_saved": -1816,
+            "pairs_gained": 0,
+            "pairs_lost": 0,
+            "pairs_verified": 3,
+            "qualifies": false,
+            "usage": {
+              "calls": 75,
+              "elapsed_ms": 102997,
+              "input_tokens": 33896,
+              "output_tokens": 4853,
+              "unmetered": 0
+            },
+            "verified": 23
+          },
+          "repeat_unresolved": {
+            "abstain": 0,
+            "extra_calls": 0,
+            "false_accept": 15,
+            "false_reject": 6,
+            "new_false_accept": 0,
+            "new_false_reject": 0,
+            "new_unresolved": 0,
+            "no_verdict": 0,
+            "output_saved": 18,
+            "pairs_gained": 0,
+            "pairs_lost": 0,
+            "pairs_verified": 3,
+            "qualifies": true,
+            "usage": {
+              "calls": 44,
+              "elapsed_ms": 67371,
+              "input_tokens": 19798,
+              "output_tokens": 3019,
+              "unmetered": 0
+            },
+            "verified": 23
+          },
+          "short": {
+            "abstain": 0,
+            "extra_calls": 0,
+            "false_accept": 15,
+            "false_reject": 6,
+            "new_false_accept": 0,
+            "new_false_reject": 0,
+            "new_unresolved": 0,
+            "no_verdict": 0,
+            "output_saved": 18,
+            "pairs_gained": 0,
+            "pairs_lost": 0,
+            "pairs_verified": 3,
+            "qualifies": true,
+            "usage": {
+              "calls": 44,
+              "elapsed_ms": 67371,
+              "input_tokens": 19798,
+              "output_tokens": 3019,
+              "unmetered": 0
+            },
+            "verified": 23
+          }
+        },
+        "long": {
+          "abstain": 0,
+          "false_accept": 19,
+          "false_reject": 8,
+          "no_verdict": 0,
+          "pairs_verified": 3,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 73216,
+            "input_tokens": 25372,
+            "output_tokens": 3582,
+            "unmetered": 0
+          },
+          "verified": 29
+        },
+        "pairs": 28,
+        "repeat_unless_rejected": {
+          "abstain": 0,
+          "extra_calls": 39,
+          "false_accept": 19,
+          "false_reject": 8,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -2092,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 3,
+          "qualifies": false,
+          "usage": {
+            "calls": 95,
+            "elapsed_ms": 124834,
+            "input_tokens": 43104,
+            "output_tokens": 5674,
+            "unmetered": 0
+          },
+          "verified": 29
+        },
+        "repeat_unresolved": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 19,
+          "false_reject": 8,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": 19,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 3,
+          "qualifies": true,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 81193,
+            "input_tokens": 25372,
+            "output_tokens": 3563,
+            "unmetered": 0
+          },
+          "verified": 29
+        },
+        "short": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 19,
+          "false_reject": 8,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": 19,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 3,
+          "qualifies": true,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 81193,
+            "input_tokens": 25372,
+            "output_tokens": 3563,
+            "unmetered": 0
+          },
+          "verified": 29
+        }
+      },
+      "history": {
+        "long": {
+          "abstain": 0,
+          "false_accept": 21,
+          "false_reject": 7,
+          "no_verdict": 0,
+          "pairs_verified": 1,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 100842,
+            "input_tokens": 34158,
+            "output_tokens": 4082,
+            "unmetered": 0
+          },
+          "verified": 28
+        },
+        "pairs": 28,
+        "repeat_unless_rejected": {
+          "abstain": 0,
+          "extra_calls": 44,
+          "false_accept": 21,
+          "false_reject": 7,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -3235,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 1,
+          "qualifies": false,
+          "usage": {
+            "calls": 100,
+            "elapsed_ms": 172528,
+            "input_tokens": 60934,
+            "output_tokens": 7317,
+            "unmetered": 0
+          },
+          "verified": 28
+        },
+        "repeat_unresolved": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 22,
+          "false_reject": 6,
+          "new_false_accept": 1,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -95,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 1,
+          "qualifies": false,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 96684,
+            "input_tokens": 34158,
+            "output_tokens": 4177,
+            "unmetered": 0
+          },
+          "verified": 28
+        },
+        "short": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 22,
+          "false_reject": 6,
+          "new_false_accept": 1,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -95,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 1,
+          "qualifies": false,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 96684,
+            "input_tokens": 34158,
+            "output_tokens": 4177,
+            "unmetered": 0
+          },
+          "verified": 28
+        }
+      }
+    },
+    "gemma4:e2b@on": {
+      "all": {
+        "long": {
+          "abstain": 0,
+          "false_accept": 47,
+          "false_reject": 10,
+          "no_verdict": 0,
+          "pairs_verified": 5,
+          "usage": {
+            "calls": 112,
+            "elapsed_ms": 1332389,
+            "input_tokens": 59754,
+            "output_tokens": 126926,
+            "unmetered": 0
+          },
+          "verified": 55
+        },
+        "pairs": 56,
+        "repeat_unless_rejected": {
+          "abstain": 0,
+          "extra_calls": 102,
+          "false_accept": 46,
+          "false_reject": 12,
+          "new_false_accept": 0,
+          "new_false_reject": 2,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -97858,
+          "pairs_gained": 0,
+          "pairs_lost": 1,
+          "pairs_verified": 4,
+          "qualifies": false,
+          "usage": {
+            "calls": 214,
+            "elapsed_ms": 2276752,
+            "input_tokens": 114841,
+            "output_tokens": 224784,
+            "unmetered": 0
+          },
+          "verified": 54
+        },
+        "repeat_unresolved": {
+          "abstain": 0,
+          "extra_calls": 60,
+          "false_accept": 47,
+          "false_reject": 11,
+          "new_false_accept": 1,
+          "new_false_reject": 2,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -60112,
+          "pairs_gained": 0,
+          "pairs_lost": 2,
+          "pairs_verified": 3,
+          "qualifies": false,
+          "usage": {
+            "calls": 172,
+            "elapsed_ms": 1803004,
+            "input_tokens": 93574,
+            "output_tokens": 187038,
+            "unmetered": 0
+          },
+          "verified": 54
+        },
+        "short": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 21,
+          "false_reject": 5,
+          "new_false_accept": 1,
+          "new_false_reject": 2,
+          "new_unresolved": 60,
+          "no_verdict": 60,
+          "output_saved": 21688,
+          "pairs_gained": 0,
+          "pairs_lost": 3,
+          "pairs_verified": 2,
+          "qualifies": false,
+          "usage": {
+            "calls": 112,
+            "elapsed_ms": 1022422,
+            "input_tokens": 59754,
+            "output_tokens": 105238,
+            "unmetered": 0
+          },
+          "verified": 26
+        }
+      },
+      "evidence": {
+        "excluding_seen_families": {
+          "long": {
+            "abstain": 0,
+            "false_accept": 17,
+            "false_reject": 5,
+            "no_verdict": 0,
+            "pairs_verified": 3,
+            "usage": {
+              "calls": 44,
+              "elapsed_ms": 393400,
+              "input_tokens": 19886,
+              "output_tokens": 40258,
+              "unmetered": 0
+            },
+            "verified": 22
+          },
+          "pairs": 22,
+          "repeat_unless_rejected": {
+            "abstain": 0,
+            "extra_calls": 36,
+            "false_accept": 16,
+            "false_reject": 6,
+            "new_false_accept": 0,
+            "new_false_reject": 1,
+            "new_unresolved": 0,
+            "no_verdict": 0,
+            "output_saved": -32281,
+            "pairs_gained": 0,
+            "pairs_lost": 0,
+            "pairs_verified": 3,
+            "qualifies": false,
+            "usage": {
+              "calls": 80,
+              "elapsed_ms": 676063,
+              "input_tokens": 36247,
+              "output_tokens": 72539,
+              "unmetered": 0
+            },
+            "verified": 22
+          },
+          "repeat_unresolved": {
+            "abstain": 0,
+            "extra_calls": 9,
+            "false_accept": 17,
+            "false_reject": 5,
+            "new_false_accept": 1,
+            "new_false_reject": 1,
+            "new_unresolved": 0,
+            "no_verdict": 0,
+            "output_saved": -9111,
+            "pairs_gained": 0,
+            "pairs_lost": 1,
+            "pairs_verified": 2,
+            "qualifies": false,
+            "usage": {
+              "calls": 53,
+              "elapsed_ms": 417858,
+              "input_tokens": 23913,
+              "output_tokens": 49369,
+              "unmetered": 0
+            },
+            "verified": 22
+          },
+          "short": {
+            "abstain": 0,
+            "extra_calls": 0,
+            "false_accept": 14,
+            "false_reject": 4,
+            "new_false_accept": 1,
+            "new_false_reject": 1,
+            "new_unresolved": 9,
+            "no_verdict": 9,
+            "output_saved": 1986,
+            "pairs_gained": 0,
+            "pairs_lost": 1,
+            "pairs_verified": 2,
+            "qualifies": false,
+            "usage": {
+              "calls": 44,
+              "elapsed_ms": 335421,
+              "input_tokens": 19886,
+              "output_tokens": 38272,
+              "unmetered": 0
+            },
+            "verified": 17
+          }
+        },
+        "long": {
+          "abstain": 0,
+          "false_accept": 22,
+          "false_reject": 6,
+          "no_verdict": 0,
+          "pairs_verified": 3,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 586907,
+            "input_tokens": 25484,
+            "output_tokens": 57238,
+            "unmetered": 0
+          },
+          "verified": 28
+        },
+        "pairs": 28,
+        "repeat_unless_rejected": {
+          "abstain": 0,
+          "extra_calls": 48,
+          "false_accept": 21,
+          "false_reject": 7,
+          "new_false_accept": 0,
+          "new_false_reject": 1,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -44322,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 3,
+          "qualifies": false,
+          "usage": {
+            "calls": 104,
+            "elapsed_ms": 978701,
+            "input_tokens": 47443,
+            "output_tokens": 101560,
+            "unmetered": 0
+          },
+          "verified": 28
+        },
+        "repeat_unresolved": {
+          "abstain": 0,
+          "extra_calls": 18,
+          "false_accept": 22,
+          "false_reject": 6,
+          "new_false_accept": 1,
+          "new_false_reject": 1,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -18298,
+          "pairs_gained": 0,
+          "pairs_lost": 1,
+          "pairs_verified": 2,
+          "qualifies": false,
+          "usage": {
+            "calls": 74,
+            "elapsed_ms": 644184,
+            "input_tokens": 33687,
+            "output_tokens": 75536,
+            "unmetered": 0
+          },
+          "verified": 28
+        },
+        "short": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 16,
+          "false_reject": 4,
+          "new_false_accept": 1,
+          "new_false_reject": 1,
+          "new_unresolved": 18,
+          "no_verdict": 18,
+          "output_saved": 6925,
+          "pairs_gained": 0,
+          "pairs_lost": 1,
+          "pairs_verified": 2,
+          "qualifies": false,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 444552,
+            "input_tokens": 25484,
+            "output_tokens": 50313,
+            "unmetered": 0
+          },
+          "verified": 18
+        }
+      },
+      "history": {
+        "long": {
+          "abstain": 0,
+          "false_accept": 25,
+          "false_reject": 4,
+          "no_verdict": 0,
+          "pairs_verified": 2,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 745482,
+            "input_tokens": 34270,
+            "output_tokens": 69688,
+            "unmetered": 0
+          },
+          "verified": 27
+        },
+        "pairs": 28,
+        "repeat_unless_rejected": {
+          "abstain": 0,
+          "extra_calls": 54,
+          "false_accept": 25,
+          "false_reject": 5,
+          "new_false_accept": 0,
+          "new_false_reject": 1,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -53536,
+          "pairs_gained": 0,
+          "pairs_lost": 1,
+          "pairs_verified": 1,
+          "qualifies": false,
+          "usage": {
+            "calls": 110,
+            "elapsed_ms": 1298051,
+            "input_tokens": 67398,
+            "output_tokens": 123224,
+            "unmetered": 0
+          },
+          "verified": 26
+        },
+        "repeat_unresolved": {
+          "abstain": 0,
+          "extra_calls": 42,
+          "false_accept": 25,
+          "false_reject": 5,
+          "new_false_accept": 0,
+          "new_false_reject": 1,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -41814,
+          "pairs_gained": 0,
+          "pairs_lost": 1,
+          "pairs_verified": 1,
+          "qualifies": false,
+          "usage": {
+            "calls": 98,
+            "elapsed_ms": 1158820,
+            "input_tokens": 59887,
+            "output_tokens": 111502,
+            "unmetered": 0
+          },
+          "verified": 26
+        },
+        "short": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 5,
+          "false_reject": 1,
+          "new_false_accept": 0,
+          "new_false_reject": 1,
+          "new_unresolved": 42,
+          "no_verdict": 42,
+          "output_saved": 14763,
+          "pairs_gained": 0,
+          "pairs_lost": 2,
+          "pairs_verified": 0,
+          "qualifies": false,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 577870,
+            "input_tokens": 34270,
+            "output_tokens": 54925,
+            "unmetered": 0
+          },
+          "verified": 8
+        }
+      }
+    },
+    "gpt-oss:20b@high": {
+      "all": {
+        "long": {
+          "abstain": 0,
+          "false_accept": 20,
+          "false_reject": 3,
+          "no_verdict": 48,
+          "pairs_verified": 5,
+          "usage": {
+            "calls": 112,
+            "elapsed_ms": 6246324,
+            "input_tokens": 64293,
+            "output_tokens": 342089,
+            "unmetered": 1
+          },
+          "verified": 41
+        },
+        "pairs": 56,
+        "repeat_unless_rejected": {
+          "abstain": 0,
+          "extra_calls": 112,
+          "false_accept": 20,
+          "false_reject": 3,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 48,
+          "output_saved": null,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 5,
+          "qualifies": false,
+          "usage": {
+            "calls": 224,
+            "elapsed_ms": 8364388,
+            "input_tokens": 129223,
+            "output_tokens": 456417,
+            "unmetered": 1
+          },
+          "verified": 41
+        },
+        "repeat_unresolved": {
+          "abstain": 0,
+          "extra_calls": 109,
+          "false_accept": 21,
+          "false_reject": 3,
+          "new_false_accept": 1,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 46,
+          "output_saved": null,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 5,
+          "qualifies": false,
+          "usage": {
+            "calls": 221,
+            "elapsed_ms": 8201971,
+            "input_tokens": 127474,
+            "output_tokens": 447432,
+            "unmetered": 1
+          },
+          "verified": 42
+        },
+        "short": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 1,
+          "false_reject": 0,
+          "new_false_accept": 1,
+          "new_false_reject": 0,
+          "new_unresolved": 63,
+          "no_verdict": 109,
+          "output_saved": null,
+          "pairs_gained": 0,
+          "pairs_lost": 5,
+          "pairs_verified": 0,
+          "qualifies": false,
+          "usage": {
+            "calls": 112,
+            "elapsed_ms": 2118064,
+            "input_tokens": 64930,
+            "output_tokens": 114328,
+            "unmetered": 0
+          },
+          "verified": 2
+        }
+      },
+      "evidence": {
+        "excluding_seen_families": {
+          "long": {
+            "abstain": 0,
+            "false_accept": 8,
+            "false_reject": 1,
+            "no_verdict": 17,
+            "pairs_verified": 1,
+            "usage": {
+              "calls": 44,
+              "elapsed_ms": 2139593,
+              "input_tokens": 22308,
+              "output_tokens": 118966,
+              "unmetered": 0
+            },
+            "verified": 18
+          },
+          "pairs": 22,
+          "repeat_unless_rejected": {
+            "abstain": 0,
+            "extra_calls": 44,
+            "false_accept": 8,
+            "false_reject": 1,
+            "new_false_accept": 0,
+            "new_false_reject": 0,
+            "new_unresolved": 0,
+            "no_verdict": 17,
+            "output_saved": -44828,
+            "pairs_gained": 0,
+            "pairs_lost": 0,
+            "pairs_verified": 1,
+            "qualifies": false,
+            "usage": {
+              "calls": 88,
+              "elapsed_ms": 2990353,
+              "input_tokens": 44616,
+              "output_tokens": 163794,
+              "unmetered": 0
+            },
+            "verified": 18
+          },
+          "repeat_unresolved": {
+            "abstain": 0,
+            "extra_calls": 42,
+            "false_accept": 9,
+            "false_reject": 1,
+            "new_false_accept": 1,
+            "new_false_reject": 0,
+            "new_unresolved": 0,
+            "no_verdict": 16,
+            "output_saved": -39939,
+            "pairs_gained": 0,
+            "pairs_lost": 0,
+            "pairs_verified": 1,
+            "qualifies": false,
+            "usage": {
+              "calls": 86,
+              "elapsed_ms": 2899178,
+              "input_tokens": 43398,
+              "output_tokens": 158905,
+              "unmetered": 0
+            },
+            "verified": 18
+          },
+          "short": {
+            "abstain": 0,
+            "extra_calls": 0,
+            "false_accept": 1,
+            "false_reject": 0,
+            "new_false_accept": 1,
+            "new_false_reject": 0,
+            "new_unresolved": 26,
+            "no_verdict": 42,
+            "output_saved": 74138,
+            "pairs_gained": 0,
+            "pairs_lost": 1,
+            "pairs_verified": 0,
+            "qualifies": false,
+            "usage": {
+              "calls": 44,
+              "elapsed_ms": 850760,
+              "input_tokens": 22308,
+              "output_tokens": 44828,
+              "unmetered": 0
+            },
+            "verified": 1
+          }
+        },
+        "long": {
+          "abstain": 0,
+          "false_accept": 10,
+          "false_reject": 1,
+          "no_verdict": 22,
+          "pairs_verified": 2,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 2848867,
+            "input_tokens": 28564,
+            "output_tokens": 158805,
+            "unmetered": 0
+          },
+          "verified": 23
+        },
+        "pairs": 28,
+        "repeat_unless_rejected": {
+          "abstain": 0,
+          "extra_calls": 56,
+          "false_accept": 10,
+          "false_reject": 1,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 22,
+          "output_saved": -56984,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 2,
+          "qualifies": false,
+          "usage": {
+            "calls": 112,
+            "elapsed_ms": 3917727,
+            "input_tokens": 57128,
+            "output_tokens": 215789,
+            "unmetered": 0
+          },
+          "verified": 23
+        },
+        "repeat_unresolved": {
+          "abstain": 0,
+          "extra_calls": 53,
+          "false_accept": 11,
+          "false_reject": 1,
+          "new_false_accept": 1,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 20,
+          "output_saved": -47999,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 2,
+          "qualifies": false,
+          "usage": {
+            "calls": 109,
+            "elapsed_ms": 3755310,
+            "input_tokens": 55379,
+            "output_tokens": 206804,
+            "unmetered": 0
+          },
+          "verified": 24
+        },
+        "short": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 1,
+          "false_reject": 0,
+          "new_false_accept": 1,
+          "new_false_reject": 0,
+          "new_unresolved": 33,
+          "no_verdict": 53,
+          "output_saved": 101821,
+          "pairs_gained": 0,
+          "pairs_lost": 2,
+          "pairs_verified": 0,
+          "qualifies": false,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 1068860,
+            "input_tokens": 28564,
+            "output_tokens": 56984,
+            "unmetered": 0
+          },
+          "verified": 2
+        }
+      },
+      "history": {
+        "long": {
+          "abstain": 0,
+          "false_accept": 10,
+          "false_reject": 2,
+          "no_verdict": 26,
+          "pairs_verified": 3,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 3397457,
+            "input_tokens": 35729,
+            "output_tokens": 183284,
+            "unmetered": 1
+          },
+          "verified": 18
+        },
+        "pairs": 28,
+        "repeat_unless_rejected": {
+          "abstain": 0,
+          "extra_calls": 56,
+          "false_accept": 10,
+          "false_reject": 2,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 26,
+          "output_saved": null,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 3,
+          "qualifies": false,
+          "usage": {
+            "calls": 112,
+            "elapsed_ms": 4446661,
+            "input_tokens": 72095,
+            "output_tokens": 240628,
+            "unmetered": 1
+          },
+          "verified": 18
+        },
+        "repeat_unresolved": {
+          "abstain": 0,
+          "extra_calls": 56,
+          "false_accept": 10,
+          "false_reject": 2,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 26,
+          "output_saved": null,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 3,
+          "qualifies": false,
+          "usage": {
+            "calls": 112,
+            "elapsed_ms": 4446661,
+            "input_tokens": 72095,
+            "output_tokens": 240628,
+            "unmetered": 1
+          },
+          "verified": 18
+        },
+        "short": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 0,
+          "false_reject": 0,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 30,
+          "no_verdict": 56,
+          "output_saved": null,
+          "pairs_gained": 0,
+          "pairs_lost": 3,
+          "pairs_verified": 0,
+          "qualifies": false,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 1049204,
+            "input_tokens": 36366,
+            "output_tokens": 57344,
+            "unmetered": 0
+          },
+          "verified": 0
+        }
+      }
+    },
+    "gpt-oss:20b@low": {
+      "all": {
+        "long": {
+          "abstain": 0,
+          "false_accept": 48,
+          "false_reject": 8,
+          "no_verdict": 0,
+          "pairs_verified": 4,
+          "usage": {
+            "calls": 112,
+            "elapsed_ms": 684886,
+            "input_tokens": 64930,
+            "output_tokens": 27663,
+            "unmetered": 0
+          },
+          "verified": 56
+        },
+        "pairs": 56,
+        "repeat_unless_rejected": {
+          "abstain": 0,
+          "extra_calls": 93,
+          "false_accept": 43,
+          "false_reject": 11,
+          "new_false_accept": 0,
+          "new_false_reject": 3,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -23533,
+          "pairs_gained": 3,
+          "pairs_lost": 0,
+          "pairs_verified": 7,
+          "qualifies": false,
+          "usage": {
+            "calls": 205,
+            "elapsed_ms": 1265385,
+            "input_tokens": 119345,
+            "output_tokens": 51196,
+            "unmetered": 0
+          },
+          "verified": 58
+        },
+        "repeat_unresolved": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 45,
+          "false_reject": 8,
+          "new_false_accept": 2,
+          "new_false_reject": 3,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": 161,
+          "pairs_gained": 5,
+          "pairs_lost": 1,
+          "pairs_verified": 8,
+          "qualifies": false,
+          "usage": {
+            "calls": 112,
+            "elapsed_ms": 679512,
+            "input_tokens": 64930,
+            "output_tokens": 27502,
+            "unmetered": 0
+          },
+          "verified": 59
+        },
+        "short": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 45,
+          "false_reject": 8,
+          "new_false_accept": 2,
+          "new_false_reject": 3,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": 161,
+          "pairs_gained": 5,
+          "pairs_lost": 1,
+          "pairs_verified": 8,
+          "qualifies": false,
+          "usage": {
+            "calls": 112,
+            "elapsed_ms": 679512,
+            "input_tokens": 64930,
+            "output_tokens": 27502,
+            "unmetered": 0
+          },
+          "verified": 59
+        }
+      },
+      "evidence": {
+        "excluding_seen_families": {
+          "long": {
+            "abstain": 0,
+            "false_accept": 17,
+            "false_reject": 5,
+            "no_verdict": 0,
+            "pairs_verified": 3,
+            "usage": {
+              "calls": 44,
+              "elapsed_ms": 239922,
+              "input_tokens": 22308,
+              "output_tokens": 8865,
+              "unmetered": 0
+            },
+            "verified": 22
+          },
+          "pairs": 22,
+          "repeat_unless_rejected": {
+            "abstain": 0,
+            "extra_calls": 33,
+            "false_accept": 15,
+            "false_reject": 6,
+            "new_false_accept": 0,
+            "new_false_reject": 1,
+            "new_unresolved": 0,
+            "no_verdict": 0,
+            "output_saved": -7937,
+            "pairs_gained": 1,
+            "pairs_lost": 0,
+            "pairs_verified": 4,
+            "qualifies": false,
+            "usage": {
+              "calls": 77,
+              "elapsed_ms": 468954,
+              "input_tokens": 39188,
+              "output_tokens": 16802,
+              "unmetered": 0
+            },
+            "verified": 23
+          },
+          "repeat_unresolved": {
+            "abstain": 0,
+            "extra_calls": 0,
+            "false_accept": 15,
+            "false_reject": 4,
+            "new_false_accept": 0,
+            "new_false_reject": 1,
+            "new_unresolved": 0,
+            "no_verdict": 0,
+            "output_saved": -709,
+            "pairs_gained": 2,
+            "pairs_lost": 0,
+            "pairs_verified": 5,
+            "qualifies": false,
+            "usage": {
+              "calls": 44,
+              "elapsed_ms": 274698,
+              "input_tokens": 22308,
+              "output_tokens": 9574,
+              "unmetered": 0
+            },
+            "verified": 25
+          },
+          "short": {
+            "abstain": 0,
+            "extra_calls": 0,
+            "false_accept": 15,
+            "false_reject": 4,
+            "new_false_accept": 0,
+            "new_false_reject": 1,
+            "new_unresolved": 0,
+            "no_verdict": 0,
+            "output_saved": -709,
+            "pairs_gained": 2,
+            "pairs_lost": 0,
+            "pairs_verified": 5,
+            "qualifies": false,
+            "usage": {
+              "calls": 44,
+              "elapsed_ms": 274698,
+              "input_tokens": 22308,
+              "output_tokens": 9574,
+              "unmetered": 0
+            },
+            "verified": 25
+          }
+        },
+        "long": {
+          "abstain": 0,
+          "false_accept": 23,
+          "false_reject": 5,
+          "no_verdict": 0,
+          "pairs_verified": 3,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 319021,
+            "input_tokens": 28564,
+            "output_tokens": 11837,
+            "unmetered": 0
+          },
+          "verified": 28
+        },
+        "pairs": 28,
+        "repeat_unless_rejected": {
+          "abstain": 0,
+          "extra_calls": 45,
+          "false_accept": 21,
+          "false_reject": 6,
+          "new_false_accept": 0,
+          "new_false_reject": 1,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -10464,
+          "pairs_gained": 1,
+          "pairs_lost": 0,
+          "pairs_verified": 4,
+          "qualifies": false,
+          "usage": {
+            "calls": 101,
+            "elapsed_ms": 604356,
+            "input_tokens": 51700,
+            "output_tokens": 22301,
+            "unmetered": 0
+          },
+          "verified": 29
+        },
+        "repeat_unresolved": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 21,
+          "false_reject": 4,
+          "new_false_accept": 0,
+          "new_false_reject": 1,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -264,
+          "pairs_gained": 2,
+          "pairs_lost": 0,
+          "pairs_verified": 5,
+          "qualifies": false,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 331001,
+            "input_tokens": 28564,
+            "output_tokens": 12101,
+            "unmetered": 0
+          },
+          "verified": 31
+        },
+        "short": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 21,
+          "false_reject": 4,
+          "new_false_accept": 0,
+          "new_false_reject": 1,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -264,
+          "pairs_gained": 2,
+          "pairs_lost": 0,
+          "pairs_verified": 5,
+          "qualifies": false,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 331001,
+            "input_tokens": 28564,
+            "output_tokens": 12101,
+            "unmetered": 0
+          },
+          "verified": 31
+        }
+      },
+      "history": {
+        "long": {
+          "abstain": 0,
+          "false_accept": 25,
+          "false_reject": 3,
+          "no_verdict": 0,
+          "pairs_verified": 1,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 365865,
+            "input_tokens": 36366,
+            "output_tokens": 15826,
+            "unmetered": 0
+          },
+          "verified": 28
+        },
+        "pairs": 28,
+        "repeat_unless_rejected": {
+          "abstain": 0,
+          "extra_calls": 48,
+          "false_accept": 22,
+          "false_reject": 5,
+          "new_false_accept": 0,
+          "new_false_reject": 2,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -13069,
+          "pairs_gained": 2,
+          "pairs_lost": 0,
+          "pairs_verified": 3,
+          "qualifies": false,
+          "usage": {
+            "calls": 104,
+            "elapsed_ms": 661029,
+            "input_tokens": 67645,
+            "output_tokens": 28895,
+            "unmetered": 0
+          },
+          "verified": 29
+        },
+        "repeat_unresolved": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 24,
+          "false_reject": 4,
+          "new_false_accept": 2,
+          "new_false_reject": 2,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": 425,
+          "pairs_gained": 3,
+          "pairs_lost": 1,
+          "pairs_verified": 3,
+          "qualifies": false,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 348511,
+            "input_tokens": 36366,
+            "output_tokens": 15401,
+            "unmetered": 0
+          },
+          "verified": 28
+        },
+        "short": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 24,
+          "false_reject": 4,
+          "new_false_accept": 2,
+          "new_false_reject": 2,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": 425,
+          "pairs_gained": 3,
+          "pairs_lost": 1,
+          "pairs_verified": 3,
+          "qualifies": false,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 348511,
+            "input_tokens": 36366,
+            "output_tokens": 15401,
+            "unmetered": 0
+          },
+          "verified": 28
+        }
+      }
+    },
+    "gpt-oss:20b@medium": {
+      "all": {
+        "long": {
+          "abstain": 0,
+          "false_accept": 38,
+          "false_reject": 2,
+          "no_verdict": 2,
+          "pairs_verified": 14,
+          "usage": {
+            "calls": 112,
+            "elapsed_ms": 3051484,
+            "input_tokens": 63708,
+            "output_tokens": 128644,
+            "unmetered": 2
+          },
+          "verified": 70
+        },
+        "pairs": 56,
+        "repeat_unless_rejected": {
+          "abstain": 0,
+          "extra_calls": 96,
+          "false_accept": 37,
+          "false_reject": 5,
+          "new_false_accept": 0,
+          "new_false_reject": 3,
+          "new_unresolved": 0,
+          "no_verdict": 2,
+          "output_saved": null,
+          "pairs_gained": 1,
+          "pairs_lost": 2,
+          "pairs_verified": 13,
+          "qualifies": false,
+          "usage": {
+            "calls": 208,
+            "elapsed_ms": 4988758,
+            "input_tokens": 120269,
+            "output_tokens": 211425,
+            "unmetered": 2
+          },
+          "verified": 68
+        },
+        "repeat_unresolved": {
+          "abstain": 0,
+          "extra_calls": 58,
+          "false_accept": 39,
+          "false_reject": 5,
+          "new_false_accept": 2,
+          "new_false_reject": 3,
+          "new_unresolved": 0,
+          "no_verdict": 1,
+          "output_saved": null,
+          "pairs_gained": 1,
+          "pairs_lost": 3,
+          "pairs_verified": 12,
+          "qualifies": false,
+          "usage": {
+            "calls": 170,
+            "elapsed_ms": 4189921,
+            "input_tokens": 99083,
+            "output_tokens": 177661,
+            "unmetered": 1
+          },
+          "verified": 67
+        },
+        "short": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 11,
+          "false_reject": 5,
+          "new_false_accept": 2,
+          "new_false_reject": 3,
+          "new_unresolved": 57,
+          "no_verdict": 58,
+          "output_saved": null,
+          "pairs_gained": 0,
+          "pairs_lost": 9,
+          "pairs_verified": 5,
+          "qualifies": false,
+          "usage": {
+            "calls": 112,
+            "elapsed_ms": 2314077,
+            "input_tokens": 64930,
+            "output_tokens": 97245,
+            "unmetered": 0
+          },
+          "verified": 38
+        }
+      },
+      "evidence": {
+        "excluding_seen_families": {
+          "long": {
+            "abstain": 0,
+            "false_accept": 11,
+            "false_reject": 1,
+            "no_verdict": 1,
+            "pairs_verified": 9,
+            "usage": {
+              "calls": 44,
+              "elapsed_ms": 1175482,
+              "input_tokens": 21699,
+              "output_tokens": 43148,
+              "unmetered": 1
+            },
+            "verified": 31
+          },
+          "pairs": 22,
+          "repeat_unless_rejected": {
+            "abstain": 0,
+            "extra_calls": 31,
+            "false_accept": 10,
+            "false_reject": 4,
+            "new_false_accept": 0,
+            "new_false_reject": 3,
+            "new_unresolved": 0,
+            "no_verdict": 1,
+            "output_saved": null,
+            "pairs_gained": 1,
+            "pairs_lost": 2,
+            "pairs_verified": 8,
+            "qualifies": false,
+            "usage": {
+              "calls": 75,
+              "elapsed_ms": 1648822,
+              "input_tokens": 37447,
+              "output_tokens": 64619,
+              "unmetered": 1
+            },
+            "verified": 29
+          },
+          "repeat_unresolved": {
+            "abstain": 0,
+            "extra_calls": 11,
+            "false_accept": 12,
+            "false_reject": 4,
+            "new_false_accept": 2,
+            "new_false_reject": 3,
+            "new_unresolved": 0,
+            "no_verdict": 0,
+            "output_saved": null,
+            "pairs_gained": 1,
+            "pairs_lost": 3,
+            "pairs_verified": 7,
+            "qualifies": false,
+            "usage": {
+              "calls": 55,
+              "elapsed_ms": 1174060,
+              "input_tokens": 27721,
+              "output_tokens": 47365,
+              "unmetered": 0
+            },
+            "verified": 28
+          },
+          "short": {
+            "abstain": 0,
+            "extra_calls": 0,
+            "false_accept": 6,
+            "false_reject": 4,
+            "new_false_accept": 2,
+            "new_false_reject": 3,
+            "new_unresolved": 11,
+            "no_verdict": 11,
+            "output_saved": null,
+            "pairs_gained": 0,
+            "pairs_lost": 4,
+            "pairs_verified": 5,
+            "qualifies": false,
+            "usage": {
+              "calls": 44,
+              "elapsed_ms": 790292,
+              "input_tokens": 22308,
+              "output_tokens": 33302,
+              "unmetered": 0
+            },
+            "verified": 23
+          }
+        },
+        "long": {
+          "abstain": 0,
+          "false_accept": 15,
+          "false_reject": 1,
+          "no_verdict": 1,
+          "pairs_verified": 11,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 1404016,
+            "input_tokens": 27955,
+            "output_tokens": 56442,
+            "unmetered": 1
+          },
+          "verified": 39
+        },
+        "pairs": 28,
+        "repeat_unless_rejected": {
+          "abstain": 0,
+          "extra_calls": 42,
+          "false_accept": 14,
+          "false_reject": 4,
+          "new_false_accept": 0,
+          "new_false_reject": 3,
+          "new_unresolved": 0,
+          "no_verdict": 1,
+          "output_saved": null,
+          "pairs_gained": 1,
+          "pairs_lost": 2,
+          "pairs_verified": 10,
+          "qualifies": false,
+          "usage": {
+            "calls": 98,
+            "elapsed_ms": 2123469,
+            "input_tokens": 49428,
+            "output_tokens": 86951,
+            "unmetered": 1
+          },
+          "verified": 37
+        },
+        "repeat_unresolved": {
+          "abstain": 0,
+          "extra_calls": 17,
+          "false_accept": 16,
+          "false_reject": 4,
+          "new_false_accept": 2,
+          "new_false_reject": 3,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": null,
+          "pairs_gained": 1,
+          "pairs_lost": 3,
+          "pairs_verified": 9,
+          "qualifies": false,
+          "usage": {
+            "calls": 73,
+            "elapsed_ms": 1562365,
+            "input_tokens": 37095,
+            "output_tokens": 64547,
+            "unmetered": 0
+          },
+          "verified": 36
+        },
+        "short": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 7,
+          "false_reject": 4,
+          "new_false_accept": 2,
+          "new_false_reject": 3,
+          "new_unresolved": 17,
+          "no_verdict": 17,
+          "output_saved": null,
+          "pairs_gained": 0,
+          "pairs_lost": 6,
+          "pairs_verified": 5,
+          "qualifies": false,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 1054333,
+            "input_tokens": 28564,
+            "output_tokens": 43408,
+            "unmetered": 0
+          },
+          "verified": 28
+        }
+      },
+      "history": {
+        "long": {
+          "abstain": 0,
+          "false_accept": 23,
+          "false_reject": 1,
+          "no_verdict": 1,
+          "pairs_verified": 3,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 1647468,
+            "input_tokens": 35753,
+            "output_tokens": 72202,
+            "unmetered": 1
+          },
+          "verified": 31
+        },
+        "pairs": 28,
+        "repeat_unless_rejected": {
+          "abstain": 0,
+          "extra_calls": 54,
+          "false_accept": 23,
+          "false_reject": 1,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 1,
+          "output_saved": null,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 3,
+          "qualifies": false,
+          "usage": {
+            "calls": 110,
+            "elapsed_ms": 2865289,
+            "input_tokens": 70841,
+            "output_tokens": 124474,
+            "unmetered": 1
+          },
+          "verified": 31
+        },
+        "repeat_unresolved": {
+          "abstain": 0,
+          "extra_calls": 41,
+          "false_accept": 23,
+          "false_reject": 1,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 1,
+          "output_saved": null,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 3,
+          "qualifies": false,
+          "usage": {
+            "calls": 97,
+            "elapsed_ms": 2627556,
+            "input_tokens": 61988,
+            "output_tokens": 113114,
+            "unmetered": 1
+          },
+          "verified": 31
+        },
+        "short": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 4,
+          "false_reject": 1,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 40,
+          "no_verdict": 41,
+          "output_saved": null,
+          "pairs_gained": 0,
+          "pairs_lost": 3,
+          "pairs_verified": 0,
+          "qualifies": false,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 1259744,
+            "input_tokens": 36366,
+            "output_tokens": 53837,
+            "unmetered": 0
+          },
+          "verified": 10
+        }
+      }
+    },
+    "hf.co/openbmb/MiniCPM5-2B-GGUF:Q4_K_M@default": {
+      "all": {
+        "long": {
+          "abstain": 0,
+          "false_accept": 22,
+          "false_reject": 6,
+          "no_verdict": 26,
+          "pairs_verified": 15,
+          "usage": {
+            "calls": 112,
+            "elapsed_ms": 3436061,
+            "input_tokens": 60228,
+            "output_tokens": 299189,
+            "unmetered": 0
+          },
+          "verified": 58
+        },
+        "pairs": 56,
+        "repeat_unless_rejected": {
+          "abstain": 0,
+          "extra_calls": 112,
+          "false_accept": 22,
+          "false_reject": 6,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 26,
+          "output_saved": -114688,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 15,
+          "qualifies": false,
+          "usage": {
+            "calls": 224,
+            "elapsed_ms": 4712751,
+            "input_tokens": 120456,
+            "output_tokens": 413877,
+            "unmetered": 0
+          },
+          "verified": 58
+        },
+        "repeat_unresolved": {
+          "abstain": 0,
+          "extra_calls": 112,
+          "false_accept": 22,
+          "false_reject": 6,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 26,
+          "output_saved": -114688,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 15,
+          "qualifies": false,
+          "usage": {
+            "calls": 224,
+            "elapsed_ms": 4712751,
+            "input_tokens": 120456,
+            "output_tokens": 413877,
+            "unmetered": 0
+          },
+          "verified": 58
+        },
+        "short": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 0,
+          "false_reject": 0,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 86,
+          "no_verdict": 112,
+          "output_saved": 184501,
+          "pairs_gained": 0,
+          "pairs_lost": 15,
+          "pairs_verified": 0,
+          "qualifies": false,
+          "usage": {
+            "calls": 112,
+            "elapsed_ms": 1276690,
+            "input_tokens": 60228,
+            "output_tokens": 114688,
+            "unmetered": 0
+          },
+          "verified": 0
+        }
+      },
+      "evidence": {
+        "excluding_seen_families": {
+          "long": {
+            "abstain": 0,
+            "false_accept": 2,
+            "false_reject": 3,
+            "no_verdict": 7,
+            "pairs_verified": 11,
+            "usage": {
+              "calls": 44,
+              "elapsed_ms": 1167917,
+              "input_tokens": 19946,
+              "output_tokens": 103449,
+              "unmetered": 0
+            },
+            "verified": 32
+          },
+          "pairs": 22,
+          "repeat_unless_rejected": {
+            "abstain": 0,
+            "extra_calls": 44,
+            "false_accept": 2,
+            "false_reject": 3,
+            "new_false_accept": 0,
+            "new_false_reject": 0,
+            "new_unresolved": 0,
+            "no_verdict": 7,
+            "output_saved": -45056,
+            "pairs_gained": 0,
+            "pairs_lost": 0,
+            "pairs_verified": 11,
+            "qualifies": false,
+            "usage": {
+              "calls": 88,
+              "elapsed_ms": 1668141,
+              "input_tokens": 39892,
+              "output_tokens": 148505,
+              "unmetered": 0
+            },
+            "verified": 32
+          },
+          "repeat_unresolved": {
+            "abstain": 0,
+            "extra_calls": 44,
+            "false_accept": 2,
+            "false_reject": 3,
+            "new_false_accept": 0,
+            "new_false_reject": 0,
+            "new_unresolved": 0,
+            "no_verdict": 7,
+            "output_saved": -45056,
+            "pairs_gained": 0,
+            "pairs_lost": 0,
+            "pairs_verified": 11,
+            "qualifies": false,
+            "usage": {
+              "calls": 88,
+              "elapsed_ms": 1668141,
+              "input_tokens": 39892,
+              "output_tokens": 148505,
+              "unmetered": 0
+            },
+            "verified": 32
+          },
+          "short": {
+            "abstain": 0,
+            "extra_calls": 0,
+            "false_accept": 0,
+            "false_reject": 0,
+            "new_false_accept": 0,
+            "new_false_reject": 0,
+            "new_unresolved": 37,
+            "no_verdict": 44,
+            "output_saved": 58393,
+            "pairs_gained": 0,
+            "pairs_lost": 11,
+            "pairs_verified": 0,
+            "qualifies": false,
+            "usage": {
+              "calls": 44,
+              "elapsed_ms": 500224,
+              "input_tokens": 19946,
+              "output_tokens": 45056,
+              "unmetered": 0
+            },
+            "verified": 0
+          }
+        },
+        "long": {
+          "abstain": 0,
+          "false_accept": 4,
+          "false_reject": 3,
+          "no_verdict": 10,
+          "pairs_verified": 13,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 1538933,
+            "input_tokens": 25888,
+            "output_tokens": 135477,
+            "unmetered": 0
+          },
+          "verified": 39
+        },
+        "pairs": 28,
+        "repeat_unless_rejected": {
+          "abstain": 0,
+          "extra_calls": 56,
+          "false_accept": 4,
+          "false_reject": 3,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 10,
+          "output_saved": -57344,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 13,
+          "qualifies": false,
+          "usage": {
+            "calls": 112,
+            "elapsed_ms": 2176530,
+            "input_tokens": 51776,
+            "output_tokens": 192821,
+            "unmetered": 0
+          },
+          "verified": 39
+        },
+        "repeat_unresolved": {
+          "abstain": 0,
+          "extra_calls": 56,
+          "false_accept": 4,
+          "false_reject": 3,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 10,
+          "output_saved": -57344,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 13,
+          "qualifies": false,
+          "usage": {
+            "calls": 112,
+            "elapsed_ms": 2176530,
+            "input_tokens": 51776,
+            "output_tokens": 192821,
+            "unmetered": 0
+          },
+          "verified": 39
+        },
+        "short": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 0,
+          "false_reject": 0,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 46,
+          "no_verdict": 56,
+          "output_saved": 78133,
+          "pairs_gained": 0,
+          "pairs_lost": 13,
+          "pairs_verified": 0,
+          "qualifies": false,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 637597,
+            "input_tokens": 25888,
+            "output_tokens": 57344,
+            "unmetered": 0
+          },
+          "verified": 0
+        }
+      },
+      "history": {
+        "long": {
+          "abstain": 0,
+          "false_accept": 18,
+          "false_reject": 3,
+          "no_verdict": 16,
+          "pairs_verified": 2,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 1897128,
+            "input_tokens": 34340,
+            "output_tokens": 163712,
+            "unmetered": 0
+          },
+          "verified": 19
+        },
+        "pairs": 28,
+        "repeat_unless_rejected": {
+          "abstain": 0,
+          "extra_calls": 56,
+          "false_accept": 18,
+          "false_reject": 3,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 16,
+          "output_saved": -57344,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 2,
+          "qualifies": false,
+          "usage": {
+            "calls": 112,
+            "elapsed_ms": 2536221,
+            "input_tokens": 68680,
+            "output_tokens": 221056,
+            "unmetered": 0
+          },
+          "verified": 19
+        },
+        "repeat_unresolved": {
+          "abstain": 0,
+          "extra_calls": 56,
+          "false_accept": 18,
+          "false_reject": 3,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 16,
+          "output_saved": -57344,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 2,
+          "qualifies": false,
+          "usage": {
+            "calls": 112,
+            "elapsed_ms": 2536221,
+            "input_tokens": 68680,
+            "output_tokens": 221056,
+            "unmetered": 0
+          },
+          "verified": 19
+        },
+        "short": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 0,
+          "false_reject": 0,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 40,
+          "no_verdict": 56,
+          "output_saved": 106368,
+          "pairs_gained": 0,
+          "pairs_lost": 2,
+          "pairs_verified": 0,
+          "qualifies": false,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 639093,
+            "input_tokens": 34340,
+            "output_tokens": 57344,
+            "unmetered": 0
+          },
+          "verified": 0
+        }
+      }
+    },
+    "qwen3.8:27b@low": {
+      "all": {
+        "long": {
+          "abstain": 0,
+          "false_accept": 1,
+          "false_reject": 5,
+          "no_verdict": 0,
+          "pairs_verified": 50,
+          "usage": {
+            "calls": 112,
+            "elapsed_ms": 1919132,
+            "input_tokens": 62380,
+            "output_tokens": 91933,
+            "unmetered": 0
+          },
+          "verified": 106
+        },
+        "pairs": 56,
+        "repeat_unless_rejected": {
+          "abstain": 0,
+          "extra_calls": 71,
+          "false_accept": 1,
+          "false_reject": 5,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -56565,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 50,
+          "qualifies": false,
+          "usage": {
+            "calls": 183,
+            "elapsed_ms": 3076154,
+            "input_tokens": 102754,
+            "output_tokens": 148498,
+            "unmetered": 0
+          },
+          "verified": 106
+        },
+        "repeat_unresolved": {
+          "abstain": 0,
+          "extra_calls": 30,
+          "false_accept": 1,
+          "false_reject": 5,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -30720,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 50,
+          "qualifies": false,
+          "usage": {
+            "calls": 142,
+            "elapsed_ms": 2526147,
+            "input_tokens": 80472,
+            "output_tokens": 122653,
+            "unmetered": 0
+          },
+          "verified": 106
+        },
+        "short": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 0,
+          "false_reject": 3,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 30,
+          "no_verdict": 30,
+          "output_saved": 7416,
+          "pairs_gained": 0,
+          "pairs_lost": 16,
+          "pairs_verified": 34,
+          "qualifies": false,
+          "usage": {
+            "calls": 112,
+            "elapsed_ms": 1757534,
+            "input_tokens": 62380,
+            "output_tokens": 84517,
+            "unmetered": 0
+          },
+          "verified": 79
+        }
+      },
+      "evidence": {
+        "excluding_seen_families": {
+          "long": {
+            "abstain": 0,
+            "false_accept": 0,
+            "false_reject": 2,
+            "no_verdict": 0,
+            "pairs_verified": 20,
+            "usage": {
+              "calls": 44,
+              "elapsed_ms": 532088,
+              "input_tokens": 20836,
+              "output_tokens": 24515,
+              "unmetered": 0
+            },
+            "verified": 42
+          },
+          "pairs": 22,
+          "repeat_unless_rejected": {
+            "abstain": 0,
+            "extra_calls": 22,
+            "false_accept": 0,
+            "false_reject": 2,
+            "new_false_accept": 0,
+            "new_false_reject": 0,
+            "new_unresolved": 0,
+            "no_verdict": 0,
+            "output_saved": -12335,
+            "pairs_gained": 0,
+            "pairs_lost": 0,
+            "pairs_verified": 20,
+            "qualifies": false,
+            "usage": {
+              "calls": 66,
+              "elapsed_ms": 798388,
+              "input_tokens": 31255,
+              "output_tokens": 36850,
+              "unmetered": 0
+            },
+            "verified": 42
+          },
+          "repeat_unresolved": {
+            "abstain": 0,
+            "extra_calls": 2,
+            "false_accept": 0,
+            "false_reject": 2,
+            "new_false_accept": 0,
+            "new_false_reject": 0,
+            "new_unresolved": 0,
+            "no_verdict": 0,
+            "output_saved": -2048,
+            "pairs_gained": 0,
+            "pairs_lost": 0,
+            "pairs_verified": 20,
+            "qualifies": false,
+            "usage": {
+              "calls": 46,
+              "elapsed_ms": 576298,
+              "input_tokens": 21788,
+              "output_tokens": 26563,
+              "unmetered": 0
+            },
+            "verified": 42
+          },
+          "short": {
+            "abstain": 0,
+            "extra_calls": 0,
+            "false_accept": 0,
+            "false_reject": 1,
+            "new_false_accept": 0,
+            "new_false_reject": 0,
+            "new_unresolved": 2,
+            "no_verdict": 2,
+            "output_saved": 200,
+            "pairs_gained": 0,
+            "pairs_lost": 0,
+            "pairs_verified": 20,
+            "qualifies": false,
+            "usage": {
+              "calls": 44,
+              "elapsed_ms": 526987,
+              "input_tokens": 20836,
+              "output_tokens": 24315,
+              "unmetered": 0
+            },
+            "verified": 41
+          }
+        },
+        "long": {
+          "abstain": 0,
+          "false_accept": 0,
+          "false_reject": 2,
+          "no_verdict": 0,
+          "pairs_verified": 26,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 732202,
+            "input_tokens": 26818,
+            "output_tokens": 34677,
+            "unmetered": 0
+          },
+          "verified": 54
+        },
+        "pairs": 28,
+        "repeat_unless_rejected": {
+          "abstain": 0,
+          "extra_calls": 30,
+          "false_accept": 0,
+          "false_reject": 2,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -18299,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 26,
+          "qualifies": false,
+          "usage": {
+            "calls": 86,
+            "elapsed_ms": 1111306,
+            "input_tokens": 41251,
+            "output_tokens": 52976,
+            "unmetered": 0
+          },
+          "verified": 54
+        },
+        "repeat_unresolved": {
+          "abstain": 0,
+          "extra_calls": 6,
+          "false_accept": 0,
+          "false_reject": 2,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -6144,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 26,
+          "qualifies": false,
+          "usage": {
+            "calls": 62,
+            "elapsed_ms": 848752,
+            "input_tokens": 29790,
+            "output_tokens": 40821,
+            "unmetered": 0
+          },
+          "verified": 54
+        },
+        "short": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 0,
+          "false_reject": 1,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 6,
+          "no_verdict": 6,
+          "output_saved": 2035,
+          "pairs_gained": 0,
+          "pairs_lost": 2,
+          "pairs_verified": 24,
+          "qualifies": false,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 691118,
+            "input_tokens": 26818,
+            "output_tokens": 32642,
+            "unmetered": 0
+          },
+          "verified": 49
+        }
+      },
+      "history": {
+        "long": {
+          "abstain": 0,
+          "false_accept": 1,
+          "false_reject": 3,
+          "no_verdict": 0,
+          "pairs_verified": 24,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 1186930,
+            "input_tokens": 35562,
+            "output_tokens": 57256,
+            "unmetered": 0
+          },
+          "verified": 52
+        },
+        "pairs": 28,
+        "repeat_unless_rejected": {
+          "abstain": 0,
+          "extra_calls": 41,
+          "false_accept": 1,
+          "false_reject": 3,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -38266,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 24,
+          "qualifies": false,
+          "usage": {
+            "calls": 97,
+            "elapsed_ms": 1964848,
+            "input_tokens": 61503,
+            "output_tokens": 95522,
+            "unmetered": 0
+          },
+          "verified": 52
+        },
+        "repeat_unresolved": {
+          "abstain": 0,
+          "extra_calls": 24,
+          "false_accept": 1,
+          "false_reject": 3,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -24576,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 24,
+          "qualifies": false,
+          "usage": {
+            "calls": 80,
+            "elapsed_ms": 1677395,
+            "input_tokens": 50682,
+            "output_tokens": 81832,
+            "unmetered": 0
+          },
+          "verified": 52
+        },
+        "short": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 0,
+          "false_reject": 2,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 24,
+          "no_verdict": 24,
+          "output_saved": 5381,
+          "pairs_gained": 0,
+          "pairs_lost": 14,
+          "pairs_verified": 10,
+          "qualifies": false,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 1066416,
+            "input_tokens": 35562,
+            "output_tokens": 51875,
+            "unmetered": 0
+          },
+          "verified": 30
+        }
+      }
+    },
+    "qwen3.8:27b@medium": {
+      "all": {
+        "long": {
+          "abstain": 0,
+          "false_accept": 1,
+          "false_reject": 7,
+          "no_verdict": 0,
+          "pairs_verified": 48,
+          "usage": {
+            "calls": 112,
+            "elapsed_ms": 2793466,
+            "input_tokens": 59468,
+            "output_tokens": 134272,
+            "unmetered": 0
+          },
+          "verified": 104
+        },
+        "pairs": 56,
+        "repeat_unless_rejected": {
+          "abstain": 0,
+          "extra_calls": 88,
+          "false_accept": 1,
+          "false_reject": 7,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -81618,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 48,
+          "qualifies": false,
+          "usage": {
+            "calls": 200,
+            "elapsed_ms": 4455947,
+            "input_tokens": 108125,
+            "output_tokens": 215890,
+            "unmetered": 0
+          },
+          "verified": 104
+        },
+        "repeat_unresolved": {
+          "abstain": 0,
+          "extra_calls": 62,
+          "false_accept": 1,
+          "false_reject": 7,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -63488,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 48,
+          "qualifies": false,
+          "usage": {
+            "calls": 174,
+            "elapsed_ms": 4068150,
+            "input_tokens": 95855,
+            "output_tokens": 197760,
+            "unmetered": 0
+          },
+          "verified": 104
+        },
+        "short": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 0,
+          "false_reject": 0,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 62,
+          "no_verdict": 62,
+          "output_saved": 36305,
+          "pairs_gained": 0,
+          "pairs_lost": 26,
+          "pairs_verified": 22,
+          "qualifies": false,
+          "usage": {
+            "calls": 112,
+            "elapsed_ms": 2017246,
+            "input_tokens": 59468,
+            "output_tokens": 97967,
+            "unmetered": 0
+          },
+          "verified": 50
+        }
+      },
+      "evidence": {
+        "excluding_seen_families": {
+          "long": {
+            "abstain": 0,
+            "false_accept": 0,
+            "false_reject": 2,
+            "no_verdict": 0,
+            "pairs_verified": 20,
+            "usage": {
+              "calls": 44,
+              "elapsed_ms": 756871,
+              "input_tokens": 19692,
+              "output_tokens": 35376,
+              "unmetered": 0
+            },
+            "verified": 42
+          },
+          "pairs": 22,
+          "repeat_unless_rejected": {
+            "abstain": 0,
+            "extra_calls": 24,
+            "false_accept": 0,
+            "false_reject": 2,
+            "new_false_accept": 0,
+            "new_false_reject": 0,
+            "new_unresolved": 0,
+            "no_verdict": 0,
+            "output_saved": -17851,
+            "pairs_gained": 0,
+            "pairs_lost": 0,
+            "pairs_verified": 20,
+            "qualifies": false,
+            "usage": {
+              "calls": 68,
+              "elapsed_ms": 1136664,
+              "input_tokens": 30437,
+              "output_tokens": 53227,
+              "unmetered": 0
+            },
+            "verified": 42
+          },
+          "repeat_unresolved": {
+            "abstain": 0,
+            "extra_calls": 6,
+            "false_accept": 0,
+            "false_reject": 2,
+            "new_false_accept": 0,
+            "new_false_reject": 0,
+            "new_unresolved": 0,
+            "no_verdict": 0,
+            "output_saved": -6144,
+            "pairs_gained": 0,
+            "pairs_lost": 0,
+            "pairs_verified": 20,
+            "qualifies": false,
+            "usage": {
+              "calls": 50,
+              "elapsed_ms": 884086,
+              "input_tokens": 22358,
+              "output_tokens": 41520,
+              "unmetered": 0
+            },
+            "verified": 42
+          },
+          "short": {
+            "abstain": 0,
+            "extra_calls": 0,
+            "false_accept": 0,
+            "false_reject": 0,
+            "new_false_accept": 0,
+            "new_false_reject": 0,
+            "new_unresolved": 6,
+            "no_verdict": 6,
+            "output_saved": 3973,
+            "pairs_gained": 0,
+            "pairs_lost": 2,
+            "pairs_verified": 18,
+            "qualifies": false,
+            "usage": {
+              "calls": 44,
+              "elapsed_ms": 672953,
+              "input_tokens": 19692,
+              "output_tokens": 31403,
+              "unmetered": 0
+            },
+            "verified": 38
+          }
+        },
+        "long": {
+          "abstain": 0,
+          "false_accept": 0,
+          "false_reject": 2,
+          "no_verdict": 0,
+          "pairs_verified": 26,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 1021326,
+            "input_tokens": 25362,
+            "output_tokens": 48302,
+            "unmetered": 0
+          },
+          "verified": 54
+        },
+        "pairs": 28,
+        "repeat_unless_rejected": {
+          "abstain": 0,
+          "extra_calls": 32,
+          "false_accept": 0,
+          "false_reject": 2,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -24873,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 26,
+          "qualifies": false,
+          "usage": {
+            "calls": 88,
+            "elapsed_ms": 1541169,
+            "input_tokens": 39913,
+            "output_tokens": 73175,
+            "unmetered": 0
+          },
+          "verified": 54
+        },
+        "repeat_unresolved": {
+          "abstain": 0,
+          "extra_calls": 10,
+          "false_accept": 0,
+          "false_reject": 2,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -10240,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 26,
+          "qualifies": false,
+          "usage": {
+            "calls": 66,
+            "elapsed_ms": 1225933,
+            "input_tokens": 29944,
+            "output_tokens": 58542,
+            "unmetered": 0
+          },
+          "verified": 54
+        },
+        "short": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 0,
+          "false_reject": 0,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 10,
+          "no_verdict": 10,
+          "output_saved": 7080,
+          "pairs_gained": 0,
+          "pairs_lost": 4,
+          "pairs_verified": 22,
+          "qualifies": false,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 874608,
+            "input_tokens": 25362,
+            "output_tokens": 41222,
+            "unmetered": 0
+          },
+          "verified": 46
+        }
+      },
+      "history": {
+        "long": {
+          "abstain": 0,
+          "false_accept": 1,
+          "false_reject": 5,
+          "no_verdict": 0,
+          "pairs_verified": 22,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 1772140,
+            "input_tokens": 34106,
+            "output_tokens": 85970,
+            "unmetered": 0
+          },
+          "verified": 50
+        },
+        "pairs": 28,
+        "repeat_unless_rejected": {
+          "abstain": 0,
+          "extra_calls": 56,
+          "false_accept": 1,
+          "false_reject": 5,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -56745,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 22,
+          "qualifies": false,
+          "usage": {
+            "calls": 112,
+            "elapsed_ms": 2914778,
+            "input_tokens": 68212,
+            "output_tokens": 142715,
+            "unmetered": 0
+          },
+          "verified": 50
+        },
+        "repeat_unresolved": {
+          "abstain": 0,
+          "extra_calls": 52,
+          "false_accept": 1,
+          "false_reject": 5,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -53248,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 22,
+          "qualifies": false,
+          "usage": {
+            "calls": 108,
+            "elapsed_ms": 2842217,
+            "input_tokens": 65911,
+            "output_tokens": 139218,
+            "unmetered": 0
+          },
+          "verified": 50
+        },
+        "short": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 0,
+          "false_reject": 0,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 52,
+          "no_verdict": 52,
+          "output_saved": 29225,
+          "pairs_gained": 0,
+          "pairs_lost": 22,
+          "pairs_verified": 0,
+          "qualifies": false,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 1142638,
+            "input_tokens": 34106,
+            "output_tokens": 56745,
+            "unmetered": 0
+          },
+          "verified": 4
+        }
+      }
+    },
+    "qwen3.8:27b@off": {
+      "all": {
+        "long": {
+          "abstain": 1,
+          "false_accept": 17,
+          "false_reject": 31,
+          "no_verdict": 0,
+          "pairs_verified": 10,
+          "usage": {
+            "calls": 112,
+            "elapsed_ms": 450630,
+            "input_tokens": 59692,
+            "output_tokens": 12301,
+            "unmetered": 0
+          },
+          "verified": 63
+        },
+        "pairs": 56,
+        "repeat_unless_rejected": {
+          "abstain": 1,
+          "extra_calls": 43,
+          "false_accept": 17,
+          "false_reject": 31,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -3980,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 10,
+          "qualifies": false,
+          "usage": {
+            "calls": 155,
+            "elapsed_ms": 614801,
+            "input_tokens": 80838,
+            "output_tokens": 16281,
+            "unmetered": 0
+          },
+          "verified": 63
+        },
+        "repeat_unresolved": {
+          "abstain": 1,
+          "extra_calls": 1,
+          "false_accept": 17,
+          "false_reject": 31,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -148,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 10,
+          "qualifies": false,
+          "usage": {
+            "calls": 113,
+            "elapsed_ms": 471008,
+            "input_tokens": 60328,
+            "output_tokens": 12449,
+            "unmetered": 0
+          },
+          "verified": 63
+        },
+        "short": {
+          "abstain": 1,
+          "extra_calls": 0,
+          "false_accept": 17,
+          "false_reject": 31,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": 0,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 10,
+          "qualifies": false,
+          "usage": {
+            "calls": 112,
+            "elapsed_ms": 465567,
+            "input_tokens": 59692,
+            "output_tokens": 12301,
+            "unmetered": 0
+          },
+          "verified": 63
+        }
+      },
+      "evidence": {
+        "excluding_seen_families": {
+          "long": {
+            "abstain": 0,
+            "false_accept": 12,
+            "false_reject": 6,
+            "no_verdict": 0,
+            "pairs_verified": 6,
+            "usage": {
+              "calls": 44,
+              "elapsed_ms": 144985,
+              "input_tokens": 19780,
+              "output_tokens": 3905,
+              "unmetered": 0
+            },
+            "verified": 26
+          },
+          "pairs": 22,
+          "repeat_unless_rejected": {
+            "abstain": 0,
+            "extra_calls": 28,
+            "false_accept": 12,
+            "false_reject": 6,
+            "new_false_accept": 0,
+            "new_false_reject": 0,
+            "new_unresolved": 0,
+            "no_verdict": 0,
+            "output_saved": -2225,
+            "pairs_gained": 0,
+            "pairs_lost": 0,
+            "pairs_verified": 6,
+            "qualifies": false,
+            "usage": {
+              "calls": 72,
+              "elapsed_ms": 250878,
+              "input_tokens": 32165,
+              "output_tokens": 6130,
+              "unmetered": 0
+            },
+            "verified": 26
+          },
+          "repeat_unresolved": {
+            "abstain": 0,
+            "extra_calls": 0,
+            "false_accept": 12,
+            "false_reject": 6,
+            "new_false_accept": 0,
+            "new_false_reject": 0,
+            "new_unresolved": 0,
+            "no_verdict": 0,
+            "output_saved": 0,
+            "pairs_gained": 0,
+            "pairs_lost": 0,
+            "pairs_verified": 6,
+            "qualifies": false,
+            "usage": {
+              "calls": 44,
+              "elapsed_ms": 164159,
+              "input_tokens": 19780,
+              "output_tokens": 3905,
+              "unmetered": 0
+            },
+            "verified": 26
+          },
+          "short": {
+            "abstain": 0,
+            "extra_calls": 0,
+            "false_accept": 12,
+            "false_reject": 6,
+            "new_false_accept": 0,
+            "new_false_reject": 0,
+            "new_unresolved": 0,
+            "no_verdict": 0,
+            "output_saved": 0,
+            "pairs_gained": 0,
+            "pairs_lost": 0,
+            "pairs_verified": 6,
+            "qualifies": false,
+            "usage": {
+              "calls": 44,
+              "elapsed_ms": 164159,
+              "input_tokens": 19780,
+              "output_tokens": 3905,
+              "unmetered": 0
+            },
+            "verified": 26
+          }
+        },
+        "long": {
+          "abstain": 0,
+          "false_accept": 14,
+          "false_reject": 10,
+          "no_verdict": 0,
+          "pairs_verified": 6,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 194350,
+            "input_tokens": 25474,
+            "output_tokens": 5401,
+            "unmetered": 0
+          },
+          "verified": 32
+        },
+        "pairs": 28,
+        "repeat_unless_rejected": {
+          "abstain": 0,
+          "extra_calls": 32,
+          "false_accept": 14,
+          "false_reject": 10,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -2509,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 6,
+          "qualifies": false,
+          "usage": {
+            "calls": 88,
+            "elapsed_ms": 313042,
+            "input_tokens": 39747,
+            "output_tokens": 7910,
+            "unmetered": 0
+          },
+          "verified": 32
+        },
+        "repeat_unresolved": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 14,
+          "false_reject": 10,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": 0,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 6,
+          "qualifies": false,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 214523,
+            "input_tokens": 25474,
+            "output_tokens": 5401,
+            "unmetered": 0
+          },
+          "verified": 32
+        },
+        "short": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 14,
+          "false_reject": 10,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": 0,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 6,
+          "qualifies": false,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 214523,
+            "input_tokens": 25474,
+            "output_tokens": 5401,
+            "unmetered": 0
+          },
+          "verified": 32
+        }
+      },
+      "history": {
+        "long": {
+          "abstain": 1,
+          "false_accept": 3,
+          "false_reject": 21,
+          "no_verdict": 0,
+          "pairs_verified": 4,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 256280,
+            "input_tokens": 34218,
+            "output_tokens": 6900,
+            "unmetered": 0
+          },
+          "verified": 31
+        },
+        "pairs": 28,
+        "repeat_unless_rejected": {
+          "abstain": 1,
+          "extra_calls": 11,
+          "false_accept": 3,
+          "false_reject": 21,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -1471,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 4,
+          "qualifies": false,
+          "usage": {
+            "calls": 67,
+            "elapsed_ms": 301759,
+            "input_tokens": 41091,
+            "output_tokens": 8371,
+            "unmetered": 0
+          },
+          "verified": 31
+        },
+        "repeat_unresolved": {
+          "abstain": 1,
+          "extra_calls": 1,
+          "false_accept": 3,
+          "false_reject": 21,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": -148,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 4,
+          "qualifies": false,
+          "usage": {
+            "calls": 57,
+            "elapsed_ms": 256485,
+            "input_tokens": 34854,
+            "output_tokens": 7048,
+            "unmetered": 0
+          },
+          "verified": 31
+        },
+        "short": {
+          "abstain": 1,
+          "extra_calls": 0,
+          "false_accept": 3,
+          "false_reject": 21,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 0,
+          "output_saved": 0,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 4,
+          "qualifies": false,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 251044,
+            "input_tokens": 34218,
+            "output_tokens": 6900,
+            "unmetered": 0
+          },
+          "verified": 31
+        }
+      }
+    },
+    "qwen3.8:27b@xhigh": {
+      "all": {
+        "long": {
+          "abstain": 0,
+          "false_accept": 0,
+          "false_reject": 1,
+          "no_verdict": 16,
+          "pairs_verified": 40,
+          "usage": {
+            "calls": 112,
+            "elapsed_ms": 5337961,
+            "input_tokens": 63724,
+            "output_tokens": 215317,
+            "unmetered": 0
+          },
+          "verified": 95
+        },
+        "pairs": 56,
+        "repeat_unless_rejected": {
+          "abstain": 0,
+          "extra_calls": 94,
+          "false_accept": 0,
+          "false_reject": 1,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 16,
+          "output_saved": -93815,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 40,
+          "qualifies": false,
+          "usage": {
+            "calls": 206,
+            "elapsed_ms": 7583586,
+            "input_tokens": 118063,
+            "output_tokens": 309132,
+            "unmetered": 0
+          },
+          "verified": 95
+        },
+        "repeat_unresolved": {
+          "abstain": 0,
+          "extra_calls": 83,
+          "false_accept": 0,
+          "false_reject": 1,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 16,
+          "output_saved": -84992,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 40,
+          "qualifies": false,
+          "usage": {
+            "calls": 195,
+            "elapsed_ms": 7366824,
+            "input_tokens": 112221,
+            "output_tokens": 300309,
+            "unmetered": 0
+          },
+          "verified": 95
+        },
+        "short": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 0,
+          "false_reject": 0,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 67,
+          "no_verdict": 83,
+          "output_saved": 106855,
+          "pairs_gained": 0,
+          "pairs_lost": 32,
+          "pairs_verified": 8,
+          "qualifies": false,
+          "usage": {
+            "calls": 112,
+            "elapsed_ms": 2612302,
+            "input_tokens": 63724,
+            "output_tokens": 108462,
+            "unmetered": 0
+          },
+          "verified": 29
+        }
+      },
+      "evidence": {
+        "excluding_seen_families": {
+          "long": {
+            "abstain": 0,
+            "false_accept": 0,
+            "false_reject": 0,
+            "no_verdict": 2,
+            "pairs_verified": 20,
+            "usage": {
+              "calls": 44,
+              "elapsed_ms": 1395121,
+              "input_tokens": 21364,
+              "output_tokens": 55205,
+              "unmetered": 0
+            },
+            "verified": 42
+          },
+          "pairs": 22,
+          "repeat_unless_rejected": {
+            "abstain": 0,
+            "extra_calls": 32,
+            "false_accept": 0,
+            "false_reject": 0,
+            "new_false_accept": 0,
+            "new_false_reject": 0,
+            "new_unresolved": 0,
+            "no_verdict": 2,
+            "output_saved": -30706,
+            "pairs_gained": 0,
+            "pairs_lost": 0,
+            "pairs_verified": 20,
+            "qualifies": false,
+            "usage": {
+              "calls": 76,
+              "elapsed_ms": 2166021,
+              "input_tokens": 36828,
+              "output_tokens": 85911,
+              "unmetered": 0
+            },
+            "verified": 42
+          },
+          "repeat_unresolved": {
+            "abstain": 0,
+            "extra_calls": 25,
+            "false_accept": 0,
+            "false_reject": 0,
+            "new_false_accept": 0,
+            "new_false_reject": 0,
+            "new_unresolved": 0,
+            "no_verdict": 2,
+            "output_saved": -25600,
+            "pairs_gained": 0,
+            "pairs_lost": 0,
+            "pairs_verified": 20,
+            "qualifies": false,
+            "usage": {
+              "calls": 69,
+              "elapsed_ms": 2037070,
+              "input_tokens": 33256,
+              "output_tokens": 80805,
+              "unmetered": 0
+            },
+            "verified": 42
+          },
+          "short": {
+            "abstain": 0,
+            "extra_calls": 0,
+            "false_accept": 0,
+            "false_reject": 0,
+            "new_false_accept": 0,
+            "new_false_reject": 0,
+            "new_unresolved": 23,
+            "no_verdict": 25,
+            "output_saved": 15165,
+            "pairs_gained": 0,
+            "pairs_lost": 14,
+            "pairs_verified": 6,
+            "qualifies": false,
+            "usage": {
+              "calls": 44,
+              "elapsed_ms": 1006339,
+              "input_tokens": 21364,
+              "output_tokens": 40040,
+              "unmetered": 0
+            },
+            "verified": 19
+          }
+        },
+        "long": {
+          "abstain": 0,
+          "false_accept": 0,
+          "false_reject": 0,
+          "no_verdict": 4,
+          "pairs_verified": 24,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 1988260,
+            "input_tokens": 27490,
+            "output_tokens": 79271,
+            "unmetered": 0
+          },
+          "verified": 52
+        },
+        "pairs": 28,
+        "repeat_unless_rejected": {
+          "abstain": 0,
+          "extra_calls": 41,
+          "false_accept": 0,
+          "false_reject": 0,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 4,
+          "output_saved": -39677,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 24,
+          "qualifies": false,
+          "usage": {
+            "calls": 97,
+            "elapsed_ms": 2960923,
+            "input_tokens": 47564,
+            "output_tokens": 118948,
+            "unmetered": 0
+          },
+          "verified": 52
+        },
+        "repeat_unresolved": {
+          "abstain": 0,
+          "extra_calls": 31,
+          "false_accept": 0,
+          "false_reject": 0,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 4,
+          "output_saved": -31744,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 24,
+          "qualifies": false,
+          "usage": {
+            "calls": 87,
+            "elapsed_ms": 2767553,
+            "input_tokens": 42458,
+            "output_tokens": 111015,
+            "unmetered": 0
+          },
+          "verified": 52
+        },
+        "short": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 0,
+          "false_reject": 0,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 27,
+          "no_verdict": 31,
+          "output_saved": 27864,
+          "pairs_gained": 0,
+          "pairs_lost": 16,
+          "pairs_verified": 8,
+          "qualifies": false,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 1268277,
+            "input_tokens": 27490,
+            "output_tokens": 51407,
+            "unmetered": 0
+          },
+          "verified": 25
+        }
+      },
+      "history": {
+        "long": {
+          "abstain": 0,
+          "false_accept": 0,
+          "false_reject": 1,
+          "no_verdict": 12,
+          "pairs_verified": 16,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 3349701,
+            "input_tokens": 36234,
+            "output_tokens": 136046,
+            "unmetered": 0
+          },
+          "verified": 43
+        },
+        "pairs": 28,
+        "repeat_unless_rejected": {
+          "abstain": 0,
+          "extra_calls": 53,
+          "false_accept": 0,
+          "false_reject": 1,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 12,
+          "output_saved": -54138,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 16,
+          "qualifies": false,
+          "usage": {
+            "calls": 109,
+            "elapsed_ms": 4622663,
+            "input_tokens": 70499,
+            "output_tokens": 190184,
+            "unmetered": 0
+          },
+          "verified": 43
+        },
+        "repeat_unresolved": {
+          "abstain": 0,
+          "extra_calls": 52,
+          "false_accept": 0,
+          "false_reject": 1,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 0,
+          "no_verdict": 12,
+          "output_saved": -53248,
+          "pairs_gained": 0,
+          "pairs_lost": 0,
+          "pairs_verified": 16,
+          "qualifies": false,
+          "usage": {
+            "calls": 108,
+            "elapsed_ms": 4599271,
+            "input_tokens": 69763,
+            "output_tokens": 189294,
+            "unmetered": 0
+          },
+          "verified": 43
+        },
+        "short": {
+          "abstain": 0,
+          "extra_calls": 0,
+          "false_accept": 0,
+          "false_reject": 0,
+          "new_false_accept": 0,
+          "new_false_reject": 0,
+          "new_unresolved": 40,
+          "no_verdict": 52,
+          "output_saved": 78991,
+          "pairs_gained": 0,
+          "pairs_lost": 16,
+          "pairs_verified": 0,
+          "qualifies": false,
+          "usage": {
+            "calls": 56,
+            "elapsed_ms": 1344025,
+            "input_tokens": 36234,
+            "output_tokens": 57055,
+            "unmetered": 0
+          },
+          "verified": 4
+        }
+      }
+    }
+  },
+  "prior_seeds": [
+    7,
+    29,
+    53,
+    127,
+    130,
+    132,
+    613,
+    6001,
+    6011,
+    6029,
+    6301,
+    6311,
+    6329,
+    6601,
+    6611,
+    6629,
+    8219
+  ],
+  "seeds": [
+    6901,
+    6911
+  ],
+  "study": {
+    "coverage": {
+      "budget": 3,
+      "finished": 1858,
+      "malformed": 603
+    },
+    "planned": 2464,
+    "plans": [
+      "ba0391df111a04a06aac2dffab10360a303cbaffbf43da305fd4cdeaa926486d"
+    ],
+    "receipt_sha256": "a88da4a6a45964048d241b991b64ada1b69aac5fc92671cbc54c67956b415e41",
+    "ungraded": 0
+  }
+}
