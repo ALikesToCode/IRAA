@@ -10,6 +10,7 @@ from iraa.reserve.desk import Plan,parse
 from iraa.reserve.repair import additions
 from iraa.reserve.practice import DEFAULT, render
 from iraa.reserve.mark import mark
+from iraa.reserve.witness import witness
 from iraa.reserve.solver import solve,teacher_set
 samples=[]
 for t in assignments(tuple(range(DEFAULT,DEFAULT+4))):
@@ -21,6 +22,8 @@ for t in assignments(tuple(range(DEFAULT,DEFAULT+4))):
         Plan(full,"".join(row[0] for row in rule.options(teacher_set(full)))),
         Plan(full,"-"*len(day.schools)), Plan(plan.roster+plan.roster[0],plan.first),
         first_available(day,plan.roster,specialist=True),first_available(day,plan.roster,specialist=False)]
+    if hold:
+        proposals.append(Plan(full[0],"-"*len(day.schools)))
     for i,options in enumerate(day.eligible):
         for action in options+"-":
             proposals.append(Plan(plan.roster,plan.first[:i]+action+plan.first[i+1:]))
@@ -32,7 +35,8 @@ for t in assignments(tuple(range(DEFAULT,DEFAULT+4))):
     for r in raw:
         score=mark(day,hold,r.encode())
         cost=additions(day,hold,parse(day,r.encode())) if score["paid"] is not None else None
-        rows.append([r,score,cost])
+        orders=witness(day,hold,r.encode())["orders"] if score["failed_openings"] else None
+        rows.append([r,score,cost,orders])
     samples.append(rows)
 print(encode([render(),samples]))
 `;
@@ -65,7 +69,7 @@ function build(html=page){
   const document={getElementById:get,createElement:make};
   const URL={createObjectURL(blob){blobs.push(blob);return "blob:local";},revokeObjectURL(){}};
   const navigator={clipboard:{writeText:async text=>copied.push(text)}};
-  const state=runInNewContext(code+"\n;({reserveDesk,reserveRecovery,checkReserve,saveData,resume,choose,jobs,study})",
+  const state=runInNewContext(code+"\n;({reserveDesk,reserveRecovery,sharedDispatch,conflictOrders,checkReserve,saveData,resume,choose,jobs,study})",
     {document,URL,navigator,Blob,setTimeout:f=>f()});
   function send(raw){get("reply").value=raw;get("reply").oninput();get("check").click();}
   return {...state,get,send,copied,blobs};
@@ -146,6 +150,84 @@ test("holding a call requires two distinct teachers and spends the privilege",()
     assert.equal(longer.moves(after,0).length,0);
     assert.ok(longer.moves(after,2).every(([action])=>action!=="-"));
   }
+});
+
+test("a pair of mornings can be possible separately yet incompatible",()=>{
+  const {reserveDesk,sharedDispatch,conflictOrders,get,send,saveData}=build();
+  assert.equal(get("explainConflict").hidden,true);
+  get("demo").click();
+  assert.equal(get("two").hidden,false);
+  get("explainConflict").click();
+  assert.match(get("proofStatus").textContent,/Call order · ab/);
+  get("two").click();
+  assert.match(get("whyConflict").textContent,/2 mornings/);
+  const buttons=get("orders").children;
+  assert.deepEqual(buttons.map(b=>b.textContent),["ab","ac"]);
+  for (const [i,order,actions] of [[0,"ac","A · B"],[1,"ab","B · A"]]) {
+    buttons[i].click();
+    assert.equal(buttons[i]["aria-pressed"],"true");
+    assert.equal(buttons[1-i]["aria-pressed"],"false");
+    assert.equal(get("policy").hidden,false);
+    const row=get("schedule").children[1];
+    assert.deepEqual(row.children.map(c=>c.textContent),[order,actions]);
+  }
+  assert.ok(saveData().replies.every(r=>r===null));
+  get("demo").click();
+  assert.equal(get("two").hidden,true);
+  assert.equal(get("conflict").hidden,true);
+  assert.equal(get("orders").children.length,0);
+  assert.equal(get("schedule").children.length,0);
+  const unsafe=samples[0].find(([,s])=>s.reason==="first");
+  send(unsafe[0]);
+  get("explainConflict").click();
+  assert.equal(get("conflict").hidden,false);
+  send(samples[0][0][0]);
+  assert.equal(get("conflict").hidden,true);
+  assert.equal(get("explainConflict").hidden,true);
+  assert.equal(saveData().replies[0],unsafe[0]);
+  const day={schools:"abcd",fee:{A:1,B:1,C:1,D:5},eligible:{a:"AD",b:"BD",c:"CD",d:"ABCD"},
+    calls:3,hold_allowed:true};
+  const desk=reserveDesk(day), plan={roster:"ABC",first:"----"};
+  const cases=conflictOrders(day,desk,plan,false);
+  assert.deepEqual(native(cases),["dab","dac"]);
+  assert.equal(sharedDispatch(day,desk,plan,cases,false),null);
+  const visible=sharedDispatch(day,desk,plan,["dab","dca"],true);
+  assert.deepEqual(["d","da","dc"].map(p=>visible.get(p)),["-","CA","BC"]);
+});
+
+test("every conflict in the practice set replays, and every listed order matters",()=>{
+  const {jobs,reserveDesk,sharedDispatch,conflictOrders}=build();
+  let checked=0;
+  for (const [i,rows] of samples.entries()) {
+    const job=jobs[i], desk=reserveDesk(job);
+    for (const [raw,s,,expected] of rows) {
+      if (!s.failed_openings) continue;
+      const plan=JSON.parse(raw), fixed=s.reason==="first";
+      const cases=conflictOrders(job,desk,plan,fixed);
+      assert.deepEqual(native(cases),expected);
+      assert.equal(sharedDispatch(job,desk,plan,cases,fixed),null);
+      for (const drop of cases) {
+        const rest=cases.filter(order=>order!==drop);
+        const policy=sharedDispatch(job,desk,plan,rest,fixed);
+        assert.ok(policy);
+        for (const order of rest) {
+          let state=desk.start(desk.mask(plan.roster)), prefix="";
+          for (const school of order) {
+            prefix+=school;
+            const i=job.schools.indexOf(school);
+            const code=policy.get(prefix);
+            if (fixed && prefix.length===1) assert.equal(code,plan.first[i]);
+            const move=desk.moves(state,i).find(([action])=>code===action);
+            assert.ok(move);
+            state=move[1];
+          }
+          assert.equal(state.pending,-1);
+        }
+      }
+      checked++;
+    }
+  }
+  assert.ok(checked>60);
 });
 
 test("fresh chats, first replies, recovery and nonadjacent pairing",async()=>{

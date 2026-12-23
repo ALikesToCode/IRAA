@@ -63,6 +63,20 @@
   </div>
   <p id="verdict" aria-live="polite" tabindex="-1"></p>
   <p id="detail"></p>
+  <button type="button" class="quiet" id="two" hidden>Try booking just A and B</button>
+  <button type="button" class="quiet" id="explainConflict" hidden>Show conflicting mornings</button>
+  <section id="conflict" aria-labelledby="proofTitle" hidden>
+    <h3 id="proofTitle">Can one dispatcher serve every morning?</h3>
+    <p id="whyConflict" tabindex="-1"></p>
+    <p id="proofStatus" role="status"></p>
+    <div id="orders" role="group" aria-label="Leave out one call order"></div>
+    <div id="policy" hidden>
+      <p class="hint">Read each row from left to right. A dash means hold. Two letters send teachers to the waiting school and the new caller, in that order.</p>
+      <div class="scroller" role="region" aria-label="One policy for all remaining orders" tabindex="0">
+        <table id="schedule"></table>
+      </div>
+    </div>
+  </section>
   <div class="inspect">
     <div>
       <p id="fees"></p>

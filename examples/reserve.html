@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-E/uuzOBPIvlXYlM78VfE0yddzsyS+ZY3wHOCjZsiiAU='; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-D5gKTU1j6XwixKQ940hgqMLXAbSwHAwH0tcfHG3NjaE='; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
 <title>IRAA · Reserve dispatch</title>
 <style>:root {
   color-scheme: light dark;
@@ -94,7 +94,12 @@ th[scope=row] { position: sticky; left: 0; background: var(--panel) }
 th button { min-width: 44px; padding: .3rem .6rem }
 tr.active, button.quiet[aria-pressed=true] { background: var(--tint); color: var(--brand) }
 td.miss { color: var(--warn); font-weight: 750 }
-#choices { display: flex; flex-wrap: wrap; gap: .4rem; margin: .7rem 0 }
+#orders, #choices { display: flex; flex-wrap: wrap; gap: .4rem; margin: .7rem 0 }
+#conflict { border-left: 3px solid var(--brand); margin: 1rem 0; padding: 0 0 0 1rem }
+#orders button, #schedule th[scope=row] { font: 600 1rem ui-monospace, monospace }
+#schedule tr:hover { background: var(--tint) }
+#policy .scroller { max-height: 21rem }
+#whyConflict:focus { outline-offset: 4px }
 #history { padding-left: 1.6rem; line-height: 1.6 }
 #history:empty { display: none }
 #caller { font-weight: 620 }
@@ -161,6 +166,20 @@ td.miss { color: var(--warn); font-weight: 750 }
   </div>
   <p id="verdict" aria-live="polite" tabindex="-1"></p>
   <p id="detail"></p>
+  <button type="button" class="quiet" id="two" hidden>Try booking just A and B</button>
+  <button type="button" class="quiet" id="explainConflict" hidden>Show conflicting mornings</button>
+  <section id="conflict" aria-labelledby="proofTitle" hidden>
+    <h3 id="proofTitle">Can one dispatcher serve every morning?</h3>
+    <p id="whyConflict" tabindex="-1"></p>
+    <p id="proofStatus" role="status"></p>
+    <div id="orders" role="group" aria-label="Leave out one call order"></div>
+    <div id="policy" hidden>
+      <p class="hint">Read each row from left to right. A dash means hold. Two letters send teachers to the waiting school and the new caller, in that order.</p>
+      <div class="scroller" role="region" aria-label="One policy for all remaining orders" tabindex="0">
+        <table id="schedule"></table>
+      </div>
+    </div>
+  </section>
   <div class="inspect">
     <div>
       <p id="fees"></p>
@@ -356,6 +375,104 @@ function reserveRecovery(desk, answer) {
   return {revise, retain, premium:desk.price[team] + revise - desk.minimum()};
 }
 
+"use strict";
+
+// One action at each observed prefix. A schedule chosen for a complete
+// order may require the dispatcher to know something that is still hidden.
+function sharedDispatch(job, desk, plan, orders, fixed) {
+  const responses = new Map(), rejected = new Set();
+  function serve(prefix, state, cases) {
+    if (prefix.length === job.calls) return true;
+    const key = [prefix, state.pool, state.pending, state.hold].join("/");
+    if (rejected.has(key)) return false;
+    const groups = new Map();
+    for (const order of cases) {
+      const next = order[prefix.length];
+      if (!groups.has(next)) groups.set(next, []);
+      groups.get(next).push(order);
+    }
+    for (const [school, group] of groups) {
+      const i = job.schools.indexOf(school);
+      const branch = prefix + school;
+      const valid = desk.moves(state, i).some(([action, after]) => {
+        if (fixed && !prefix && action !== plan.first[i]) return false;
+        if (!serve(branch, after, group)) return false;
+        responses.set(branch, action);
+        return true;
+      });
+      if (!valid) {
+        rejected.add(key);
+        return false;
+      }
+    }
+    return true;
+  }
+  return serve("", desk.start(desk.mask(plan.roster)), orders) ? responses : null;
+}
+
+function shortageOrder(job, desk, state) {
+  const schools = [...job.schools].filter((_, i) => !(state.seen & (1 << i)));
+  const left = job.calls - (job.schools.length - schools.length);
+  const pending = state.pending < 0 ? "" : job.schools[state.pending];
+  const pool = desk.codes(state.pool);
+  const available = new Map([...pending, ...schools].map(s =>
+    [s, [...job.eligible[s]].filter(t => pool.includes(t))]));
+  function collect(group, rest, n) {
+    if (!n) {
+      const selected = group.filter(s => s !== pending).sort();
+      if (selected.length > left || new Set(group.flatMap(s => available.get(s))).size >= group.length) {
+        return null;
+      }
+      return selected.concat(schools.filter(s => !group.includes(s))).slice(0, left).join("");
+    }
+    for (let i = 0; i <= rest.length - n; i++) {
+      const order = collect([...group,rest[i]], rest.slice(i+1), n-1);
+      if (order !== null) return order;
+    }
+    return null;
+  }
+  for (let n = 1; n <= left + pending.length; n++) {
+    const order = collect([], [...pending, ...schools], n);
+    if (order !== null) return order;
+  }
+  return null;
+}
+
+function conflictOrders(job, desk, plan, fixed) {
+  const start = desk.start(desk.mask(plan.roster)), cache = new Map();
+  function find(state) {
+    const key = [state.seen, state.pool, state.pending, state.hold].join("/");
+    if (cache.has(key)) return cache.get(key);
+    const shortage = shortageOrder(job, desk, state);
+    if (shortage !== null) return [shortage];
+    let i = desk.threat(state);
+    if (fixed && !state.seen) {
+      const unsafe = desk.openings(state.pool)
+        .map((valid, j) => ({j, alternatives:desk.moves(state, j).length, valid}))
+        .filter(({valid,j}) => !valid.includes(plan.first[j]));
+      unsafe.sort((a,b) => a.alternatives - b.alternatives);
+      i = unsafe[0].j;
+    }
+    if (i === -1) throw Error("A common dispatch exists.");
+    const orders = new Set();
+    for (const [code, after] of desk.moves(state, i)) {
+      if (fixed && !state.seen && code !== plan.first[i]) continue;
+      for (const rest of find(after)) orders.add(job.schools[i] + rest);
+    }
+    const sorted = [...orders].sort();
+    cache.set(key, sorted);
+    return sorted;
+  }
+  let cases = find(start);
+  if (sharedDispatch(job, desk, plan, cases, fixed)) throw Error("Recheck the conflict.");
+  // Deleting more orders cannot invalidate a dispatch that already works.
+  for (const order of [...cases].reverse()) {
+    const rest = cases.filter(o => o !== order);
+    if (!sharedDispatch(job, desk, plan, rest, fixed)) cases = rest;
+  }
+  return cases;
+}
+
 const byId = id => document.getElementById(id);
 const study = JSON.parse(byId("study").textContent);
 const jobs = study.documents.map(raw => JSON.parse(raw));
@@ -490,10 +607,68 @@ function describeScore() {
   const fees = "Booked " + plan.roster + " for " + score.paid + ". Minimum guaranteed cost " + score.minimum + ". ";
   const trouble = score.failed_openings ? score.failed_openings + " unsafe opening" +
     (score.failed_openings === 1 ? ". " : "s. ") : "";
-  detail.textContent = example ? "There are two calls and no hold. If a calls first, sending A leaves nobody for b. Try sending C instead." :
+  detail.textContent = example && plan.roster === "ABC" ?
+    "There are two calls and no hold. If a calls first, sending A leaves nobody for b. Try sending C instead." :
     fees + trouble + (score.team_safe ? "" : score.hindsight ?
     "This team would work if you knew the calls in advance." : "Even knowing the calls in advance would leave a gap.");
   if (score.failed_openings) detail.textContent += " " + recoveryText();
+}
+
+function showConflict() {
+  const fixed = score.reason === "first";
+  const cases = conflictOrders(job, desk, plan, fixed);
+  const rule = fixed ? "Keep the first instructions." : "You can change every first instruction.";
+  const hint = byId("whyConflict"), list = byId("orders"), status = byId("proofStatus");
+  const table = byId("schedule");
+  const single = cases.length === 1;
+  hint.textContent = rule + (single ?
+    " This call order is impossible even if the rest of the morning is known in advance." :
+    " Each of these " + cases.length + " mornings works alone. No single policy works on them all. " +
+    "Calls that start the same need the same responses until a different school phones.");
+  status.textContent = single ? "Call order · " + cases[0] :
+    "Select one order to leave out. The dispatcher can serve all the others.";
+  list.replaceChildren();
+  for (const skip of single ? [] : cases) {
+    const button = element("button", skip);
+    button.type = "button";
+    button.className = "quiet";
+    button.setAttribute("aria-label", "Leave out " + skip);
+    press(button, false);
+    button.onclick = () => {
+      const rest = cases.filter(o => o !== skip);
+      const moves = sharedDispatch(job, desk, plan, rest, fixed);
+      if (!moves) throw Error("One order could have been dropped.");
+      for (const b of list.querySelectorAll("button")) press(b, b === button);
+      status.textContent = "Leaving out " + skip + " restores service. Each row follows the same dispatch policy.";
+      const header = element("tr", "");
+      for (const label of ["Calls","Responses in call order"]) {
+        const th = element("th", label);
+        th.scope = "col";
+        header.append(th);
+      }
+      table.replaceChildren(header);
+      for (const order of rest) {
+        const row = element("tr", ""), title = element("th", order);
+        title.scope = "row";
+        const codes = [...order].map((_,i) => moves.get(order.slice(0,i+1)));
+        row.append(title, element("td", codes.join(" · ")));
+        table.append(row);
+      }
+      byId("policy").hidden = false;
+    };
+    list.append(button);
+  }
+  byId("conflict").hidden = false;
+  byId("explainConflict").hidden = true;
+  hint.focus();
+}
+
+function resetConflict() {
+  byId("explainConflict").hidden = !score?.failed_openings;
+  byId("conflict").hidden = true;
+  byId("policy").hidden = true;
+  byId("orders").replaceChildren();
+  byId("schedule").replaceChildren();
 }
 
 function display(raw) {
@@ -511,7 +686,10 @@ function display(raw) {
   byId("guidePlay").textContent = plan ?
     "Choose a dispatch. The highlighted first move is the proposal. The desk finds a caller who can force a failure, or stops when service is guaranteed." :
     "A legal proposal lets you try out moves against the next caller.";
+  byId("two").hidden = !example;
+  byId("two").textContent = plan?.roster === "AB" ? "Restore the three teachers" : "Try booking just A and B";
   describeScore();
+  resetConflict();
   if (plan) {
     const unsafe = desk.openings(desk.mask(plan.roster)).findIndex((s,i) => !s.includes(plan.first[i]));
     begin(Math.max(0,unsafe),false);
@@ -597,6 +775,11 @@ byId("demo").onclick = () => {
     display('{"roster":"ABC","first":"AAB"}');
   }
 };
+byId("two").onclick = () => {
+  display(plan.roster === "AB" ? '{"roster":"ABC","first":"AAB"}' : '{"roster":"AB","first":"AAB"}');
+  showConflict();
+};
+byId("explainConflict").onclick = showConflict;
 byId("reset").onclick = () => begin(opening);
 byId("copy").onclick = async () => {
   const source = index;

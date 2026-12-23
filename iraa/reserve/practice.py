@@ -70,7 +70,7 @@ def render(seed: int = DEFAULT) -> str:
         return (Path(__file__).parent / name).read_text(encoding="utf-8")
 
     style = read("../workshop/practice.css") + "\n" + read("practice.css")
-    script = "\n".join(read(name) for name in ("../kit_reply.js", "grade.js", "practice.js"))
+    script = "\n".join(read(name) for name in ("../kit_reply.js", "grade.js", "scenarios.js", "practice.js"))
     body = encode(dataset(seed)).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
     pin = base64.b64encode(sha256(script.encode()).digest()).decode()
     return (

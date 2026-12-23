@@ -132,10 +132,68 @@ function describeScore() {
   const fees = "Booked " + plan.roster + " for " + score.paid + ". Minimum guaranteed cost " + score.minimum + ". ";
   const trouble = score.failed_openings ? score.failed_openings + " unsafe opening" +
     (score.failed_openings === 1 ? ". " : "s. ") : "";
-  detail.textContent = example ? "There are two calls and no hold. If a calls first, sending A leaves nobody for b. Try sending C instead." :
+  detail.textContent = example && plan.roster === "ABC" ?
+    "There are two calls and no hold. If a calls first, sending A leaves nobody for b. Try sending C instead." :
     fees + trouble + (score.team_safe ? "" : score.hindsight ?
     "This team would work if you knew the calls in advance." : "Even knowing the calls in advance would leave a gap.");
   if (score.failed_openings) detail.textContent += " " + recoveryText();
+}
+
+function showConflict() {
+  const fixed = score.reason === "first";
+  const cases = conflictOrders(job, desk, plan, fixed);
+  const rule = fixed ? "Keep the first instructions." : "You can change every first instruction.";
+  const hint = byId("whyConflict"), list = byId("orders"), status = byId("proofStatus");
+  const table = byId("schedule");
+  const single = cases.length === 1;
+  hint.textContent = rule + (single ?
+    " This call order is impossible even if the rest of the morning is known in advance." :
+    " Each of these " + cases.length + " mornings works alone. No single policy works on them all. " +
+    "Calls that start the same need the same responses until a different school phones.");
+  status.textContent = single ? "Call order · " + cases[0] :
+    "Select one order to leave out. The dispatcher can serve all the others.";
+  list.replaceChildren();
+  for (const skip of single ? [] : cases) {
+    const button = element("button", skip);
+    button.type = "button";
+    button.className = "quiet";
+    button.setAttribute("aria-label", "Leave out " + skip);
+    press(button, false);
+    button.onclick = () => {
+      const rest = cases.filter(o => o !== skip);
+      const moves = sharedDispatch(job, desk, plan, rest, fixed);
+      if (!moves) throw Error("One order could have been dropped.");
+      for (const b of list.querySelectorAll("button")) press(b, b === button);
+      status.textContent = "Leaving out " + skip + " restores service. Each row follows the same dispatch policy.";
+      const header = element("tr", "");
+      for (const label of ["Calls","Responses in call order"]) {
+        const th = element("th", label);
+        th.scope = "col";
+        header.append(th);
+      }
+      table.replaceChildren(header);
+      for (const order of rest) {
+        const row = element("tr", ""), title = element("th", order);
+        title.scope = "row";
+        const codes = [...order].map((_,i) => moves.get(order.slice(0,i+1)));
+        row.append(title, element("td", codes.join(" · ")));
+        table.append(row);
+      }
+      byId("policy").hidden = false;
+    };
+    list.append(button);
+  }
+  byId("conflict").hidden = false;
+  byId("explainConflict").hidden = true;
+  hint.focus();
+}
+
+function resetConflict() {
+  byId("explainConflict").hidden = !score?.failed_openings;
+  byId("conflict").hidden = true;
+  byId("policy").hidden = true;
+  byId("orders").replaceChildren();
+  byId("schedule").replaceChildren();
 }
 
 function display(raw) {
@@ -153,7 +211,10 @@ function display(raw) {
   byId("guidePlay").textContent = plan ?
     "Choose a dispatch. The highlighted first move is the proposal. The desk finds a caller who can force a failure, or stops when service is guaranteed." :
     "A legal proposal lets you try out moves against the next caller.";
+  byId("two").hidden = !example;
+  byId("two").textContent = plan?.roster === "AB" ? "Restore the three teachers" : "Try booking just A and B";
   describeScore();
+  resetConflict();
   if (plan) {
     const unsafe = desk.openings(desk.mask(plan.roster)).findIndex((s,i) => !s.includes(plan.first[i]));
     begin(Math.max(0,unsafe),false);
@@ -239,6 +300,11 @@ byId("demo").onclick = () => {
     display('{"roster":"ABC","first":"AAB"}');
   }
 };
+byId("two").onclick = () => {
+  display(plan.roster === "AB" ? '{"roster":"ABC","first":"AAB"}' : '{"roster":"AB","first":"AAB"}');
+  showConflict();
+};
+byId("explainConflict").onclick = showConflict;
 byId("reset").onclick = () => begin(opening);
 byId("copy").onclick = async () => {
   const source = index;

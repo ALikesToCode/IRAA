@@ -15,7 +15,12 @@ th[scope=row] { position: sticky; left: 0; background: var(--panel) }
 th button { min-width: 44px; padding: .3rem .6rem }
 tr.active, button.quiet[aria-pressed=true] { background: var(--tint); color: var(--brand) }
 td.miss { color: var(--warn); font-weight: 750 }
-#choices { display: flex; flex-wrap: wrap; gap: .4rem; margin: .7rem 0 }
+#orders, #choices { display: flex; flex-wrap: wrap; gap: .4rem; margin: .7rem 0 }
+#conflict { border-left: 3px solid var(--brand); margin: 1rem 0; padding: 0 0 0 1rem }
+#orders button, #schedule th[scope=row] { font: 600 1rem ui-monospace, monospace }
+#schedule tr:hover { background: var(--tint) }
+#policy .scroller { max-height: 21rem }
+#whyConflict:focus { outline-offset: 4px }
 #history { padding-left: 1.6rem; line-height: 1.6 }
 #history:empty { display: none }
 #caller { font-weight: 620 }
