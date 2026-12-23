@@ -8,7 +8,10 @@ from random import Random
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+from iraa.attempts import coverage
 from iraa.calculation_receipt import procedure
+from iraa.calibration import assess
+from iraa.difficulty import render
 from iraa.domain import encode
 from iraa.priority.__main__ import main
 from iraa.priority.cases import SIZES, _revision, assignments, pair
@@ -17,6 +20,7 @@ from iraa.priority.desk import District, Repair
 from iraa.priority.mark import best, mark, winners
 from iraa.priority.packets import prepare, verify
 from iraa.priority.results import check_item, report, totals
+from tests.test_attempts import event
 from tests.test_contrasts import record
 
 SEEDS = (13, 12, 11, 10)
@@ -141,6 +145,59 @@ class PriorityStudy(unittest.TestCase):
             pair(0, "unknown")
         with self.assertRaises(FileExistsError):
             prepare(self.root, SEEDS, self.labels)
+
+    def test_primary_condition_and_recurring_loss_use_distinct_draws(self):
+        record(self.root, self.seal, "plain", self.good, calculations=0)
+        record(self.root, self.seal, "calculator", self.good, calculations=2)
+        answers = [
+            bad if t.seed in (10, 11) else good
+            for t, good, bad in zip(self.tasks, self.good, self.bad, strict=True)
+        ]
+        record(self.root, self.seal, "assist", answers, calculations=0)
+        data = report(self.root, self.seal)
+        summary = assess(data)
+        self.assertEqual(summary["primary"], "python")
+        primary = summary["conditions"]["python"]
+        self.assertTrue(primary["distinguishes"])
+        self.assertTrue(primary["settings"]["assist"]["recurring"])
+        self.assertEqual(primary["settings"]["assist"]["loss_seeds"], [10, 11])
+        self.assertIsNone(summary["conditions"]["unassisted"]["distinguishes"])
+        page = render([data])
+        self.assertEqual(page.count("School left unserved"), 2)
+        self.assertIn("2 of 4 split", page)
+        self.assertIn("Printed priority lists", page)
+        data["settings"]["assist"]["items"][0]["lost"] = True
+        with self.assertRaises(ValueError):
+            assess(data)
+
+    def test_two_misses_in_one_district_and_a_malformed_reply_do_not_make_a_pattern(self):
+        answers = [
+            bad if t.seed == 13 else good
+            for t, good, bad in zip(self.tasks, self.good, self.bad, strict=True)
+        ]
+        answers[next(i for i, t in enumerate(self.tasks) if t.seed == 12)] = {}
+        record(self.root, self.seal, "assist", answers, calculations=0)
+        data = report(self.root, self.seal)
+        worker = assess(data)["conditions"]["python"]["settings"]["assist"]
+        self.assertEqual(worker["loss_seeds"], [13])
+        self.assertFalse(worker["recurring"])
+        self.assertEqual(worker["passed"], 2)
+
+    def test_interrupted_worker_is_excluded_even_after_a_valid_reply(self):
+        ledger = {k: [[] for _ in self.tasks] for k in self.labels}
+        answer = encode(self.good[0]).encode()
+        (self.root / "plain" / "answer-1.json").write_bytes(answer)
+        ledger["plain"][0] = [event(1, reply=answer)]
+        ledger["plain"][1] = [event(2, "output_limit")]
+        logs = {"format": "iraa-attempts/1", "manifest_sha256": self.seal, "settings": ledger}
+        result = coverage(self.root, self.seal, logs)["settings"]["plain"]
+        self.assertEqual(result["answered"]["attempts"], 1)
+        self.assertEqual(result["stopped"]["attempts"], 1)
+        self.assertEqual(result["procedure"], "missing")
+        self.assertEqual(len(result["unobserved"]), 6)
+        ledger["plain"][1].append(event(3))
+        with self.assertRaises(ValueError):
+            coverage(self.root, self.seal, logs)
 
     def test_cli_scores_and_checks_exact_bytes(self):
         stream = io.StringIO()

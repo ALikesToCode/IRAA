@@ -14,6 +14,9 @@ from .mail_merge.results import ERRORS as DELIVERY_ERRORS
 from .packet_evidence import checked_report, read_object
 from .print_run.cases import EDITS, SIZES
 from .print_run.results import substantive
+from .priority.cases import SIZES as PRIORITY_SIZES
+from .priority.results import RESULTS as PRIORITY
+from .priority.results import check_item as check_priority
 from .recall.archive import ARMS
 from .recall.cases import SIZES as DISTRICTS
 from .recall.mark import substantive as missed_collection
@@ -29,6 +32,7 @@ WORKSHOP = "iraa-workshop-results/1"
 PRINT = "iraa-print-results/1"
 MAIL = "iraa-mail-merge-results/1"
 MAIL_SIZES = {MAIL: REGISTERS, "iraa-mail-amendments-results/1": AMENDED_REGISTERS}
+PYTHON_FIRST = frozenset((*MAIL_SIZES, PRIORITY))
 BUS = "iraa-call-sheet-results/1"
 STOCK = "iraa-stockroom-results/1"
 RECALL = "iraa-recall-results/1"
@@ -59,12 +63,13 @@ def pair_keys(report: dict) -> dict[str, int]:
             for i, seed in enumerate(seeds)
             for j, size in enumerate(SIZES)
         }
-    elif report["format"] == RESERVE:
+    elif report["format"] in (RESERVE, PRIORITY):
         if len(seeds) != 4:
-            raise ValueError("expected four reserve districts")
-        expected = {(seed, tuple(STAFFING)[i // 2]) for i, seed in enumerate(seeds)}
+            raise ValueError("expected four dispatch districts")
+        sizes = tuple(STAFFING if report["format"] == RESERVE else PRIORITY_SIZES)
+        expected = {(seed, sizes[i // 2]) for i, seed in enumerate(seeds)}
         if report["pairs"] != [list(pair) for pair in sorted(expected)]:
-            raise ValueError("unexpected reserve pair order")
+            raise ValueError("unexpected dispatch pair order")
     elif report["format"] in (BUS, STOCK, RECALL):
         areas = {BUS: AREAS, STOCK: ROOMS, RECALL: DISTRICTS}[report["format"]]
         expected = {(seed, area) for seed in seeds for area in areas}
@@ -198,6 +203,8 @@ def _packet(report: dict, row: dict, pairs: dict[str, int]) -> Outcome:
             lost = _collection_loss(control, item)
         elif report["format"] == RESERVE:
             lost = check_item(control, item)
+        elif report["format"] == PRIORITY:
+            lost = check_priority(control, item)
         elif report["format"] == STOCK:
             if any(type(v) is not bool for v in item.values()):
                 raise ValueError("expected boolean stockroom outcomes")
@@ -214,7 +221,7 @@ def _packet(report: dict, row: dict, pairs: dict[str, int]) -> Outcome:
         raise ValueError("inconsistent loss count")
     if recall:
         return Outcome(passed, frozenset(losses), row["arm"] == "sheets")
-    assisted = row["assisted"] if printing or report["format"] == RESERVE else False
+    assisted = row["assisted"] if printing or report["format"] in (RESERVE, PRIORITY) else False
     if type(assisted) is not bool:
         raise ValueError("expected a calculation condition")
     return Outcome(passed, frozenset(losses), assisted)
@@ -272,13 +279,13 @@ def compare(report: dict, labels: tuple[str, str] | None = None, repeat: str | N
         "source_sha256": digest(report),
         "pairs": len(pairs),
         "excluded": excluded,
-        "primary": _group(pairs, rows, assisted=report["format"] in MAIL_SIZES),
+        "primary": _group(pairs, rows, assisted=report["format"] in PYTHON_FIRST),
         "settings": {
             name: {"passed": len(row.passed), "loss_seeds": sorted(row.loss_seeds), "assisted": row.assisted}
             for name, row in rows.items()
         },
     }
-    if report["format"] in MAIL_SIZES:
+    if report["format"] in PYTHON_FIRST:
         result["unassisted"] = _group(pairs, rows)
     if recall:
         result["sheets"] = _group(pairs, rows, assisted=True)
