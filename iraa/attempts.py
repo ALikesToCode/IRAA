@@ -9,6 +9,7 @@ from pathlib import Path
 
 from .call_sheet import results as buses
 from .domain import digest, encode
+from .mail_merge import results as mail
 from .packet_evidence import checked_report, read_object, responses
 from .print_run import results as printing
 from .recall import results as recalls
@@ -18,6 +19,7 @@ _REPORTS = {
     "iraa-call-sheet/1": buses.report,
     "iraa-stockroom/1": stock.report,
     "iraa-print/1": printing.report,
+    "iraa-mail-merge/1": mail.report,
     "iraa-recall/1": recalls.report,
 }
 _FIELDS = {"receipt_sha256", "answer_sha256", "accessed", "stop", "elapsed_ms", "outputs"}
