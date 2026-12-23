@@ -14,6 +14,8 @@ from .mail_merge import revisions
 from .packet_evidence import checked_report, read_object, responses
 from .print_run import results as printing
 from .recall import results as recalls
+from .reserve import results as reserve
+from .reserve.cases import FORMAT as RESERVE
 from .stockroom import results as stock
 
 _REPORTS = {
@@ -23,6 +25,7 @@ _REPORTS = {
     "iraa-mail-merge/1": mail.report,
     revisions.FORMAT: revisions.report,
     "iraa-recall/1": recalls.report,
+    RESERVE: reserve.report,
 }
 _FIELDS = {"receipt_sha256", "answer_sha256", "accessed", "stop", "elapsed_ms", "outputs"}
 _STOPS = ("provider", "output_limit", "deadline")

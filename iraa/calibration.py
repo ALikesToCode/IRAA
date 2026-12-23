@@ -7,14 +7,14 @@ import re
 from collections.abc import Iterable
 from pathlib import Path
 
-from .contrasts import BUS, MAIL_SIZES, PRINT, RECALL, STOCK, WORKSHOP, compare
+from .contrasts import BUS, MAIL_SIZES, PRINT, RECALL, RESERVE, STOCK, WORKSHOP, compare
 from .domain import encode
 from .mail_merge.results import ERRORS
 from .packet_evidence import checked_report, read_object, validate_settings
 
 # The cuts and sample sizes belong to these specific protocols. New studies
 # need their own decisions before collection, even if they use similar tasks.
-DRAWS = {WORKSHOP: 2, BUS: 3, PRINT: 3, RECALL: 3, STOCK: 4, **dict.fromkeys(MAIL_SIZES, 3)}
+DRAWS = {WORKSHOP: 2, BUS: 3, PRINT: 3, RECALL: 3, RESERVE: 4, STOCK: 4, **dict.fromkeys(MAIL_SIZES, 3)}
 
 
 def _conditions(kind: str) -> tuple[tuple[str, bool, str | None], ...]:
@@ -22,6 +22,8 @@ def _conditions(kind: str) -> tuple[tuple[str, bool, str | None], ...]:
         return (("python", True, "primary"), ("unassisted", False, "unassisted"))
     if kind == RECALL:
         return (("archive", False, "primary"), ("sheets", True, "sheets"))
+    if kind == RESERVE:
+        return (("unassisted", False, "primary"), ("python", True, "python"))
     if kind == PRINT:
         return (("unassisted", False, "primary"), ("python", True, None))
     return (("first" if kind == WORKSHOP else "unassisted", False, "primary"),)
@@ -103,7 +105,7 @@ def _condition(report: dict, data: dict, assisted: bool, group: str | None, full
         if kind in MAIL_SIZES:
             settings[label]["by_error"] = _delivery(report["settings"][label], report["controls"], eligible)
 
-    minimum = 2 if kind == RECALL or kind in MAIL_SIZES else 3
+    minimum = 2 if kind in (RECALL, RESERVE) or kind in MAIL_SIZES else 3
     summary = data[group] if group else None
     counts = None
     distinguishes = None

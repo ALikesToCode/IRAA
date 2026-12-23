@@ -18,6 +18,9 @@ from .recall.archive import ARMS
 from .recall.cases import SIZES as DISTRICTS
 from .recall.mark import substantive as missed_collection
 from .recall.packets import SUFFIX
+from .reserve.cases import SIZES as STAFFING
+from .reserve.results import RESULTS as RESERVE
+from .reserve.results import check_item
 from .stockroom.cases import SIZES as ROOMS
 from .stockroom.results import substantive as unsafe_advice
 from .workshop.cases import EDITS as CHANGES
@@ -55,6 +58,12 @@ def _pairs(report: dict) -> dict[str, int]:
             for i, seed in enumerate(seeds)
             for j, size in enumerate(SIZES)
         }
+    elif report["format"] == RESERVE:
+        if len(seeds) != 4:
+            raise ValueError("expected four reserve districts")
+        expected = {(seed, tuple(STAFFING)[i // 2]) for i, seed in enumerate(seeds)}
+        if report["pairs"] != [list(pair) for pair in sorted(expected)]:
+            raise ValueError("unexpected reserve pair order")
     elif report["format"] in (BUS, STOCK, RECALL):
         areas = {BUS: AREAS, STOCK: ROOMS, RECALL: DISTRICTS}[report["format"]]
         expected = {(seed, area) for seed in seeds for area in areas}
@@ -186,6 +195,8 @@ def _packet(report: dict, row: dict, pairs: dict[str, int]) -> Outcome:
             lost = substantive(item)
         elif recall:
             lost = _collection_loss(control, item)
+        elif report["format"] == RESERVE:
+            lost = check_item(control, item)
         elif report["format"] == STOCK:
             if any(type(v) is not bool for v in item.values()):
                 raise ValueError("expected boolean stockroom outcomes")
@@ -202,7 +213,7 @@ def _packet(report: dict, row: dict, pairs: dict[str, int]) -> Outcome:
         raise ValueError("inconsistent loss count")
     if recall:
         return Outcome(passed, frozenset(losses), row["arm"] == "sheets")
-    assisted = row["assisted"] if printing else False
+    assisted = row["assisted"] if printing or report["format"] == RESERVE else False
     if type(assisted) is not bool:
         raise ValueError("expected a calculation condition")
     return Outcome(passed, frozenset(losses), assisted)
@@ -270,6 +281,8 @@ def compare(report: dict, labels: tuple[str, str] | None = None, repeat: str | N
         result["unassisted"] = _group(pairs, rows)
     if recall:
         result["sheets"] = _group(pairs, rows, assisted=True)
+    if report["format"] == RESERVE:
+        result["python"] = _group(pairs, rows, assisted=True)
     if repeat is not None:
         if repeat not in rows or "2" not in report["settings"][repeat]["trials"]:
             raise ValueError("expected two recorded workshop trials under matching conditions")
