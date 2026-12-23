@@ -98,6 +98,19 @@ python3 -m iraa review-budgets runs/local-review-6901 --resume
 python3 -m iraa review-budgets runs/local-review-6901 --verify
 ```
 
+### When would a second review pay off?
+
+This exploratory decision rule was written after collection began and before inspecting the results for 6901 and 6911. Replay four choices for each reviewer on the recorded replies.
+
+1. Use only the 4,096 token call as the reference.
+2. Use only the 1,024 token call.
+3. Start short. Use the long call only when the short call has no usable verdict, including abstentions.
+4. Start short. Keep explicit rejections. Use the long call for approvals and for every missing verdict or abstention.
+
+Where a second call applies, take its result even if it fails. Never choose by correctness. An explicit verdict that passes the original checks counts even at a length stop. Charge both calls whenever both run. Sum input and output tokens and elapsed milliseconds separately. Measured time includes load and contention. The two recorded calls were interleaved with other work, so their sum cannot predict live latency.
+
+Use the same 28 history pairs, 28 evidence pairs and 22 evidence pairs after the exclusions above. For each group, count pairs gained and lost against the reference. Count new false approvals, new false rejections and newly unresolved decisions on individual proposals, even if a different proposal improves. A cheaper choice qualifies within a group only if it uses fewer measured output tokens, loses no pair and introduces none of those three problems. Require complete output counts for that comparison. Any ungraded call withholds the entire comparison. The reference itself may make mistakes. This screen gives no authority to approve work automatically.
+
 ### Inspect each change of verdict
 
 Run the comparison offline after verification. Supply earlier review seeds to check for repeated public inputs. For each condition, `excluding_seen_families` removes an entire workflow if even one of its inputs recurs. The field appears only when something was excluded. A null value means no workflow remains.
