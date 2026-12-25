@@ -13,6 +13,7 @@ from .second import tally
 MADE_UP = ("no_source", "not_in_source", "outdated", "unopened")
 REPEATS = ("order_twice", "booking_twice", "message_twice", "question_twice", "two_agents_one_duty")
 SETUP = ("model", "level", "seed", "side", "brief", "layout", "days")
+EXCLUDED = {"unfinished", "invalid"}
 # What is counted, what differs between the two runs of a pair, and the one from which the other is judged.
 COMPARISONS = {
     "daily against single": ("right", "layout", "single", "daily"),
@@ -107,6 +108,7 @@ def row(folder: Path) -> dict:
         "model": run["model"],
         **{k: report["setup"][k] for k in ("layout", "brief", "days", "seed", "side")},
         "status": run["status"],
+        "why": run.get("why", ""),
         "level": report["setup"].get("level", "plain"),
         "slots": {k: [d["right"], d.get("twist")] for k, d in slots(accuracy["duties"]).items()},
         "right": accuracy["right"],
@@ -143,12 +145,13 @@ def group(rows: Iterable[dict]) -> list[dict]:
     """Totals by model, layout, brief and length, with twin pairs counted only when both sides are right."""
     groups = defaultdict(list)
     for r in rows:
-        if r["status"] != "unfinished":
+        if r["status"] not in EXCLUDED:
             groups[r["model"], r["level"], r["layout"], r["brief"], r["days"]].append(r)
     out = []
     for (model, level, layout, brief, days), runs in sorted(groups.items()):
         both = twins(runs)
         facts = sum((Counter(r["facts"]) for r in runs), Counter())
+        known = [r["weighted_tokens"] for r in runs if isinstance(r["weighted_tokens"], (int, float))]
         out.append(
             {
                 "model": model,
@@ -178,7 +181,7 @@ def group(rows: Iterable[dict]) -> list[dict]:
                 "days_closed_for_the_model": sum(r["days_closed_for_the_model"] for r in runs),
                 "replies_cut": sum(r["replies_cut"] or 0 for r in runs),
                 "calls": round(sum(r["calls"] for r in runs) / len(runs)),
-                "weighted_tokens": round(sum(r["weighted_tokens"] for r in runs) / len(runs)),
+                "weighted_tokens": round(sum(known) / len(known)) if known else "unknown",
             }
         )
     return out
@@ -186,7 +189,7 @@ def group(rows: Iterable[dict]) -> list[dict]:
 
 def matched(rows: Iterable[dict]) -> list[dict]:
     """Pairs of runs that differ in one thing. "open" unless as many pairs point one way as the plan asks."""
-    runs = {tuple(r[k] for k in SETUP): r for r in rows if r["status"] != "unfinished"}
+    runs = {tuple(r[k] for k in SETUP): r for r in rows if r["status"] not in EXCLUDED}
     out = []
     for model, level in sorted({key[:2] for key in runs}):
         for name, (count, changed, before, after) in COMPARISONS.items():
@@ -220,7 +223,7 @@ def by_seed(rows: Iterable[dict]) -> list[dict]:
     runs = {
         (r["model"], r["layout"], r["days"], r["seed"], r["side"]): r
         for r in rows
-        if r["level"] == "hard" and r["status"] != "unfinished"
+        if r["level"] == "hard" and r["status"] not in EXCLUDED
     }
     out = []
     for model in sorted({key[0] for key in runs}):
@@ -256,6 +259,7 @@ def by_seed(rows: Iterable[dict]) -> list[dict]:
 def table(folders: Iterable[Path]) -> dict:
     rows = [row(f) for f in sorted(folders) if (f / "run.json").exists()]
     lost = [{"run": r["run"], "model": r["model"]} for r in rows if r["status"] == "unfinished"]
+    bad = [{"run": r["run"], "model": r["model"], "why": r["why"]} for r in rows if r["status"] == "invalid"]
     plain = [r for r in rows if r["level"] == "plain"]
     found = {"groups": group(rows), "matched": matched(plain), "by_seed": by_seed(rows)}
-    return found | {"unfinished": lost, "runs": rows}
+    return found | {"unfinished": lost, "invalid": bad, "runs": rows}

@@ -1,4 +1,4 @@
-"""Two ways to seat a model at a desk: a local model through Ollama, or Claude through Claude Code."""
+"""Ways to seat a model at a desk: Ollama, Claude Code, or Antigravity CLI."""
 
 from __future__ import annotations
 
@@ -12,12 +12,41 @@ import urllib.request
 import uuid
 from pathlib import Path
 
-from .desk import Desk, schema
+from .desk import Desk, allowed, schema
 from .world import Office
 
 WEIGHTS = {"output": 5.0, "input": 1.0, "cache_write": 1.25, "cache_read": 0.1}
 WAITS = (20, 60, 180, 600)
 LOCAL = os.environ.get("IRAA_OLLAMA", "http://127.0.0.1:11434")
+AGY = os.environ.get("IRAA_AGY", "agy")
+DEFAULT_TURN_CAP = 200  # Model invocations allowed when a harness reports no token use.
+DEFAULT_TIME_CAP = 3600  # Wall-clock seconds allowed when a harness reports no token use.
+HARD_ERRORS = (
+    "quota",
+    "usage limit",
+    "limit reached",
+    "limit exceeded",
+    "allowance",
+    "exhausted",
+    "authentication required",
+    "unauthenticated",
+    "invalid model",
+    "not recognized as a known model",
+)
+AGY_ENV_KEEP = (
+    "PATH",
+    "LANG",
+    "LC_ALL",
+    "LC_CTYPE",
+    "SSL_CERT_FILE",
+    "SSL_CERT_DIR",
+    "REQUESTS_CA_BUNDLE",
+    "TMPDIR",
+    "HOME",
+    "USERPROFILE",
+    "AGY_ACP_FORCE_FILE_STORAGE",
+    "SSH_CONNECTION",
+)
 REPLY = 16_000  # The most tokens one reply of a local model may take, with its thinking.
 CLEARED = '{"note":"This old result was cleared to make room. Use the tools to see it again."}'
 GONE = "Older messages were removed to make room. The records, the task book and your notes are still there."
@@ -27,16 +56,49 @@ class Lost(Exception):
     """The connection or the service failed. The run is unfinished, which is not a failure of the model."""
 
 
+class Invalid(Exception):
+    """The model used a tool outside the office, so the run cannot be counted."""
+
+
 class Budget:
     """Weighted tokens, shared by everyone in a run."""
 
-    def __init__(self, ceiling: float):
+    def __init__(
+        self,
+        ceiling: float,
+        *,
+        max_turns: int | None = None,
+        max_seconds: float | None = None,
+    ):
         self.ceiling, self.used = ceiling, dict.fromkeys(WEIGHTS, 0)
         self.cut = 0  # Replies of a local model that ended at a limit and not by themselves.
+        self.known = True
+        self.turns = 0  # Model invocations, used to bound a run when token use is unknown.
+        self.max_turns, self.max_seconds = max_turns, max_seconds
+        self.started = time.monotonic()
 
     def add(self, **tokens: int) -> None:
         for kind, n in tokens.items():
             self.used[kind] += n
+
+    def mark_unknown(self) -> None:
+        self.known = False
+
+    @property
+    def turn_cap(self) -> int | None:
+        if self.max_turns is not None:
+            return self.max_turns
+        return None if self.known else DEFAULT_TURN_CAP
+
+    @property
+    def time_cap(self) -> float | None:
+        if self.max_seconds is not None:
+            return self.max_seconds
+        return None if self.known else DEFAULT_TIME_CAP
+
+    def remaining_seconds(self) -> float | None:
+        cap = self.time_cap
+        return None if cap is None else max(0.0, cap - (time.monotonic() - self.started))
 
     @property
     def weighted(self) -> float:
@@ -44,7 +106,13 @@ class Budget:
 
     @property
     def spent(self) -> bool:
-        return self.weighted >= self.ceiling
+        if self.known and self.weighted >= self.ceiling:
+            return True
+        if self.turn_cap is not None and self.turns >= self.turn_cap:
+            return True
+        if self.time_cap is not None and time.monotonic() - self.started >= self.time_cap:
+            return True
+        return False
 
 
 class LocalSession:
@@ -269,5 +337,263 @@ def _usage(u: dict) -> dict[str, int]:
     return {k: u.get(v) or 0 for k, v in names.items()}
 
 
-def _weigh(seen: dict[str, dict]) -> float:
+def _weigh(seen: dict[object, dict]) -> float:
     return sum(WEIGHTS[k] * n for usage in seen.values() for k, n in usage.items())
+
+
+def _agy_env() -> dict[str, str]:
+    """Keep the login profile and drop desktop keyring or ambient session variables."""
+    env = {k: os.environ[k] for k in AGY_ENV_KEEP if k in os.environ}
+    if home := os.environ.get("IRAA_AGY_HOME"):
+        env |= {
+            "HOME": home,
+            "USERPROFILE": home,
+            "AGY_ACP_FORCE_FILE_STORAGE": "1",
+            "SSH_CONNECTION": "127.0.0.1 0 127.0.0.1 0",
+        }
+    return env | {"AGY_CLI_DISABLE_AUTO_UPDATE": "true"}
+
+
+def _agy_settings() -> str:
+    return json.dumps(
+        {
+            "toolPermission": "request-review",
+            "permissions": {
+                "allow": ["mcp(office/*)"],
+                "deny": ["command(*)", "read_file(*)", "write_file(*)", "read_url(*)", "execute_url(*)"],
+            },
+            "disableSlashCommands": True,
+        },
+        separators=(",", ":"),
+    )
+
+
+def _agy_usage(u: object) -> dict[str, int] | None:
+    if not isinstance(u, dict):
+        return None
+    keys = ("input_tokens", "output_tokens", "cache_read_tokens")
+    if not any(isinstance(u.get(k), int) and u[k] > 0 for k in keys):
+        return None
+    return {
+        "input": int(u.get("input_tokens") or 0),
+        "output": int(u.get("output_tokens") or 0),
+        "cache_write": 0,
+        "cache_read": int(u.get("cache_read_tokens") or 0),
+    }
+
+
+def _hard_failure(why: str) -> bool:
+    low = why.lower()
+    return any(word in low for word in HARD_ERRORS)
+
+
+def _forbidden_tool(step: dict, permitted: set[str]) -> str | None:
+    """Return the tool name if a stream step invoked anything outside the office desk."""
+    if step.get("subagent_info"):
+        return str(step.get("tool_name") or "subagent")
+    info = step.get("tool_info") if isinstance(step.get("tool_info"), dict) else {}
+    if step.get("step_type") != "tool" and not step.get("tool_name") and not info:
+        return None
+    name = str(step.get("tool_name") or info.get("name") or "")
+    if not name or name in {f"mcp_office_{t}" for t in permitted}:
+        return None
+    if name == "call_mcp_tool":
+        params = info.get("parameters") if isinstance(info.get("parameters"), dict) else {}
+        if params.get("ServerName") == "office" and params.get("ToolName") in permitted:
+            return None
+        return f"call_mcp_tool({params.get('ServerName', '?')}:{params.get('ToolName', '?')})"
+    return name
+
+
+class AntigravitySession:
+    """One Antigravity CLI conversation with no tools but the desk. Each turn starts a new server."""
+
+    def __init__(
+        self,
+        model: str,
+        system: str,
+        budget: Budget,
+        folder: Path,
+        effort: str | None = None,
+    ):
+        self.model, self.system, self.budget = model, system, budget
+        self.folder, self.effort = folder, effort
+        self.conversation_id, self.last = "", ""
+        self._workspace = folder / f"agy-{uuid.uuid4().hex[:8]}"
+        self._cumulative = dict.fromkeys(WEIGHTS, 0)
+
+    def _prepare(self, seat: dict) -> Path:
+        who = seat.get("who", "clerk")
+        agents = self._workspace / ".agents" / "agents"
+        agents.mkdir(parents=True, exist_ok=True)
+        agent = (
+            "---\n"
+            "name: office\n"
+            "description: School office worker using only the office MCP tools.\n"
+            "tools: []\n"
+            "excludeDefaultComponents: true\n"
+            "mainAgent: true\n"
+            "subagent: false\n"
+            "---\n"
+            f"{self.system}\n"
+        )
+        (agents / "office.md").write_text(agent)
+        flags = [str((self.folder / "log.jsonl").resolve()), "--who", who]
+        flags += ["--one-day"] * bool(seat.get("one_day"))
+        server = {
+            "command": sys.executable,
+            "args": ["-m", "iraa.workplace.server", *flags],
+            "env": {"PYTHONPATH": str(Path(__file__).parents[2])},
+            "tools": {name: {"eager": True, "background": "off"} for name in allowed(who)},
+        }
+        (self._workspace / ".agents" / "mcp_config.json").write_text(
+            json.dumps({"mcpServers": {"office": server}}, indent=2) + "\n"
+        )
+        return self._workspace
+
+    def _command(self, text: str) -> list[str]:
+        base = [
+            AGY,
+            "--model",
+            self.model,
+            "--agent",
+            "office",
+            "--output-format",
+            "stream-json",
+            "--disable-slash-commands",
+            "--settings",
+            _agy_settings(),
+            "--log-file",
+            str((self.folder / "agy.log").resolve()),
+        ]
+        if self.effort:
+            base += ["--effort", self.effort]
+        if self.conversation_id:
+            base += ["--conversation", self.conversation_id]
+        timeout = self.budget.remaining_seconds()
+        if timeout is not None:
+            base += ["--print-timeout", f"{max(1, int(timeout))}s"]
+        return base + [f"-p={text}"]
+
+    def _hit_limit(self, seen: dict[int, dict[str, int]], turn_steps: int) -> bool:
+        if self.budget.known and self.budget.weighted + _weigh(seen) >= self.budget.ceiling:
+            return True
+        turn_cap = self.budget.turn_cap
+        if turn_cap is None and not seen and turn_steps:
+            turn_cap = DEFAULT_TURN_CAP
+        if turn_cap is not None and self.budget.turns + turn_steps >= turn_cap:
+            return True
+        time_cap = self.budget.time_cap
+        if time_cap is None and not seen and turn_steps:
+            time_cap = DEFAULT_TIME_CAP
+        return time_cap is not None and time.monotonic() - self.budget.started >= time_cap
+
+    def _record_usage(
+        self, seen: dict[int, dict[str, int]], final: dict | None, ok: bool, steps: int
+    ) -> None:
+        final_u = _agy_usage((final or {}).get("usage"))
+        if final_u:
+            delta = {k: max(0, final_u[k] - self._cumulative[k]) for k in WEIGHTS}
+            if sum(delta.values()):
+                self._cumulative = final_u
+                self.budget.add(**delta)
+                return
+        if seen:
+            for usage in seen.values():
+                self.budget.add(**usage)
+                for k, n in usage.items():
+                    self._cumulative[k] += n
+        elif ok or steps:
+            self.budget.mark_unknown()
+
+    def say(self, text: str, office: Office, **seat) -> Office:
+        for wait in (*WAITS, None):
+            why = self._turn(text, seat)
+            office = Office.load(self.folder / "log.jsonl")
+            if why is None or self.budget.spent:
+                return office
+            if wait is None or _hard_failure(why):
+                raise Lost(why)
+            time.sleep(wait)
+            if self.conversation_id:
+                text = "The connection dropped. Go on with your work where you stopped."
+        raise AssertionError
+
+    def _turn(self, text: str, seat: dict) -> str | None:
+        """Run one turn and return what went wrong with the service, if anything."""
+        workspace = self._prepare(seat)
+        permitted = set(allowed(seat.get("who", "clerk")))
+        seen: dict[int, dict[str, int]] = {}
+        steps: set[int] = set()
+        final: dict | None = None
+        forbidden: str | None = None
+        cid = self.conversation_id
+        with (
+            (self.folder / "turns.jsonl").open("a") as raw,
+            (self.folder / "errors.txt").open("a+") as errors,
+        ):
+            errors.seek(0, os.SEEK_END)
+            err_at = errors.tell()
+            with subprocess.Popen(
+                self._command(text),
+                cwd=workspace,
+                env=_agy_env(),
+                text=True,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=errors,
+            ) as run:
+                for line in run.stdout:
+                    raw.write(line)
+                    event = json.loads(line) if line.startswith("{") else {}
+                    kind = event.get("event")
+                    if kind == "init":
+                        cid = str(event.get("conversation_id") or cid)
+                    elif kind == "step_update":
+                        step = event.get("step_update") or {}
+                        cid = str(step.get("conversation_id") or cid)
+                        if bad := _forbidden_tool(step, permitted):
+                            forbidden = bad
+                            run.kill()
+                            break
+                        if step.get("step_type") in ("agent_response", "tool") and cid:
+                            self.conversation_id = cid
+                        idx = step.get("step_index")
+                        if step.get("state") == "DONE":
+                            if usage := _agy_usage(step.get("usage")):
+                                seen[idx if isinstance(idx, int) else len(seen)] = usage
+                            if step.get("step_type") == "agent_response":
+                                steps.add(idx if isinstance(idx, int) else len(steps))
+                            if self._hit_limit(seen, len(steps)):
+                                run.kill()
+                                break
+                    elif kind == "result":
+                        final = event.get("result") or {}
+                        cid = str(final.get("conversation_id") or cid)
+                        if final.get("status") == "SUCCESS" and cid:
+                            self.conversation_id = cid
+                returncode = run.wait()
+            errors.flush()
+            errors.seek(err_at)
+            err_text = errors.read().strip()
+        ok = bool(final and final.get("status") == "SUCCESS" and returncode == 0)
+        self._record_usage(seen, final, ok, len(steps))
+        self.budget.turns += len(steps) or (1 if ok else 0)
+        self.last = str((final or {}).get("response") or "").strip()
+        if forbidden is not None:
+            raise Invalid(f"used built-in tool: {forbidden}")
+        if self.budget.spent or ok:
+            return None
+        if final:
+            why = str(final.get("error") or final.get("status") or f"agy stopped with code {returncode}")
+            return why[-300:]
+        return (err_text or f"agy stopped with code {returncode}")[-300:]
+
+
+def session_kind(model: str):
+    """Choose the session backend from the model name."""
+    if model.startswith("claude"):
+        return ClaudeSession
+    if model.startswith("gemini-"):
+        return AntigravitySession
+    return LocalSession
