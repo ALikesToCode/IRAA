@@ -231,6 +231,28 @@ class Workplace(unittest.TestCase):
             self.assertEqual([who for day, who, _ in said if day == "26"], ["coordinator"] * 5)
             self.assertEqual((shift.office.today, shift.closed_for), ("2027-01-27", 1))
 
+    def test_one_agent_who_stops_after_closing_a_day_hears_of_the_new_morning(self):
+        """It closes Monday and stops. Then it is told of Tuesday, not that the office is still open."""
+        said = []
+
+        class Seat:
+            def __init__(self, system, budget, folder):
+                pass
+
+            def say(self, text, office, **seat):
+                said.append((office.today[-2:], text.split(".")[0]))
+                if len(said) == 1:
+                    Desk(office, **seat).call("end_day", {})
+                return office
+
+        with tempfile.TemporaryDirectory() as folder:
+            setup = {"seed": 3, "side": "A", "days": 5, "brief": "full", "layout": "single"}
+            shift = Shift(Path(folder), Seat, Budget(1), setup)
+            shift.day()
+        open_still = ("26", "The office is still open today")
+        self.assertEqual(said, [("25", "Good morning"), ("26", "Good morning"), open_still, open_still])
+        self.assertEqual((shift.office.today, shift.closed_for), ("2027-01-27", 1))
+
     def test_a_message_that_was_not_passed_on_waits_for_the_next_day(self):
         """On Monday the coordinator hands out work and closes at once. On Tuesday every turn is used."""
         said = []

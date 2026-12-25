@@ -65,9 +65,10 @@ class Shift:
             moved = self.office.today != today
             if self.office.finished or self.budget.spent or (moved and seat["one_day"]):
                 return
-            if moved:  # One long session walks into the next days by itself.
-                today, left = self.office.today, NUDGES
-            elif not left:
+            if moved:  # One long session closed a day and stopped. The next one begins like any other.
+                today, left, text = self.office.today, NUDGES, morning(self.office)
+                continue
+            if not left:
                 self.closed_for += 1
                 self.office.end_day("nobody")
                 return
