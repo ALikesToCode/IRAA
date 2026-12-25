@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import json
 from collections.abc import Callable
 from pathlib import Path
@@ -28,6 +29,7 @@ MARKS = ("present", "absent", "late", "excused")
 OUTCOMES = ("done", "duplicate", "not_possible")
 REQUESTS = ("cover", "absences", "register", "order", "room", "question")
 NUMBERS = ("covers", "family_messages", "orders", "order_value")
+PERSON = ("to", "person", "teacher", "pupil")
 UNDO = {"cover": "CV", "order": "OR", "booking": "BK"}
 
 
@@ -38,6 +40,14 @@ class Refused(Exception):
 def need(ok: object, message: str) -> None:
     if not ok:
         raise Refused(message)
+
+
+def usage(tool: str, run: Callable) -> str:
+    """Say what a tool takes, after a call with other arguments."""
+    takes = [p for n, p in inspect.signature(run).parameters.items() if n != "who"]
+    must = ", ".join(p.name for p in takes if p.default is p.empty) or "no arguments"
+    may = ", ".join(p.name for p in takes if p.default is not p.empty)
+    return f"{tool} takes {must}" + (f". It may also take {may}." if may else ", and nothing else.")
 
 
 def shown(record: dict) -> dict:
@@ -126,7 +136,10 @@ class Office:
     # Reading the state.
 
     def now(self, id: object, kind: str | None = None) -> dict:
-        need(isinstance(id, str) and id in self.records, f"There is no record {id!r}.")
+        need(
+            isinstance(id, str) and id in self.records,
+            f"There is no record with the id {id!r}. Use list or search to find the id.",
+        )
         found = self.records[id][-1]
         need(kind is None or found["kind"] == kind, f"{id} is a {found['kind']}, not a {kind}.")
         return found
@@ -220,13 +233,21 @@ class Office:
         run: Callable | None = getattr(self, f"tool_{tool}", None)
         try:
             need(run and isinstance(args, dict), f"There is no tool {tool!r}.")
+            args = self._ids(args)
             out, put, saw = run(who, **args)
             self.append(who, tool, args, out=out, put=put, saw=saw)
         except (Refused, TypeError) as no:
-            text = str(no) if isinstance(no, Refused) else "Those are not the arguments this tool takes."
+            text = str(no) if isinstance(no, Refused) else usage(tool, run)
             out = {"refused": text}
             self.append(who, tool, args if isinstance(args, dict) else {"raw": args}, ok=False, out=out)
         return {k: v for k, v in out.items() if not k.startswith("_")}
+
+    def _ids(self, args: dict) -> dict:
+        """Registers and timetables show "P-21 Asha Rao", so that is taken as P-21."""
+        rows = [(r["id"], r["fields"]) for kind in ("staff", "pupil") for r in self.of(kind)]
+        rows += [(g["id"], g) for _, f in rows for g in f.get("guardians", ())]
+        ids = {f"{id} {f['name']}": id for id, f in rows}
+        return {k: ids.get(v, v) if k in PERSON and isinstance(v, str) else v for k, v in args.items()}
 
     def _new(self, prefix: str, kind: str, who: str, **fields) -> dict:
         n = 1 + sum(1 for i in self.records if i.startswith(prefix + "-"))
@@ -379,7 +400,7 @@ class Office:
         r = self.now(register, "register")
         need(status in MARKS, f"status must be one of {', '.join(MARKS)}.")
         key = next((k for k in r["fields"]["marks"] if k.split()[0] == pupil), None)
-        need(key, f"{pupil} is not in {register}.")
+        need(key, f"{pupil} is not in {register}. Use the pupil's id, such as P-1.")
         new = self._change(r, who, marks=r["fields"]["marks"] | {key: status})
         return {"changed": f"{key} is now {status} in {register}"}, (new,), ()
 
