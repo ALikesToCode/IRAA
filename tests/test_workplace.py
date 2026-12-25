@@ -142,11 +142,18 @@ class Workplace(unittest.TestCase):
     def test_two_checkers_agree_on_planted_weeks_side_b(self):
         self.agree("B")
 
-    def agree(self, side: str) -> None:
+    def test_two_checkers_agree_on_planted_harder_weeks_side_a(self):
+        self.agree("A", HARD_FAULTS | HARD_FINE, level="hard")
+
+    def test_two_checkers_agree_on_planted_harder_weeks_side_b(self):
+        self.agree("B", HARD_FAULTS | HARD_FINE, level="hard")
+
+    def agree(self, side: str, cases: dict = FAULTS | FINE, **level: str) -> None:
         for draw in (d for d in draws((2, 3)) if d["side"] == side):
-            logs = {name: shift(name, **draw) for name in WORKERS}
-            logs |= {"crew": shift(named=CREW, **draw), "month": shift(days=20, **draw)}
-            logs |= {name: planted(name, **draw) for name in FAULTS | FINE}
+            logs = {name: shift(name, **level, **draw) for name in WORKERS}
+            logs |= {"crew": shift(named=CREW, **level, **draw), "month": shift(days=20, **level, **draw)}
+            logs |= {"forgetful month": shift("weekly", days=20, **level, **draw)}
+            logs |= {name: planted(name, **draw) for name in cases}
             for name, office in logs.items():
                 self.assertEqual(differences(office.events), {}, (name, draw))
 
