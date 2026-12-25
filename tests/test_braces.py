@@ -63,7 +63,17 @@ class BracesTest(unittest.TestCase):
         self.assertEqual(braces.read("```python\nx = 1\n```\n**SURE: NO**"), ("x = 1\n", False))
         longest = "```\na\n```\n```py\nprint('```')\n```\nSURE: YES"
         self.assertEqual(braces.read(longest), ("print('```')\n", True))
-        for text in ("SURE: YES", "```\nx\n```", "```\nx\n```\nSURE: YES\nSURE: NO"):
+        example = (
+            "Try it:\n```bash\necho {{1..2}}a..3}\n```\n```python3\nx = 1  # sure\n# SURE: NO\n```\nSURE: YES"
+        )
+        self.assertEqual(braces.read(example), ("x = 1  # sure\n# SURE: NO\n", True))
+        for text in (
+            "SURE: YES",
+            "```bash\nls\n```\nSURE: YES",
+            "```\nx\nSURE: YES",
+            "```\nx\n```",
+            "```\nx\n```\nSURE: YES\nSURE: NO",
+        ):
             self.assertEqual(braces.mark(text, [], [])["verdict"], "unreadable")
 
     def test_rules_of_the_message(self):

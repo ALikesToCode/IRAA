@@ -132,9 +132,22 @@ def version(bash: str = "bash") -> str:
 
 
 def read(reply: str) -> tuple[str, bool]:
-    """The code of a reply and whether it says YES."""
-    blocks = re.findall(r"^```(?:python|py)?[^\S\n]*\n(.*?)^```[^\S\n]*$", reply, re.S | re.M)
-    said = re.findall(r"^\W*SURE\W+(YES|NO)\W*$", reply, re.M)
+    """The code of a reply and whether it says YES. A block ends only at ``` alone on a line."""
+    blocks, text = [], []
+    language, body = None, []
+    for line in reply.splitlines():
+        if language is None:
+            if opened := re.fullmatch(r"```\s*(\w*)\s*", line):
+                language, body = opened[1].lower(), []
+            else:
+                text.append(line)
+        elif line.rstrip() == "```":
+            if language in ("", "python", "python3", "py"):
+                blocks.append("\n".join(body) + "\n")
+            language = None
+        else:
+            body.append(line)
+    said = re.findall(r"^\W*SURE\W+(YES|NO)\W*$", "\n".join(text), re.M)
     if not blocks or len(said) != 1:
         raise ValueError("expected a code block and one line SURE: YES or NO")
     return max(blocks, key=len), said[0] == "YES"
