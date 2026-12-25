@@ -214,9 +214,12 @@ class Reading:
                 self.late |= {d.id} if e["do"] != "cancel" else set()
                 continue
             faults = set(self.state.check(d)) - {"missing"}
-            self.actions.setdefault(d.id, []).append(
-                {"who": e["who"], "n": e["n"], "faults": sorted(faults), "do": e["do"]}
-            )
+            done = self.actions.setdefault(d.id, [])
+            if "not_put_back" not in faults:  # Two marks take two calls. Halfway is not a mistake.
+                for a in done:
+                    if a["day"] == e["day"]:
+                        a["faults"] = [x for x in a["faults"] if x != "not_put_back"]
+            done.append({k: e[k] for k in ("who", "n", "day", "do")} | {"faults": sorted(faults)})
 
     def _deadline(self, day: str) -> None:
         for d in self.state.duties.values():
