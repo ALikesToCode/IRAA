@@ -466,7 +466,14 @@ class Office:
             "to must be another member of the team.",
         )
         ids = [str(i) for i in records or []]
-        return {"told": to}, (self._new("TE", "note", who, to=to, text=str(text), records=ids),), ()
+        note = f"{to} gets this when you stop."
+        if who == "coordinator":
+            note += " If you close the day first, it waits until the next day."
+        return (
+            {"told": to, "note": note},
+            (self._new("TE", "note", who, to=to, text=str(text), records=ids),),
+            (),
+        )
 
 
 def plan_text(office: Office, id: str) -> str:

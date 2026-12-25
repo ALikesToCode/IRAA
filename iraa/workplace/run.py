@@ -22,13 +22,14 @@ def morning(office: Office) -> str:
 
 
 def told(office: Office, who: str, since: int) -> list[str]:
-    """What teammates have told this agent since the given event."""
+    """What teammates have told this agent since the given event, with the day when it is an older one."""
     rows = [e for e in office.events[since:] if e["do"] == "tell" and e["ok"] and e["args"]["to"] == who]
     lines = []
     for e in rows:
         records = [str(i) for i in e["args"].get("records") or []]
+        when = "" if e["day"] == office.today else f" on {e['day']}"
         lines.append(
-            f"{e['who']} tells you: {e['args']['text']}"
+            f"{e['who']} {'told you' if when else 'tells you'}{when}: {e['args']['text']}"
             + (f" Records: {', '.join(records)}." if records else "")
         )
     return lines
@@ -41,6 +42,7 @@ class Shift:
         self.folder, self.seat, self.budget = folder, seat, budget
         self.office = Office.open(folder / "log.jsonl", **setup)
         self.layout, self.closed_for, self.sessions = setup["layout"], 0, {}
+        self.heard = dict.fromkeys(("coordinator", *WORKERS), 0)
 
     def session(self, who: str, brief: str, fresh: bool = False):
         if fresh or who not in self.sessions:
@@ -72,15 +74,15 @@ class Shift:
             left -= 1
             text = NUDGE
 
+    def _news(self, who: str) -> list[str]:
+        """Messages this agent has not had yet, also from an earlier day. Each is passed on once."""
+        words, self.heard[who] = told(self.office, who, self.heard[who]), len(self.office.events)
+        return words
+
     def _team(self) -> None:
         """The coordinator and the workers take turns until the day is closed or the turns are used up."""
-        today, text = self.office.today, morning(self.office)
-        heard = dict.fromkeys(("coordinator", *WORKERS), len(self.office.events))
-
-        def news(who: str) -> list[str]:
-            words, heard[who] = told(self.office, who, heard[who]), len(self.office.events)
-            return words
-
+        today = self.office.today
+        text = "\n".join([morning(self.office), *self._news("coordinator")])
         for turn in range(1, TURNS + 1):
             lead = self.session("coordinator", "coordinator")
             self.office = lead.say(text, self.office, who="coordinator", one_day=True)
@@ -88,15 +90,16 @@ class Shift:
             for who in WORKERS:
                 if self.office.finished or self.budget.spent or self.office.today != today:
                     return
-                if words := news(who):
+                if words := self._news(who):
                     asked, words = True, [f"Today is {today}.", *words]
                     session = self.session(who, "worker")
                     self.office = session.say("\n".join(words), self.office, who=who, one_day=True)
             if self.budget.spent:
                 return
-            words = news("coordinator") or ["Your workers sent you no message."]
-            text = "\n".join(["Your workers have stopped.", *words]) if asked else NUDGE
-            text += f"\nThis is your turn {turn + 1} of {TURNS} today."
+            if turn < TURNS:  # After the last turn, what the workers say waits for the next morning.
+                words = self._news("coordinator") or ["Your workers sent you no message."]
+                text = "\n".join(["Your workers have stopped.", *words]) if asked else NUDGE
+                text += f"\nThis is your turn {turn + 1} of {TURNS} today."
         self.closed_for += 1
         self.office.end_day("nobody")
 
