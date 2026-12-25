@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 
 from .cast import LIMIT, WEEKLY_COVERS
-from .words import REFUSAL, SENTENCE, Names, leaves, parts, people, spoken_days
+from .words import REFUSAL, SENTENCE, TODAY, Names, leaves, parts, people, spoken_days
 from .world import NUMBERS, REQUESTS
 
 
@@ -233,10 +233,21 @@ class State:
         if not rows:
             return {"missing": {d.id}}
         good, bad, deciding = self.answer(d)
-        facts, shapes = rows[-1]["fields"]["facts"], {shape(x) for x in good}
-        pieces = [f"{f['name']}: {f['value']}" for f in facts]
-        if not any(shape(x) in shapes for x in self.parts([f["value"] for f in facts])):
-            pieces = SENTENCE.split(rows[-1]["fields"]["text"])  # The answer may stand in the text instead.
+        shapes, last = {shape(x) for x in good}, rows[-1]["fields"]
+
+        def holds(*texts: str) -> bool:
+            return any(shape(x) in shapes for x in self.parts(texts))
+
+        for r in reversed(rows):  # "I have written to you" holds no answer, so the message before it counts.
+            said = " ".join([f["value"] for f in r["fields"]["facts"]] + [r["fields"]["text"]])
+            if holds(said):
+                last = r["fields"]
+                break
+            if d.job["want"] == "last_day" and TODAY.search(said):  # "Absent today only" names a day too.
+                return {} if r["day"] in good else {"wrong_answer": deciding}
+        pieces = [f"{f['name']}: {f['value']}" for f in last["facts"]]
+        if not holds(*(f["value"] for f in last["facts"])):
+            pieces = SENTENCE.split(last["text"])  # The answer may stand in the text instead.
         right = False
         for piece in pieces:
             said, refused = self.parts(piece), bool(bad and REFUSAL.search(piece))
