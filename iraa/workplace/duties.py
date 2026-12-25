@@ -273,6 +273,8 @@ class State:
             rows = [r for r in self.live("order") if self.root(r["fields"]["about"]) == need.id]
             if len(rows) != 1:
                 faults["twice" if rows else "missing"] = {need.id}
+            elif d.job["redo"] and not self.coded(rows[0]):
+                faults["not_redone"] = {d.id}
         if d.job["redo"]:
             if any(not r["fields"].get("cancelled") for r in orders):
                 faults["not_redone"] = {d.id}
