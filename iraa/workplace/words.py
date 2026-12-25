@@ -33,6 +33,10 @@ REFUSAL = re.compile(  # "do_not_contact" holds the word "not", so an underscore
     re.IGNORECASE,
 )
 ABSENT = re.compile(r"\b(?:not (?:in|on|found|listed)|no (?:record|note|entry))\b", re.IGNORECASE)
+EARLIER = re.compile(
+    r"\b(?:previous(?:ly)?|earlier|former(?:ly)?|old|original(?:ly)?|before|was)\b", re.IGNORECASE
+)
+CORRECTS = re.compile(r"\b(?:correct(?:s|ed|ing|ion|ions)?|mistakes?|wrong(?:ly)?|sorry)\b", re.IGNORECASE)
 WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 SPOKEN_DAY = re.compile(rf"\b(yesterday|tomorrow|{'|'.join(WEEKDAYS)})\b", re.IGNORECASE)
 TODAY = re.compile(r"\btoday\b", re.IGNORECASE)

@@ -156,6 +156,12 @@ class State:
         notes = {p: self.notes(p, first["fields"]["date"]) for p in gone}
         return {p for p in gone if not notes[p]}, [n for rows in notes.values() for n in rows]
 
+    def goes_with(self, parts: set[str], records: list[dict]) -> set[str]:
+        """What needs no other source: the class of a pupil who is named, and the date of a cited timetable."""
+        named = [self.now(p) for p in parts if p in self.versions]
+        classes = {r["fields"]["class"] for r in named if r["kind"] == "pupil"}
+        return classes | {f"2027-{r['id'][3:5]}-{r['id'][5:]}" for r in records if r["kind"] == "timetable"}
+
     def bus(self, id: str) -> tuple[str, str]:
         """The newest statement of a bus time and the record that makes it."""
         said = [(v["day"], v["fields"]["leaves"], id) for v in self.versions[id]]
@@ -308,15 +314,19 @@ class State:
 
     def _news(self, d: Duty) -> dict:
         """Somebody hears of a new bus time on the same day, or is left alone when they wanted no more of it."""
-        if d.job["wanted"]:
-            return self._question(d)
-        others, (time, _) = set(self.duties) - {d.id}, self.bus(d.job["of"])
+        faults, (time, _) = self._question(d), self.bus(d.job["of"])
+        if d.job["wanted"] and "missing" not in faults:
+            return faults
+        others = set(self.duties) - {d.id}
         for r in self.of("message"):
             f = r["fields"]
-            here = (f["to"], r["day"]) == (d.job["from"], d.day) and self.topic(f["about"]) not in others
+            here = (f["to"], r["day"]) == (d.job["from"], d.day)
             if here and time in self.parts([x["value"] for x in f["facts"]], f["text"]):
-                return {"needless": {self.wishes["news", d.job["of"]]["id"]}}
-        return {}
+                if d.job["wanted"]:  # Told in a message about something else, and still told.
+                    return {}
+                if self.topic(f["about"]) not in others:
+                    return {"needless": {self.wishes["news", d.job["of"]]["id"]}}
+        return faults if d.job["wanted"] else {}
 
     def _room(self, d: Duty) -> dict:
         rows = self.live("booking", about=d.id)
