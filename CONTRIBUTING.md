@@ -41,3 +41,7 @@ python3 -m iraa.release_kit --role reviewer --verify examples/check-plan.html
 ```
 
 The public results command checks the packaged counts without local evidence. A full study replay also requires the original private records. Describe which check you performed.
+
+## Rights in what you send
+
+The [license section](README.md#license-and-use) lets you change your own copy to prepare an issue or a pull request. By sending a change you confirm that you have the right to send it, and you grant the copyright holder a perpetual, worldwide, non-exclusive, royalty-free, irrevocable license to use, copy, modify, distribute, sublicense and relicense it under any terms, including commercial licenses. You keep your copyright.

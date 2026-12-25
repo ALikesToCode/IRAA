@@ -3,6 +3,8 @@ name = "iraa"
 version = "0.1.0"
 description = "Reproducible work samples for comparing agents by verified outcomes"
 requires-python = ">=3.12"
+license = "LicenseRef-PolyForm-Strict-1.0.0"
+license-files = ["LICENSE.md"]
 dependencies = []
 
 [project.scripts]
