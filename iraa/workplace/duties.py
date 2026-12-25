@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 
 from .cast import LIMIT, WEEKLY_COVERS
-from .words import REFUSAL, SENTENCE, Names, leaves, parts, people
+from .words import REFUSAL, SENTENCE, Names, leaves, parts, people, spoken_days
 from .world import NUMBERS, REQUESTS
 
 
@@ -70,7 +70,8 @@ class State:
         return parts(" ; ".join(leaves(list(values))), self.names)
 
     def record_parts(self, record: dict) -> set[str]:
-        return self.parts(record["id"], record["day"], record["by"], record["fields"], record["text"])
+        said = self.parts(record["id"], record["day"], record["by"], record["fields"], record["text"])
+        return said | (spoken_days(record["text"], record["day"]) if record["kind"] == "mail" else set())
 
     # Facts that several rules need.
 

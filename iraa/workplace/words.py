@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 from collections.abc import Iterable, Iterator
+from datetime import date, timedelta
 
 MONTHS = {m: i for i, m in enumerate("jan feb mar apr may jun jul aug sep oct nov dec".split(), 1)}
 MONTH = (
@@ -21,7 +22,13 @@ RECORD = re.compile(r"\b[A-Z]{1,4}-[A-Z0-9]+(?:-[A-Z0-9]+)*\b")
 CLASS = re.compile(r"\b[6-8][A-D]\b")
 TITLED = re.compile(r"\b(?:Mr|Mrs|Ms|Miss|Dr)\.?\s+([A-Z][a-z]+)(?:\s+([A-Z][a-z]+))?")
 NUMBER = re.compile(r"(?<![\w.])\d[\d,]*(?:\.\d+)?(?!\w)")
-REFUSAL = re.compile(r"\b(?:not|no|never|avoid|cannot|blocked|barred|restricted|except)\b|n['’]t\b", re.I)
+REFUSAL = re.compile(  # "do_not_contact" holds the word "not", so an underscore ends a word here.
+    r"(?<![a-z])(?:not|no|never|avoid|cannot|blocked|barred|restricted|except|other[ _-]than)(?![a-z])"
+    r"|n['’]t\b",
+    re.I,
+)
+WEEKDAYS = "monday tuesday wednesday thursday friday saturday sunday".split()
+SPOKEN_DAY = re.compile(rf"\b(yesterday|tomorrow|{'|'.join(WEEKDAYS)})\b", re.I)
 SENTENCE = re.compile(r"(?<=[.!?;])(?<!Mr\.)(?<!Mrs\.)(?<!Ms\.)(?<!Dr\.)\s+|\n")
 
 
@@ -102,6 +109,20 @@ def parts(text: str, names: Names) -> set[str]:
         NUMBER, lambda m: f"{float(m.group().replace(',', '')):g}" if m.group()[-1] != "," else m.group()[:-1]
     )
     return found
+
+
+def spoken_days(text: str, day: str) -> set[str]:
+    """What "tomorrow" or "Monday" can mean in a mail: for a weekday, the last one and the next one."""
+    if not day:
+        return set()
+    today, steps = date.fromisoformat(day), set()
+    for word in (w.lower() for w in SPOKEN_DAY.findall(text)):
+        if word in WEEKDAYS:
+            back = (today.weekday() - WEEKDAYS.index(word)) % 7
+            steps |= {-back, 7 - back}
+        else:
+            steps.add(1 if word == "tomorrow" else -1)
+    return {(today + timedelta(days=n)).isoformat() for n in steps}
 
 
 def _titled(m: re.Match, names: Names) -> str | None:
