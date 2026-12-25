@@ -223,8 +223,8 @@ class Week:
             self.mail(
                 again,
                 teacher,
-                f"About {self.name(a)}: late is right, the bus again. {self.name(b)} really was away. Nothing else "
-                f"to change.",
+                f"About {self.name(a)}: late is right, the bus again. {self.name(b)} really was away. Nothing "
+                "else to change.",
                 f"This is about my mail {about}. {self.tag(a)} was late because of the bus, and "
                 f"{self.tag(b)} really was "
                 "absent. My first mail was right and nothing else needs to change.",
