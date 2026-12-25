@@ -297,7 +297,7 @@ def _check_duty(duty: Rec, st: dict[str, Any]) -> bool:
                 continue
             to = str(m["fields"].get("to", ""))
             pid = st["guardian_pupil"].get(to)
-            if (blk and to == blk) or pid in other_p:
+            if pid in other_p or (pid in open_p and to == blk):
                 return False
             if pid in open_p:
                 hit.add(pid)
