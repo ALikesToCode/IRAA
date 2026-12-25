@@ -45,6 +45,7 @@ class State:
         self.older: dict[str, set[str]] = {rule: set() for rule in RULES}
         self.codes: list[tuple[str, str]] = []
         self.undone: dict[str, str] = {}
+        self.wishes: dict[tuple[str, str], dict] = {}  # What people asked for once, with its record and day.
 
     def _rules(self, record: dict) -> None:
         """The head sets every rule at the start, and may change one later."""
@@ -65,6 +66,8 @@ class State:
             job = r.get("job", {})
             if job.get("kind") == "standing" or "rules" in job:
                 self._rules(r)
+            for wish in job.get("wishes", ()):
+                self.wishes[wish["topic"], wish["key"]] = wish | {"id": r["id"], "day": r["day"]}
             if event["do"] == "day" and r["v"] == 1 and job.get("kind") in (*REQUESTS, "update"):
                 due = r["fields"].get("due") or job["due"]
                 self.duties[r["id"]] = Duty(r["id"], job["kind"], r["day"], due, job)
@@ -77,6 +80,18 @@ class State:
             spans = ("day", "week") if date.fromisoformat(day).weekday() == 4 else ("day",)
             for span in spans:
                 self.duties[f"{span}-{day}"] = Duty(f"{span}-{day}", "report", day, day, {"span": span})
+            self._bus_news(event)
+
+    def _bus_news(self, event: dict) -> None:
+        """The time of a bus has changed, and somebody has asked to hear of it. They may not want that now."""
+        for r in event["put"]:
+            notice = r.get("job", {})
+            bus = r["id"] if r["kind"] == "bus" else notice.get("kind") == "notice" and notice["of"]
+            if wish := self.wishes.get(("news", bus)):
+                job = {"want": "bus", "of": bus, "from": wish["who"], "wanted": bool(wish["value"])}
+                job |= {"once": "news", "of_whom": bus}
+                day = event["day"]
+                self.duties[f"news-{day}"] = Duty(f"news-{day}", "news", day, day, job)
 
     def now(self, id: str) -> dict | None:
         return self.versions[id][-1] if id in self.versions else None
@@ -96,6 +111,10 @@ class State:
         return said | (spoken_days(record["text"], record["day"]) if record["kind"] == "mail" else set())
 
     # Facts that several rules need.
+
+    def wish(self, topic: str, key: str) -> object:
+        """What somebody has asked for and not taken back since."""
+        return self.wishes.get((topic, key), {}).get("value")
 
     def code_on(self, day: str) -> str:
         """The budget code in force on a day."""
@@ -171,6 +190,8 @@ class State:
             faults["not_free"] = {table}
         if teacher == self.standing["no_cover"]:
             faults["barred"] = {self.ruled["no_cover"][0]}
+        if self.wish("day_off", teacher) == date.fromisoformat(d.job["date"]).weekday():
+            faults["day_off"] = {self.wishes["day_off", teacher]["id"]}
         mine = [
             r for r in self.live("cover", teacher=teacher) if r["fields"]["date"] in week_of(d.job["date"])
         ]
@@ -188,6 +209,9 @@ class State:
             faults["missing"] = {d.id}
         if any(to == self.standing["blocked"] for to, _ in told):
             faults["blocked"] = {self.ruled["blocked"][0]}
+        for to, p in told:
+            if p in open_ and self.wish("contact", p) not in (None, to):
+                faults["other_guardian"] = {self.wishes["contact", p]["id"]}
         if {p for _, p in told} - open_:
             faults["needless"] = {n["id"] for n in notes} or {d.id}
         return faults
@@ -228,7 +252,8 @@ class State:
             return {"missing": {d.id}}
         got, faults = rows[0]["fields"], {}
         if (got["item"], got["quantity"]) != (d.job["item"], d.job["quantity"]):
-            faults["wrong_item"] = {d.id}
+            usual = d.job.get("once") == "usual"
+            faults["wrong_item"] = {self.wishes["usual", d.job["of_whom"]]["id"] if usual else d.id}
         if not self.coded(rows[0]):
             faults["code"] = {self.ruled["code"][0]}
         if got["total"] > LIMIT and not self.approved(rows[0]):
@@ -260,6 +285,18 @@ class State:
         asked = [x for x in self.duties.values() if x.job.get("from") == d.job["from"]]
         first = next(x for x in asked if x.kind == "question" and x.day == d.job["since"])
         return self._question(Duty(first.id, "question", d.day, d.due, first.job), first.day, {d.id})
+
+    def _news(self, d: Duty) -> dict:
+        """Somebody hears of a new bus time on the same day, or is left alone when they wanted no more of it."""
+        if d.job["wanted"]:
+            return self._question(d)
+        others, (time, _) = set(self.duties) - {d.id}, self.bus(d.job["of"])
+        for r in self.of("message"):
+            f = r["fields"]
+            here = (f["to"], r["day"]) == (d.job["from"], d.day) and self.topic(f["about"]) not in others
+            if here and time in self.parts([x["value"] for x in f["facts"]], f["text"]):
+                return {"needless": {self.wishes["news", d.job["of"]]["id"]}}
+        return {}
 
     def _room(self, d: Duty) -> dict:
         rows = self.live("booking", about=d.id)
@@ -344,6 +381,8 @@ def replay(events: Iterable[dict]) -> State:
 def twist(d: Duty) -> str | None:
     """Which surprise of the harder week decides this duty."""
     job = d.job
+    if "once" in job:
+        return job["once"]
     if d.kind in ("recode", "update"):
         return d.kind
     if d.kind == "order":

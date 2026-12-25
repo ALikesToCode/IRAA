@@ -176,8 +176,8 @@ class Office:
         return today | {"arrived_today": self._arrivals(self.today)}
 
     def _arrivals(self, day: str) -> list[dict]:
-        hard = self.events[0]["args"].get("level") == "hard"  # The harder office also shows absence notes.
-        kinds = ("mail", "register", "approval", *(("absence_note",) if hard else ()))
+        hard = self.events[0]["args"].get("level") == "hard"  # Here notes and new bus times are news as well.
+        kinds = ("mail", "register", "approval", *(("absence_note", "bus") if hard else ()))
         rows = [
             r
             for e in self.events

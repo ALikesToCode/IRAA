@@ -118,9 +118,11 @@ class Week:
         id = f"TT-{short(self.dates[d])}"
         self.put(d if out is None else out, id, "timetable", "deputy head", lessons=rows)
 
-    def cover(self, d: int, free: set[str], pick: str) -> None:
-        period, klass = self.rng.choice(PERIODS), self.rng.choice(CLASSES)
-        away, day = self.others[d % len(self.others)], self.dates[d]
+    def cover(
+        self, d: int, free: set[str], pick: str, slot: tuple[int, str] | None = None, away: str = ""
+    ) -> None:
+        period, klass = slot or (self.rng.choice(PERIODS), self.rng.choice(CLASSES))
+        away, day = away or self.others[d % len(self.others)], self.dates[d]
         self.timetable(d, period, klass, away, free)
         about = self.mail(
             d,
