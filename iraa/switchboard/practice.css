@@ -1,0 +1,25 @@
+.intro { padding: 1.1rem 0 1.35rem }
+.intro p { max-width: 82ch }
+.columns { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem }
+p { margin-top: .55rem }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 1rem 0; text-align: center }
+th, td { padding: .35rem .1rem; border: 1px solid var(--line) }
+th { font-size: .94rem; color: var(--muted) }
+td { font: 600 1.15rem/1.45 ui-monospace, monospace }
+td.mark { background: var(--tint); color: var(--brand); box-shadow: inset 0 0 0 2px var(--brand) }
+td.changed { text-decoration: underline double; text-underline-offset: .17em }
+select { display: block; margin-top: .3rem; background: var(--paper); color: var(--ink);
+  width: 100%; font: inherit; font-weight: 500; padding: .45rem; min-height: 44px;
+  border: 1px solid var(--muted); border-radius: .5rem }
+.trace { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem }
+.trace label { margin-top: .55rem; min-width: 0 }
+#trace { color: var(--brand); font-weight: 650 }
+.buttons { display: flex; flex-wrap: wrap; gap: .5rem }
+#verdict { margin-top: 1rem }
+@media (max-width: 760px) {
+  .columns { grid-template-columns: 1fr }
+  .progress { flex-direction: column; align-items: flex-start }
+}
+@media (forced-colors: active) {
+  td.mark { outline: 2px solid CanvasText; outline-offset: -3px }
+}
