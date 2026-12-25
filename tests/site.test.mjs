@@ -31,7 +31,8 @@ test("required links and link labels are present", () => {
   assert.match(html, /href="\.\/desk\/replay\.mp4"/);
   assert.match(html, /IRAA\/tree\/main\/examples\/migrations/);
   assert.ok(html.includes('<a href="https://github.com/ALikesToCode/IRAA/blob/main/docs/HARDER_JOBS.md">Compare models on harder jobs</a>'));
-  assert.ok(fs.statSync(path.join(IRAA_DIR, "docs/HARDER_JOBS.md")).size);
+  assert.ok(html.includes('<a href="https://github.com/ALikesToCode/IRAA/blob/main/docs/BASH_BRACES.md">See twelve chats agree on one wrong function</a>'));
+  for (const page of ["HARDER_JOBS.md", "BASH_BRACES.md"]) assert.ok(fs.statSync(path.join(IRAA_DIR, "docs", page)).size, page);
   for (const target of ["docs/desk/index.html", "docs/desk/replay.mp4", "docs/PAIRED_CHECKS.md", "examples/migrations/README.md"]) {
     assert.ok(fs.statSync(path.join(IRAA_DIR, target)).size, target);
   }
