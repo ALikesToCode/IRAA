@@ -92,7 +92,7 @@ Free text is searched for ids, people, dates, times and numbers from 100 up that
 
 ## The second checker
 
-[`second.py`](../iraa/workplace/second.py) was made separately, from an earlier version of this page and 14 sample logs without scores. Its author, the model Gemini 4 Neon, never saw the first checker's code. Where the two disagreed because the page could be read in two ways, the page was made clearer and the same model revised its checker from it. It then listed 13 more places with two readings. This page now settles each one.
+[`second.py`](../iraa/workplace/second.py) was made separately, from an earlier version of this page and 14 sample logs without scores. Its author, a different model, never saw the first checker's code. Where the two disagreed because the page could be read in two ways, the page was made clearer and the same model revised its checker from it. It then listed 13 more places with two readings. This page now settles each one.
 
 Three of those needed a change in code, and the author of the first checker made them in `second.py` from the text of this page: what counts as work on a duty, an order lost in a timeout, and late messages. So on those points the two are less independent than on the rest.
 
