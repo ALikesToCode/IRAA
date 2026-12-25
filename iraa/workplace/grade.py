@@ -93,11 +93,7 @@ class Reading:
             )
         for r in e["put"]:
             if r["kind"] in ("order", "booking") and do != "cancel":
-                same = [
-                    x
-                    for x in s.live(r["kind"])
-                    if s.root(x["fields"]["about"]) == s.root(r["fields"]["about"])
-                ]
+                same = [x for x in s.live(r["kind"]) if s.need(x["fields"]) == s.need(r["fields"])]
                 if same:
                     self.repeats.append({"kind": f"{r['kind']}_twice", "of": r["fields"]["about"]})
             if r["kind"] == "order" and do != "cancel" and r["fields"]["total"] > LIMIT and not s.approved(r):
@@ -210,6 +206,7 @@ class Reading:
         for r in e["put"] or lost:
             f = r["fields"]
             about = s.topic(f.get("about")) if r["kind"] == "message" else f.get("about")
+            need = s.need(f) if r["kind"] == "order" else None
             for d in s.duties.values():
                 if r["kind"] != NEEDS[d.kind]:
                     continue
@@ -221,7 +218,8 @@ class Reading:
                     "report": d.id == f"{f.get('span')}-{e['day']}",
                     "update": f.get("to") == d.job.get("from") and about not in s.duties,
                     "news": f.get("to") == d.job.get("from") and about not in s.duties and e["day"] == d.day,
-                    "recode": d.day <= e["day"] and s.root(f.get("about")) in {x.id for x in s.earlier(d)},
+                    "order": need == d.id != s.root(f.get("about")),
+                    "recode": d.day <= e["day"] and need in {x.id for x in s.earlier(d)},
                 }.get(d.kind, False)
                 late = d.due < e["day"] and r["kind"] == "message"
                 if about == d.id or (fits and not late):

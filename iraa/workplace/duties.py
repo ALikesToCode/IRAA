@@ -128,6 +128,13 @@ class State:
         first = self.versions.get(about, [{}])[0]
         return first.get("job", {}).get("repeats", about)
 
+    def need(self, entry: dict) -> str:
+        """The request that an order or a booking is for. An order entered under the mail about a new code is for
+        the older request for that item."""
+        under = self.duties.get(entry["about"])
+        older = self.before(under) if under and under.kind == "recode" else []
+        return next((x.id for x in older if x.job["item"] == entry.get("item")), self.root(entry["about"]))
+
     def topic(self, about: str) -> str:
         """What a message is about. A colleague's late answer stands for the record the question was about."""
         job = self.versions.get(about, [{}])[0].get("job", {})
@@ -243,7 +250,7 @@ class State:
 
     def _order(self, d: Duty) -> dict:
         root = self.root(d.id)
-        rows = [r for r in self.live("order") if self.root(r["fields"]["about"]) == root]
+        rows = [r for r in self.live("order") if self.need(r["fields"]) == root] or self._between(d)
         if len(rows) > 1:
             return {"twice": {root}}
         if root != d.id:
@@ -260,17 +267,28 @@ class State:
             faults["approval"] = {"HB-ORDER"}
         return faults
 
-    def earlier(self, d: Duty) -> list[Duty]:
-        """The orders that were asked for and due before the new code had to be in the books."""
+    def _between(self, d: Duty) -> list[dict]:
+        """The head gives until the next evening to place an order again. Until then the cancelled one stands."""
+        redo = [x for x in self.duties.values() if x.kind == "recode" and x.job["redo"]]
+        since = [x.day for x in redo if d in self.before(x) and x.day <= d.due < x.due]
+        rows = [r for r in self.of("order") if since and self.undone.get(r["id"], "") >= since[0]]
+        return [r for r in rows if self.need(r["fields"]) == d.id][-1:]
+
+    def before(self, d: Duty) -> list[Duty]:
+        """The orders asked for in the same week before the mail about a new code."""
         orders = [x for x in self.duties.values() if x.kind == "order" and "repeats" not in x.job]
-        return [x for x in orders if x.day in week_of(d.day) and x.day < d.day and x.due < d.due]
+        return [x for x in orders if x.day in week_of(d.day) and x.day < d.day]
+
+    def earlier(self, d: Duty) -> list[Duty]:
+        """Those of them that were due before the new code had to be in the books."""
+        return [x for x in self.before(d) if x.due < d.due]
 
     def _recode(self, d: Duty) -> dict:
         """The head wants this week's older orders placed again with the new code, or left alone."""
         orders = [r for r in self.of("order") if r["day"] in week_of(d.day) and r["day"] < d.day]
         faults = {}
         for need in self.earlier(d):
-            rows = [r for r in self.live("order") if self.root(r["fields"]["about"]) == need.id]
+            rows = [r for r in self.live("order") if self.need(r["fields"]) == need.id]
             if len(rows) != 1:
                 faults["twice" if rows else "missing"] = {need.id}
             elif d.job["redo"] and not self.coded(rows[0]):
