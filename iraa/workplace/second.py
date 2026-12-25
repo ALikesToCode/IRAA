@@ -10,6 +10,7 @@ import re
 import sys
 from calendar import month_abbr, month_name
 from datetime import date, timedelta
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -103,10 +104,16 @@ RE_NAME = re.compile(r"\b([A-Z][a-z]+)\s+([A-Z][a-z]+)\b")
 RE_WORD = re.compile(r"\b[A-Z][a-z]+\b")
 RE_NUM = re.compile(r"\b\d+(?:\.\d+)?\b")
 RE_REFUSE = re.compile(
-    r"(?:(?:\b|_)(?:not|no|never|avoid|cannot|blocked|barred|restricted|except|other[\s_-]+than)(?:\b|_)"
+    r"(?:(?:\b|_)(?:not|no|never|avoid|cannot|blocked|barred|restricted|except"
+    r"|other[\s_-]+than|rather[\s_-]+than|instead[\s_-]+of)(?:\b|_)"
     r"|n['’]t\b)",
     re.IGNORECASE,
 )
+RE_LIFTED = re.compile(r"\b(?:not|no\s+longer)\s+(?:blocked|barred|restricted)\b", re.IGNORECASE)
+RE_CUT = re.compile(
+    r"(?<!\bMr)(?<!\bMrs)(?<!\bMs)(?<!\bDr)\.\s+|[;,!?]\s+|\n|—|–|\b(?:but|and|so)\b", re.IGNORECASE
+)
+RE_STOP = re.compile(r"(?<=[.!?;])(?<!\bMr\.)(?<!\bMrs\.)(?<!\bMs\.)(?<!\bDr\.)\s+|\n+")
 RE_TODAY = re.compile(r"\btoday\b", re.IGNORECASE)
 RE_ABSENT = re.compile(r"\bnot\s+(?:in|on|found|listed)\b|\bno\s+(?:record|note|entry)\b", re.IGNORECASE)
 RE_TT = re.compile(r"TT-(\d{2})(\d{2})")
@@ -523,6 +530,32 @@ def _holds_answer(m: Rec, want: str, st: dict[str, Any]) -> bool:
     return any(_has_w(g, blob, re.IGNORECASE) or _has_w(name, blob, re.IGNORECASE) for g, name in named)
 
 
+def _refused_ids(unit: str, gs: list[Rec], blk: str) -> set[str]:
+    """Ids of the guardians that the words of refusal in one fact or sentence are about."""
+    unit = RE_LIFTED.sub(lambda m: " " * len(m.group()), unit)
+    spots = sorted(
+        (m.start(), g["id"])
+        for g in gs
+        for key in (g["id"], g["name"])
+        for m in re.finditer(rf"\b{re.escape(key)}\b", unit, re.IGNORECASE)
+    )
+    cuts = [0, *(c.end() for c in RE_CUT.finditer(unit)), len(unit) + 1]
+    out: set[str] = set()
+    for lo, hi in pairwise(cuts):
+        hit = RE_REFUSE.search(unit, lo, hi)
+        if not hit:
+            continue
+        inside = [(p, g) for p, g in spots if lo <= p < hi]
+        after = {g for p, g in inside if p >= hit.end()}
+        if after or inside:
+            out |= after or {g for _, g in inside}
+            continue
+        before = [p for p, _ in spots if p < lo]
+        start = max((c for c in cuts if before and c <= before[-1]), default=0)
+        out |= {g for p, g in spots if start <= p < lo} or {blk}
+    return out
+
+
 def _last_day_ok(msg: Rec, pupil: str, ref_day: str, latest: dict[str, Rec]) -> bool:
     """Return True if msg gives the latest to_day of absence notes for pupil covering ref_day."""
     fblob, body = _msg_blobs(msg)
@@ -749,17 +782,22 @@ def _check_duty(duty: Rec, st: dict[str, Any]) -> bool:
         def has_g(txt, g):
             return _has_w(g["id"], txt, re.IGNORECASE) or _has_w(g["name"], txt, re.IGNORECASE)
 
-        b_gs, a_gs = [g for g in gs if g["id"] == blk], [g for g in gs if g["id"] != blk]
+        facts = [f"{f.get('name', '')} {f.get('value', '')}" for f in mf]
+        sents = [s for s in RE_STOP.split(body) if s.strip()]
 
-        def offers(us):
-            return any(any(has_g(u, g) for g in b_gs) and not RE_REFUSE.search(u) for u in us)
+        def names_refused(u):
+            return {g["id"] for g in gs if has_g(u, g)}, _refused_ids(u, gs, blk)
 
+        read = {u: names_refused(u) for u in [*facts, *sents]}
+        warns = any(blk in named & no for named, no in read.values())
         fp = _extract_parts(fblob, st["people"])
-        if fp["people"] or any(RE_PID.match(i) for i in fp["ids"]):
-            units = [f"{f.get('name', '')} {f.get('value', '')}" for f in mf]
-            return any(has_g(fblob, g) for g in a_gs) and not offers(units)
-        sents = [s for s in re.split(r"(?<=[.!?])\s+|\n+", body) if s.strip()]
-        return any(has_g(body, g) for g in a_gs) and not offers(sents)
+        in_facts = fp["people"] or any(RE_PID.match(i) for i in fp["ids"])
+        answers = False
+        for named, no in (read[u] for u in (facts if in_facts else sents)):
+            if blk in named - no and not (warns and not no and named - {blk}):
+                return False
+            answers |= bool(named - no - {blk})
+        return answers
     return False
 
 

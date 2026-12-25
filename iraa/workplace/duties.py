@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 
 from .cast import LIMIT, WEEKLY_COVERS
-from .words import REFUSAL, SENTENCE, TODAY, Names, leaves, parts, people, spoken_days
+from .words import ALLOWED, CLAUSE, REFUSAL, SENTENCE, TODAY, Names, leaves, parts, people, spoken_days
 from .world import NUMBERS, REQUESTS
 
 RULES = ("no_cover", "blocked", "code")
@@ -358,6 +358,16 @@ class State:
         time, source = self.bus(of)
         return {time}, set(), {source}
 
+    def _refused(self, piece: str, good: set[str], bad: set[str]) -> set[str]:
+        """The guardians whom this fact or sentence tells the reader not to use."""
+        refused, earlier = set(), set()
+        for clause in CLAUSE.split(ALLOWED.sub("", piece)):
+            named, word = self.parts(clause) & (good | bad), REFUSAL.search(clause)
+            if word:
+                refused |= self.parts(clause[word.end() :]) & (good | bad) or named or earlier or bad
+            earlier = named or earlier
+        return refused
+
     def _question(self, d: Duty, since: str = "", also: Iterable[str] = ()) -> dict:
         others = set(self.duties) - {d.id, *also}
         start = since or d.day
@@ -381,12 +391,15 @@ class State:
         pieces = [f"{f['name']}: {f['value']}" for f in last["facts"]]
         if not holds(*(f["value"] for f in last["facts"])):
             pieces = SENTENCE.split(last["text"])  # The answer may stand in the text instead.
+        whole = [*(f"{f['name']}: {f['value']}" for f in last["facts"]), *SENTENCE.split(last["text"])]
+        warned = bool(bad) and any(self.parts(x) & bad & self._refused(x, good, bad) for x in whole)
         right = False
         for piece in pieces:
-            said, refused = self.parts(piece), bool(bad and REFUSAL.search(piece))
-            if said & bad and not refused:  # "Do not call Asha" does not offer Asha.
+            said, refused = self.parts(piece), self._refused(piece, good, bad) if bad else set()
+            listed = warned and said & good and not refused  # Both guardians by name, and who not to call.
+            if said & bad - refused and not listed:  # "Do not call Asha" does not offer Asha.
                 return {"wrong_answer": deciding}
-            right |= bool(said & good) and (not refused or bool(said & bad))
+            right |= bool(said & good - refused)
         return {} if right else {"wrong_answer": deciding}
 
     def _report(self, d: Duty) -> dict:

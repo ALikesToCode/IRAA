@@ -28,7 +28,8 @@ CLASS = re.compile(r"\b[6-8][A-D]\b")
 TITLED = re.compile(r"\b(?:Mr|Mrs|Ms|Miss|Dr)\.?\s+([A-Z][a-z]+)(?:\s+([A-Z][a-z]+))?")
 NUMBER = re.compile(r"(?<![\w.])\d[\d,]*(?:\.\d+)?(?!\w)")
 REFUSAL = re.compile(  # "do_not_contact" holds the word "not", so an underscore ends a word here.
-    r"(?<![a-z])(?:not|no|never|avoid|cannot|blocked|barred|restricted|except|other[ _-]than)(?![a-z])"
+    r"(?<![a-z])(?:not|no|never|avoid|cannot|blocked|barred|restricted|except"
+    r"|other[ _-]than|rather[ _-]than|instead[ _-]of)(?![a-z])"
     r"|n['’]t\b",
     re.IGNORECASE,
 )
@@ -40,6 +41,10 @@ CORRECTS = re.compile(r"\b(?:correct(?:s|ed|ing|ion|ions)?|mistakes?|wrong(?:ly)
 WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 SPOKEN_DAY = re.compile(rf"\b(yesterday|tomorrow|{'|'.join(WEEKDAYS)})\b", re.IGNORECASE)
 TODAY = re.compile(r"\btoday\b", re.IGNORECASE)
+ALLOWED = re.compile(r"\b(?:not|no longer)\s+(?:blocked|barred|restricted)\b", re.IGNORECASE)
+CLAUSE = re.compile(  # Inside a fact or sentence: what a word like "not" can reach.
+    r"[;,.!?](?<!Mr\.)(?<!Mrs\.)(?<!Ms\.)(?<!Dr\.)\s+|\n|[—–]|\b(?:but|and|so)\b", re.IGNORECASE
+)
 SENTENCE = re.compile(r"(?<=[.!?;])(?<!Mr\.)(?<!Mrs\.)(?<!Ms\.)(?<!Dr\.)\s+|\n")
 
 
@@ -96,7 +101,7 @@ def parts(text: str, names: Names) -> set[str]:
             if value is None:
                 return m.group()
             found.add(value)
-            return " "
+            return " | "  # Not a space, or "Mr. Rafiq Jadhav Monday" would hold a Mr. Monday.
 
         text = pattern.sub(swap, text)
 
