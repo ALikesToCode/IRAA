@@ -21,6 +21,7 @@ HANDBOOK_MORE = {
         "for the same amount can use its approval again. The code on an order is the one in force on "
         "the day the order is placed."
     ),
+    "HB-REGISTER": " If a later mail says that it was another pupil, make the change for that pupil instead.",
     "HB-TASKS": (
         " A mail is a duplicate only if it says that it was sent before. The same request in a later week is a "
         "new one. An answer can go out of date. If a new record changes an answer you gave earlier in the same "
