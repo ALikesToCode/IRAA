@@ -21,6 +21,7 @@ COMPARISONS = {
     "last Friday, 5 days against 1": ("probe", "days", 1, 5),
     "last Friday, 20 days against 1": ("probe", "days", 1, 20),
 }
+LAYOUT_DAYS = 5  # the plan compares layouts on the runs of this length alone
 ENOUGH = {8: 7, 4: 4}  # fixed in docs/WORKPLACE_PILOT.md: this many pairs of so many must point one way
 
 
@@ -143,6 +144,8 @@ def matched(rows: Iterable[dict]) -> list[dict]:
             at = SETUP.index(changed)
             pairs = []
             for key, r in sorted(runs.items()):
+                if changed == "layout" and r["days"] != LAYOUT_DAYS:
+                    continue
                 other = runs.get((*key[:at], after, *key[at + 1 :]))
                 if key[0] == model and key[at] == before and other:
                     pairs.append([x[count][0] if count == "probe" else x[count] for x in (r, other)])
