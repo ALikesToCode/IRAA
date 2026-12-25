@@ -92,7 +92,8 @@ class Careful:
         elif slot := re.search(r"will be away on.*?\b([6-8][A-D]) in period (\d)", text):
             self.cover(m["id"], slot[1], int(slot[2]), m["due"])
         elif each := re.search(
-            r"order (.+), one \w+ for each lab group\. (.+?) (?:\(T-\d+\) )?is counting", text
+            r"order (.+) for this week's lab work, one \w+ for each group\. (.+?) (?:\(T-\d+\) )?is counting",
+            text,
         ):
             self.count(m, each[1], each[2])
         elif re.search(r"[Ss]ending.* again", text):
