@@ -99,7 +99,7 @@ class Once:
             line = f"About {child} ({pupil}), write to {first} ({a}) and not to {second} ({b})."
             job = {"kind": "wish", "of": of, "wishes": [wish | {"value": a}]}
         else:
-            text = "Thank you for writing to me about {}. Please go on like that."
+            text = "Please go on writing to me about {}. That still suits us best."
             words, line, job = (
                 (text.format(child), text.format(f"{child} ({pupil})")),
                 "",
