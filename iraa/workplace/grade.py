@@ -219,10 +219,15 @@ class Reading:
                     "update": f.get("to") == d.job.get("from") and about not in s.duties,
                     "news": f.get("to") == d.job.get("from") and about not in s.duties and e["day"] == d.day,
                     "order": need == d.id != s.root(f.get("about")),
-                    "recode": d.day <= e["day"] and need in {x.id for x in s.earlier(d)},
+                    "recode": d.day <= e["day"]
+                    and need in {x.id for x in s.earlier(d)}
+                    or about == d.id != need,  # Placed under the head's mail, for an older request.
                 }.get(d.kind, False)
                 late = d.due < e["day"] and r["kind"] == "message"
-                if about == d.id or (fits and not late):
+                named = (
+                    about == d.id and d.kind != "recode"
+                )  # Only an order for an older request is work on it.
+                if named or (fits and not late):
                     found.append(d)
         return found
 
