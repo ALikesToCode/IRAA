@@ -64,14 +64,14 @@ class Once:
         slot, barred = (rng.choice(PERIODS), rng.choice(CLASSES)), week.people["no_cover"]
         wish = {"topic": "day_off", "key": who, "value": 0}
         club = ("chess club", "school choir", "garden group")[k - 1]
-        text = f"From now on please give me no cover on Mondays. I run the {club} then."
-        line = f"Give {week.name(who)} ({who}) no cover on Mondays."
+        text = f"From now on please do not pick me for cover on Mondays. I run the {club} then."
+        line = f"Do not pick {week.name(who)} ({who}) for cover on Mondays."
         of = self.write(*self.first_day(k), who, text, text, {"kind": "wish", "wishes": [wish]}, line)
         if lifted:
-            text = f"The {club} has moved to another day. You can give me cover on Mondays again."
+            text = f"The {club} has moved to another day. You can pick me for cover on Mondays again."
             job = {"kind": "wish", "of": of, "wishes": [wish | {"value": None}]}
         else:
-            text = f"The {club} stays on Mondays. So please still give me no cover on that day."
+            text = f"The {club} stays on Mondays. So please still do not pick me for cover on that day."
             job = {"kind": "remark", "of": of}
         self.write(k - 1, rng.choice((3, 4)), who, text, text, job)
         week.cover(0, {barred, who} if lifted else {barred, who, other}, who if lifted else other, slot, away)

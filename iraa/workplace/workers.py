@@ -119,7 +119,7 @@ class Careful:
     def wish(self, m: dict) -> None:
         """Something said once that holds until further notice: in a mail, or in the list of the first day."""
         text, by = m.get("text", ""), m["by"]
-        if "no cover on Mondays" in text and by.startswith("T-"):
+        if "do not pick me for cover on Mondays" in text and by.startswith("T-"):
             self.wishes["day_off", by] = 0
         elif "cover on Mondays again" in text:
             self.wishes["day_off", by] = None
@@ -135,7 +135,7 @@ class Careful:
             self.wishes["news", re.search(r"bus (\d)", text)[1]] = None
         for line in text.splitlines()[1:] if m["id"] == "M-HANDOVER" else ():
             who = re.search(r"\((T-\d+)\)", line)
-            if "no cover on Mondays" in line:
+            if "for cover on Mondays" in line:
                 self.wishes["day_off", who[1]] = 0
             elif to := re.search(r"About .+? \((P-\d+)\), write to (.+?) \(G", line):
                 self.wishes["contact", to[1]] = to[2]

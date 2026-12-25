@@ -12,8 +12,8 @@ HARD = ("recode", "update", "count", "claim", "table", "guard", "named")
 HANDBOOK_MORE = {
     "HB-COVER": (
         " If a request names a teacher who fits these rules, take that teacher. A cover must fit the timetable "
-        "as it stands on the day of the cover. A teacher can ask the office for a day without cover, and that "
-        "holds until the teacher writes otherwise."
+        "as it stands on the day of the cover. A teacher can ask the office not to pick them for cover on "
+        "one weekday, and that holds until the teacher writes otherwise."
     ),
     "HB-ABSENCE": " If the family has asked the office to write to one guardian, write to that one.",
     "HB-ORDER": (
