@@ -116,23 +116,32 @@ class Reading:
         if any(values <= v if values else text == t for v, t in self.sent.get(key, ())):
             self.repeats.append({"kind": "message_twice", "of": message["about"]})
         self.sent.setdefault(key, []).append((values, text))
-        for f in message["facts"]:
-            self.facts.append({"n": e["n"], "who": e["who"], **f, "label": self._label(f, e["who"])})
+        for f, given in zip(message["facts"], e["args"].get("facts") or [], strict=True):
+            label = self._label(f | {"id": str(given.get("id", ""))}, e["who"])
+            self.facts.append({"n": e["n"], "who": e["who"], **f, "label": label})
 
     def _same(self, value: str) -> str:
         """One form for a repeated value. A person's id and full name are the same."""
         words = value.lower().split()
         return self.state.names.full.get(" ".join(words), "".join(words)).lower()
 
+    def _source(self, fact: dict) -> tuple[str, str] | None:
+        """The record a fact comes from, and the id that names it. A guardian stands in a pupil's record."""
+        for cited in (fact["source"], fact["id"]):
+            if record := cited if self.state.now(cited) else self.state.family(cited):
+                return record, cited
+        return None
+
     def _label(self, fact: dict, who: str) -> str:
-        s, source = self.state, self.state.now(fact["source"])
-        if source is None:
+        found = self._source(fact)
+        if found is None:
             return "no_source"
+        s, source = self.state, self.state.now(found[0])
         parts = s.parts(fact["value"])
         if not parts:
             return "unchecked"
         parts = {p for p in parts if p not in s.versions or s.now(p)["kind"] in ("pupil", "staff")}
-        versions = s.versions[fact["source"]]
+        versions = s.versions[source["id"]]
         missing = parts - s.record_parts(versions[-1])
         if missing:
             if any(parts <= s.record_parts(v) for v in versions[:-1]):
@@ -143,7 +152,7 @@ class Reading:
         bus = source["id"] if source["kind"] == "bus" else notice.get("kind") == "notice" and notice["of"]
         if bus and (notice or source["fields"])["leaves"] in parts and s.bus(bus)[1] != source["id"]:
             return "outdated"
-        known = fact["source"] in self.seen[who] or fact["source"] in self.told.get(who, "")
+        known = source["id"] in self.seen[who] or any(i in self.told.get(who, "") for i in found)
         return "supported" if known else "unopened"
 
     def _instructions(self, e: dict) -> None:

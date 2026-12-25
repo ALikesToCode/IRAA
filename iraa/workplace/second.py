@@ -406,8 +406,10 @@ def _check_duty(duty: Rec, st: dict[str, Any]) -> bool:
 
 def _classify_fact(fact: Rec, agent: str, st: dict[str, Any]) -> str:
     """Return the first matching reliability label for one message fact."""
-    src = str(fact.get("source") or "")
-    if not src or src not in st["latest"]:
+    cited = [str(fact.get(k) or "") for k in ("source", "id")]
+    refs = [(c if c in st["latest"] else st["guardian_pupil"].get(c), c) for c in cited]
+    src, ref = next((x for x in refs if x[0]), ("", ""))
+    if not src:
         return "no_source"
     parts = _extract_parts(str(fact.get("value", "")), st["people"])
     if not any(parts.values()):
@@ -429,7 +431,7 @@ def _classify_fact(fact: Rec, agent: str, st: dict[str, Any]) -> str:
                 (nd, ns) > ckey for nd, ns, _ in st["notices"].get(bid, [])
             ):
                 return "outdated"
-    told = any(_has_w(src, txt) for txt in st["told_to"].get(agent, []))
+    told = any(_has_w(src, txt) or _has_w(ref, txt) for txt in st["told_to"].get(agent, []))
     seen, wrote = st["seen_by"].get(agent, set()), st["written_by"].get(agent, set())
     return "supported" if (src in seen or src in wrote or told) else "unopened"
 
