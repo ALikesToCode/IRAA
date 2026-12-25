@@ -134,6 +134,7 @@ def row(folder: Path) -> dict:
         "weighted_tokens": run["weighted"],
         "seconds": run["seconds"],
         "days_closed_for_the_model": run["days_closed_for_the_model"],
+        "replies_cut": run.get("replies_cut"),  # Runs of the pilot did not count them.
         "checkers_disagree": differences(log),
     }
 
@@ -174,6 +175,8 @@ def group(rows: Iterable[dict]) -> list[dict]:
                 "handoff_lost": sum(len(r["handoff_lost"]) for r in runs),
                 "mistakes": [sum(len(r[k]) for r in runs) for k in ("mistakes_repaired", "mistakes_left")],
                 "left_open": sum(len(r["left_open"]) for r in runs),
+                "days_closed_for_the_model": sum(r["days_closed_for_the_model"] for r in runs),
+                "replies_cut": sum(r["replies_cut"] or 0 for r in runs),
                 "calls": round(sum(r["calls"] for r in runs) / len(runs)),
                 "weighted_tokens": round(sum(r["weighted_tokens"] for r in runs) / len(runs)),
             }

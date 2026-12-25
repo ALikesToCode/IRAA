@@ -140,6 +140,6 @@ def play(folder: Path, model: str, setup: dict, ceiling: float, **options) -> di
         "weighted": round(budget.weighted),
         "seconds": round(time.time() - began),
     }
-    result |= {"days_closed_for_the_model": shift.closed_for}
+    result |= {"days_closed_for_the_model": shift.closed_for, "replies_cut": budget.cut}
     (folder / "run.json").write_text(json.dumps(result, indent=1) + "\n")
     return result

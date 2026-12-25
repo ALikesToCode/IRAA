@@ -18,7 +18,9 @@ from .world import Office
 WEIGHTS = {"output": 5.0, "input": 1.0, "cache_write": 1.25, "cache_read": 0.1}
 WAITS = (20, 60, 180, 600)
 LOCAL = os.environ.get("IRAA_OLLAMA", "http://127.0.0.1:11434")
+REPLY = 16_000  # The most tokens one reply of a local model may take, with its thinking.
 CLEARED = '{"note":"This old result was cleared to make room. Use the tools to see it again."}'
+GONE = "Older messages were removed to make room. The records, the task book and your notes are still there."
 
 
 class Lost(Exception):
@@ -30,6 +32,7 @@ class Budget:
 
     def __init__(self, ceiling: float):
         self.ceiling, self.used = ceiling, dict.fromkeys(WEIGHTS, 0)
+        self.cut = 0  # Replies of a local model that ended at a limit and not by themselves.
 
     def add(self, **tokens: int) -> None:
         for kind, n in tokens.items():
@@ -57,9 +60,17 @@ class LocalSession:
         think: object = True,
     ):
         self.model, self.budget, self.context, self.think = model, budget, context, think
-        self.messages = [{"role": "system", "content": system}]
-        self.path = folder / f"chat-{uuid.uuid4().hex[:8]}.json"
+        self.messages = []
+        self.path = folder / f"chat-{uuid.uuid4().hex[:8]}.jsonl"
+        self._add({"role": "system", "content": system})
         self.before, self.last = 0, ""
+        self.rate = 0.4  # Tokens per character, measured again at every reply.
+
+    def _add(self, message: dict, **about) -> None:
+        """The file keeps every message whole, also when the model's own copy is shortened later."""
+        self.messages.append(message)
+        with self.path.open("a") as file:
+            file.write(json.dumps(message | about, ensure_ascii=False) + "\n")
 
     def _ask(self, tools: list[dict]) -> dict:
         body = {
@@ -69,7 +80,7 @@ class LocalSession:
             "stream": False,
             "think": self.think,
         }
-        body |= {"keep_alive": "10m", "options": {"num_ctx": self.context, "num_predict": 6000}}
+        body |= {"keep_alive": "10m", "options": {"num_ctx": self.context, "num_predict": REPLY}}
         request = urllib.request.Request(LOCAL + "/api/chat", json.dumps(body).encode())
         for wait in (*WAITS, None):
             try:
@@ -85,35 +96,63 @@ class LocalSession:
         """One turn: the model works until it stops calling tools or the budget is gone."""
         desk = Desk(office, **seat)
         tools = [{"type": "function", "function": {"name": n, **_function(n)}} for n in desk.tools]
-        self.messages.append({"role": "user", "content": text})
+        self._add({"role": "user", "content": text})
         while not self.budget.spent:
+            self._make_room(tools)
             reply = self._ask(tools)
             read, wrote = reply.get("prompt_eval_count", 0), reply.get("eval_count", 0)
             known = min(self.before, read)
             self.budget.add(input=read - known, cache_read=known, output=wrote)
             self.before = read + wrote
-            message = reply["message"]
-            self.messages.append(message)
-            if read + wrote > self.context * 0.8:
-                self._forget()
+            message, ended = reply["message"], reply.get("done_reason")
+            self.budget.cut += ended == "length"
+            self._add(message, read=read, wrote=wrote, ended=ended)
+            self.rate = (read + wrote) / self._characters(tools)
             calls = message.get("tool_calls") or []
             for c in calls:
                 name, args = c["function"]["name"], c["function"].get("arguments")
                 out = desk.call(name, args if isinstance(args, dict) else {})
                 content = json.dumps(out, ensure_ascii=False, separators=(",", ":"))
-                self.messages.append({"role": "tool", "tool_name": name, "content": content})
-            self.path.write_text(json.dumps(self.messages))
+                self._add({"role": "tool", "tool_name": name, "content": content})
             if not calls or office.finished or (desk.one_day and office.today != desk.day):
                 self.last = "" if calls else str(message.get("content") or "").strip()
                 break
         return office
 
-    def _forget(self) -> None:
-        """Near the end of the window, old tool results are cut to a stub. The model can open them again."""
-        old = [m for m in self.messages[1:-8] if m["role"] == "tool" and len(m["content"]) > 200]
-        for m in old[: max(1, len(old) * 2 // 3)]:
-            m["content"] = CLEARED
+    def _characters(self, tools: list[dict]) -> int:
+        return len(json.dumps([self.messages, tools], ensure_ascii=False))
+
+    def _make_room(self, tools: list[dict]) -> None:
+        """Before each reply, see that the window can hold a whole one.
+
+        Old thinking goes first, then two thirds of the old tool results, which the model can open again. If that
+        is not enough, the older half of the messages goes. Ollama would drop the oldest messages by itself, but
+        only until the question fits, and then the reply is cut short.
+        """
+
+        def full() -> bool:
+            return self._characters(tools) * self.rate + REPLY > self.context
+
+        if not full():
+            return
         self.before = 0
+        newest = max((n for n, m in enumerate(self.messages) if m["role"] == "assistant"), default=0)
+        older = [{k: v for k, v in m.items() if k != "thinking"} for m in self.messages[:newest]]
+        # A reply that was cut off in its thinking has nothing left now.
+        older = [m for m in older if m.get("content") or m.get("tool_calls")]
+        self.messages = older + self.messages[newest:]
+        if full():
+            old = [
+                n for n, m in enumerate(self.messages[:-8]) if m["role"] == "tool" and len(m["content"]) > 200
+            ]
+            for n in old[: len(old) * 2 // 3 + 1]:
+                self.messages[n] = self.messages[n] | {"content": CLEARED}
+        while full() and len(self.messages) > 10:
+            half = range(len(self.messages) // 2, len(self.messages))
+            start = next((n for n in half if self.messages[n]["role"] != "tool"), None)
+            if start is None:  # The newest results stay with the calls they answer.
+                return
+            self.messages = [self.messages[0], {"role": "user", "content": GONE}, *self.messages[start:]]
 
 
 def _function(name: str) -> dict:
