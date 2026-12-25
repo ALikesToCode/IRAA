@@ -39,9 +39,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("log", type=Path)
     parser.add_argument("--who", default="clerk")
     parser.add_argument("--one-day", action="store_true")
-    parser.add_argument("--first-turn", action="store_true", help="the coordinator cannot close the day yet")
     args = parser.parse_args(argv)
-    desk = Desk(Office.load(args.log), args.who, args.one_day, not args.first_turn)
+    desk = Desk(Office.load(args.log), args.who, args.one_day)
     for line in sys.stdin:
         if not line.strip():
             continue

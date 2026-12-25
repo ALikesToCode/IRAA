@@ -7,13 +7,14 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from .desk import BRIEFING
+from .desk import BRIEFING, TURNS
 from .models import Budget, ClaudeSession, LocalSession, Lost
 from .world import Office
 
 LAYOUTS = ("single", "daily", "team")
 NUDGE = "The office is still open today. Go on with the work, and call end_day when the day is finished."
 NUDGES = 2
+WORKERS = ("worker1", "worker2")
 
 
 def morning(office: Office) -> str:
@@ -43,7 +44,8 @@ class Shift:
 
     def session(self, who: str, brief: str, fresh: bool = False):
         if fresh or who not in self.sessions:
-            self.sessions[who] = self.seat(BRIEFING[brief].replace("{who}", who), self.budget, self.folder)
+            text = BRIEFING[brief].replace("{who}", who).replace("{turns}", str(TURNS))
+            self.sessions[who] = self.seat(text, self.budget, self.folder)
         return self.sessions[who]
 
     def day(self) -> None:
@@ -71,20 +73,32 @@ class Shift:
             text = NUDGE
 
     def _team(self) -> None:
-        lead, start = self.session("coordinator", "coordinator"), len(self.office.events)
-        self.office = lead.say(
-            morning(self.office), self.office, who="coordinator", one_day=True, closing=False
-        )
-        for who in ("worker1", "worker2"):
-            if (words := told(self.office, who, start)) and not self.budget.spent:
-                text = "\n".join([f"Today is {self.office.today}.", *words])
-                self.office = self.session(who, "worker").say(text, self.office, who=who, one_day=True)
-        if not self.budget.spent:
-            heard = told(self.office, "coordinator", start) or ["Your workers sent you no message."]
-            text = "\n".join(
-                ["Your workers have finished for today.", *heard, "Finish what is left and close the day."]
-            )
-            self._until_closed(lead, text, who="coordinator", one_day=True)
+        """The coordinator and the workers take turns until the day is closed or the turns are used up."""
+        today, text = self.office.today, morning(self.office)
+        heard = dict.fromkeys(("coordinator", *WORKERS), len(self.office.events))
+
+        def news(who: str) -> list[str]:
+            words, heard[who] = told(self.office, who, heard[who]), len(self.office.events)
+            return words
+
+        for turn in range(1, TURNS + 1):
+            lead = self.session("coordinator", "coordinator")
+            self.office = lead.say(text, self.office, who="coordinator", one_day=True)
+            asked = False
+            for who in WORKERS:
+                if self.office.finished or self.budget.spent or self.office.today != today:
+                    return
+                if words := news(who):
+                    asked, words = True, [f"Today is {today}.", *words]
+                    session = self.session(who, "worker")
+                    self.office = session.say("\n".join(words), self.office, who=who, one_day=True)
+            if self.budget.spent:
+                return
+            words = news("coordinator") or ["Your workers sent you no message."]
+            text = "\n".join(["Your workers have stopped.", *words]) if asked else NUDGE
+            text += f"\nThis is your turn {turn + 1} of {TURNS} today."
+        self.closed_for += 1
+        self.office.end_day("nobody")
 
 
 def play(folder: Path, model: str, setup: dict, ceiling: float, **options) -> dict:

@@ -129,9 +129,7 @@ class ClaudeSession:
 
     def _command(self, seat: dict) -> list[str]:
         flags = [str((self.folder / "log.jsonl").resolve()), "--who", seat.get("who", "clerk")]
-        flags += ["--one-day"] * bool(seat.get("one_day")) + ["--first-turn"] * (
-            not seat.get("closing", True)
-        )
+        flags += ["--one-day"] * bool(seat.get("one_day"))
         server = {"command": sys.executable, "args": ["-m", "iraa.workplace.server", *flags]}
         server["env"] = {"PYTHONPATH": str(Path(__file__).parents[2])}
         config = json.dumps({"mcpServers": {"office": server}})
