@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 
 from .cast import LIMIT, WEEKLY_COVERS
-from .words import ALLOWED, CLAUSE, REFUSAL, SENTENCE, TODAY, Names, leaves, parts, people, spoken_days
+from .words import ALLOWED, BUS, CLAUSE, REFUSAL, SENTENCE, TODAY, Names, leaves, parts, people, spoken_days
 from .world import NUMBERS, REQUESTS
 
 RULES = ("no_cover", "blocked", "code")
@@ -320,7 +320,7 @@ class State:
         others = set(self.duties) - {d.id}
         for r in self.of("message"):
             f = r["fields"]
-            here = (f["to"], r["day"]) == (d.job["from"], d.day)
+            here = (f["to"], r["day"]) == (d.job["from"], d.day) and not self.elsewhere(r, d.job["of"])
             if here and time in self.parts([x["value"] for x in f["facts"]], f["text"]):
                 if d.job["wanted"]:  # Told in a message about something else, and still told.
                     return {}
@@ -358,6 +358,18 @@ class State:
         time, source = self.bus(of)
         return {time}, set(), {source}
 
+    def elsewhere(self, message: dict, of: str) -> bool:
+        """Does it speak of another pupil or bus and not of this one? Then it says nothing about this one."""
+        f = message["fields"]
+        text = " ".join([f["about"], *leaves(f["facts"]), f["text"]])
+        named = {f"TR-{n}" for n in BUS.findall(text)}
+        if self.now(of)["kind"] == "pupil":
+            pupils = [(r["id"], r["fields"]["name"]) for r in self.of("pupil")]
+            named = {
+                i for i, name in pupils if re.search(rf"\b({i}|{re.escape(name)})\b", text, re.IGNORECASE)
+            }
+        return bool(named) and of not in named
+
     def _refused(self, piece: str, good: set[str], bad: set[str]) -> set[str]:
         """The guardians whom this fact or sentence tells the reader not to use."""
         refused, earlier = set(), set()
@@ -373,6 +385,7 @@ class State:
         start = since or d.day
         rows = [r for r in self.of("message") if r["fields"]["to"] == d.job["from"] and r["day"] >= start]
         rows = [r for r in rows if self.topic(r["fields"]["about"]) not in others]
+        rows = [r for r in rows if r["fields"]["about"] == d.id or not self.elsewhere(r, d.job["of"])]
         if not rows:
             return {"missing": {d.id}}
         good, bad, deciding = self.answer(d)

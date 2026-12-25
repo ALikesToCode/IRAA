@@ -24,6 +24,7 @@ MONTH_FIRST = re.compile(rf"\b{MONTH}\s+(\d{{1,2}})(?:st|nd|rd|th)?\b{YEAR}", re
 SLASHED = re.compile(r"\b(\d{1,2})/(\d{1,2})/(20\d\d)\b")
 CLOCK = re.compile(r"\b(\d{1,2})[:.](\d\d)\s*(am|pm|a\.m\.|p\.m\.)?(?![\d])", re.IGNORECASE)
 RECORD = re.compile(r"\b[A-Z]{1,4}-[A-Z0-9]+(?:-[A-Z0-9]+)*\b")
+BUS = re.compile(r"(?<![a-z0-9])(?:TR-|bus[\s_-]*)(\d+)(?!\w)", re.IGNORECASE)
 CLASS = re.compile(r"\b[6-8][A-D]\b")
 TITLED = re.compile(r"\b(?:Mr|Mrs|Ms|Miss|Dr)\.?\s+([A-Z][a-z]+)(?:\s+([A-Z][a-z]+))?")
 NUMBER = re.compile(r"(?<![\w.])\d[\d,]*(?:\.\d+)?(?!\w)")
