@@ -28,6 +28,7 @@ ENOUGH = {8: 7, 4: 4}  # fixed in docs/WORKPLACE_PILOT.md: this many pairs of so
 BY_SEED = {
     "fresh start against one memory, 20 days": ("right", ("single", 20), ("daily", 20)),
     "the same, things told once": ("once", ("single", 20), ("daily", 20)),
+    "the same, budget code on later days": ("code", ("single", 20), ("daily", 20)),
     "last week after 15 days against the list, one memory": ("last_week", ("single", 5), ("single", 20)),
     "last week after 15 days against the list, fresh start": ("last_week", ("daily", 5), ("daily", 20)),
     "team against one memory, 5 days": ("right", ("single", 5), ("team", 5)),
@@ -95,6 +96,7 @@ def row(folder: Path) -> dict:
     probe = [d["right"] for d in duties if d["due"] == dates[-1]]
     week = [d["right"] for d in duties if d["due"] in dates[-5:]]
     once = [[d["twist"], d["age"], d["right"]] for d in duties if "age" in d]
+    code = [x["followed"] for x in accuracy["instructions"] if x["rule"] == "code" and x["age"]]
     kept = defaultdict(lambda: [0, 0])
     for x in accuracy["instructions"]:
         kept[x["age"]][0] += x["followed"]
@@ -112,6 +114,7 @@ def row(folder: Path) -> dict:
         "last_week": [sum(week), len(week)],
         "once": [sum(right for *_, right in once), len(once)],
         "once_by_age": once,
+        "code": [sum(code), len(code)],
         "clean_days": [accuracy["clean_days"], accuracy["days"]],
         "wrong": {i: d["faults"] for i, d in accuracy["duties"].items() if not d["right"]},
         "harmful": Counter(h["kind"] for h in accuracy["harmful"]),
@@ -202,7 +205,10 @@ def matched(rows: Iterable[dict]) -> list[dict]:
 
 
 def by_seed(rows: Iterable[dict]) -> list[dict]:
-    """The comparisons of the harder level. A seed counts when both of its sides ran in both settings."""
+    """The comparisons of the harder level. A seed counts when both of its sides ran in both settings.
+
+    Shares are compared, since one layout can place more orders than the other. Duties are the same in both.
+    """
     runs = {
         (r["model"], r["layout"], r["days"], r["seed"], r["side"]): r
         for r in rows
@@ -215,8 +221,9 @@ def by_seed(rows: Iterable[dict]) -> list[dict]:
             for seed in sorted({key[3] for key in runs}):
                 found = [[runs.get((model, *s, seed, side)) for side in "AB"] for s in settings]
                 if all(r for pair in found for r in pair):
-                    seeds[seed] = [sum(r[count][0] for r in pair) for pair in found]
-            more, fewer = sum(b > a for a, b in seeds.values()), sum(b < a for a, b in seeds.values())
+                    seeds[seed] = [[sum(r[count][n] for r in pair) for n in (0, 1)] for pair in found]
+            gains = [b[0] * a[1] - a[0] * b[1] for a, b in seeds.values()]
+            more, fewer = sum(x > 0 for x in gains), sum(x < 0 for x in gains)
             said = "more right" if more >= SEEDS_ENOUGH and not fewer else "open"
             said = "fewer right" if fewer >= SEEDS_ENOUGH and not more else said
             if seeds:

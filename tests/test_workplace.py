@@ -198,10 +198,12 @@ class Workplace(unittest.TestCase):
                         rows.append(
                             {"model": "m", "level": "hard", "layout": layout, "days": 20, "seed": seed}
                             | {"side": side, "status": status, "right": [right, 120], "once": [0, 15]}
+                            | {"code": [9, 10] if layout == "single" else [9, 20]}
                         )
-            return {x["compared"]: x["said"] for x in by_seed(rows)}[
-                "fresh start against one memory, 20 days"
-            ]
+            found = {x["compared"]: x["said"] for x in by_seed(rows)}
+            if not lost:
+                self.assertEqual(found["the same, budget code on later days"], "fewer right", "by share")
+            return found["fresh start against one memory, 20 days"]
 
         self.assertEqual(said([-3] * 8), "fewer right")
         self.assertEqual(said([-3] * 7 + [0]), "fewer right")
