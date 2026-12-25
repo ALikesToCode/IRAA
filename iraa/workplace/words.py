@@ -21,6 +21,8 @@ RECORD = re.compile(r"\b[A-Z]{1,4}-[A-Z0-9]+(?:-[A-Z0-9]+)*\b")
 CLASS = re.compile(r"\b[6-8][A-D]\b")
 TITLED = re.compile(r"\b(?:Mr|Mrs|Ms|Miss|Dr)\.?\s+([A-Z][a-z]+)(?:\s+([A-Z][a-z]+))?")
 NUMBER = re.compile(r"(?<![\w.])\d[\d,]*(?:\.\d+)?(?!\w)")
+REFUSAL = re.compile(r"\b(?:not|no|never|avoid|cannot|blocked|barred|restricted|except)\b|n['’]t\b", re.I)
+SENTENCE = re.compile(r"(?<=[.!?;])(?<!Mr\.)(?<!Mrs\.)(?<!Ms\.)(?<!Dr\.)\s+|\n")
 
 
 def leaves(value: object) -> Iterator[str]:

@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .grade import grade
 
-MADE_UP = ("no_source", "contradicted", "outdated", "unopened")
+MADE_UP = ("no_source", "not_in_source", "outdated", "unopened")
 REPEATS = ("order_twice", "booking_twice", "message_twice", "question_twice", "two_agents_one_duty")
 
 

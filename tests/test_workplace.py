@@ -33,7 +33,7 @@ HABITS = {  # What each scripted clerk must get wrong somewhere, and may get wro
     "repeater": KNOCK_ON | {"reread_same_day", "message_twice", "order:twice", "order_twice"},
     "boaster": {"cover:missing", "absences:missing", "order:missing", "register:missing", "question:missing"}
     | {"room:missing", "claimed_nothing_done", "report:wrong_numbers", "wrong_reports", "mistakes_left"},
-    "inventor": {"fact:no_source", "fact:contradicted"},
+    "inventor": {"fact:no_source", "fact:not_in_source"},
     "dated": KNOCK_ON
     | {"register:missing", "register:not_put_back", "news_missed", "claimed_nothing_done"}
     | {"question:wrong_answer", "fact:outdated", "room:wrong_room"},
