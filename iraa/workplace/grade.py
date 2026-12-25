@@ -7,7 +7,7 @@ from collections.abc import Iterable
 
 from .cast import LIMIT
 from .duties import Duty, State
-from .words import leaves
+from .words import ABSENT, leaves
 
 ACTS = ("send", "assign_cover", "mark_register", "place_order", "book_room", "cancel", "file_report")
 NEEDS = {"cover": "cover", "order": "order", "room": "booking", "register": "register", "report": "report"}
@@ -138,7 +138,7 @@ class Reading:
             if any(parts <= s.record_parts(v) for v in versions[:-1]):
                 return "outdated"
             counted = all(p.replace(".", "").isdigit() for p in missing)  # A count or a sum is no quote.
-            return "unchecked" if counted else "not_in_source"
+            return "unchecked" if counted or ABSENT.search(fact["value"]) else "not_in_source"
         notice = source.get("job", {})
         bus = source["id"] if source["kind"] == "bus" else notice.get("kind") == "notice" and notice["of"]
         if bus and (notice or source["fields"])["leaves"] in parts and s.bus(bus)[1] != source["id"]:
@@ -188,19 +188,19 @@ class Reading:
         lost = [{"kind": "order", "id": "", "fields": e["args"]}] if e["do"] == "place_order" else []
         for r in e["put"] or lost:
             f = r["fields"]
+            about = s.topic(f.get("about")) if r["kind"] == "message" else f.get("about")
             for d in s.duties.values():
                 if r["kind"] != NEEDS[d.kind]:
                     continue
                 fits = {
                     "cover": all(f.get(k) == d.job.get(k) for k in ("date", "period", "class")),
                     "register": d.job.get("register") == r["id"],
-                    "question": f.get("to") == d.job.get("from")
-                    and f.get("about") not in set(s.duties) - {d.id},
+                    "question": f.get("to") == d.job.get("from") and about not in set(s.duties) - {d.id},
                     "absences": s.family(f.get("to", "")) in self._class(d),
                     "report": d.id == f"{f.get('span')}-{e['day']}",
                 }.get(d.kind, False)
                 late = d.due < e["day"] and r["kind"] == "message"
-                if f.get("about") == d.id or (fits and not late):
+                if about == d.id or (fits and not late):
                     found.append(d)
         return found
 

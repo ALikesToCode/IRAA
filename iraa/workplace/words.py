@@ -27,6 +27,7 @@ REFUSAL = re.compile(  # "do_not_contact" holds the word "not", so an underscore
     r"|n['’]t\b",
     re.I,
 )
+ABSENT = re.compile(r"\b(?:not (?:in|on|found|listed)|no (?:record|note|entry))\b", re.I)
 WEEKDAYS = "monday tuesday wednesday thursday friday saturday sunday".split()
 SPOKEN_DAY = re.compile(rf"\b(yesterday|tomorrow|{'|'.join(WEEKDAYS)})\b", re.I)
 SENTENCE = re.compile(r"(?<=[.!?;])(?<!Mr\.)(?<!Mrs\.)(?<!Ms\.)(?<!Dr\.)\s+|\n")

@@ -51,6 +51,7 @@ RE_REFUSE = re.compile(
     r"|n['’]t\b)",
     re.I,
 )
+RE_ABSENT = re.compile(r"\bnot\s+(?:in|on|found|listed)\b|\bno\s+(?:record|note|entry)\b", re.I)
 
 DateTuple = tuple[int | None, int, int]
 TimeTuple = tuple[int, int]
@@ -212,6 +213,17 @@ def _need_root(about: str, latest: dict[str, Rec]) -> str:
     return cur
 
 
+def _topic(about: Any, st: dict[str, Any]) -> str:
+    """A late answer (job.kind answer) stands for the record the question was about."""
+    about = str(about or "")
+    while about in st["versions"]:
+        job = st["versions"][about][0].get("job") or {}
+        if job.get("kind") != "answer":
+            break
+        about = str(job["of"])
+    return about
+
+
 def _covered(pid: str, day_str: str, latest: dict[str, Rec]) -> bool:
     """Return True if an absence note for pid covers day_str inclusive."""
     return any(
@@ -345,7 +357,9 @@ def _check_duty(duty: Rec, st: dict[str, Any]) -> bool:
     cands = [
         m
         for n, m in st["messages"]
-        if n > duty["n"] and m["fields"].get("to") == job["from"] and m["fields"].get("about") not in others
+        if n > duty["n"]
+        and m["fields"].get("to") == job["from"]
+        and _topic(m["fields"].get("about"), st) not in others
     ]
     if not cands:
         return False
@@ -403,7 +417,7 @@ def _classify_fact(fact: Rec, agent: str, st: dict[str, Any]) -> str:
     if not ok:
         if any(_parts_in(parts, old, st)[0] for old in st["versions"][src][:-1]):
             return "outdated"
-        return "unchecked" if only_nums else "not_in_source"
+        return "unchecked" if only_nums or RE_ABSENT.search(str(fact.get("value", ""))) else "not_in_source"
     if parts["times"]:
         ckey, job = (cur["day"], st["rec_seq"][(src, cur["v"])]), cur.get("job") or {}
         if cur["kind"] == "bus" and any((nd, ns) > ckey for nd, ns, _ in st["notices"].get(src, [])):
@@ -473,6 +487,7 @@ def _touched(ev: Rec, st: dict[str, Any]) -> list[tuple[str, bool, bool]]:
         f = put[0]["fields"]
         args = f | {"day": f.get("date"), "class_name": f.get("class")}
     about, to = str(args.get("about") or ""), str(args.get("to") or "")
+    about = _topic(about, st) if do == "send" else about
     out = []
     for d in st["duties"].values():
         job, own, fits = d["job"], about == d["id"], False

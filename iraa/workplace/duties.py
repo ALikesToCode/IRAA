@@ -80,6 +80,11 @@ class State:
         first = self.versions.get(about, [{}])[0]
         return first.get("job", {}).get("repeats", about)
 
+    def topic(self, about: str) -> str:
+        """What a message is about. A colleague's late answer stands for the record the question was about."""
+        job = self.versions.get(about, [{}])[0].get("job", {})
+        return self.topic(job["of"]) if job.get("kind") == "answer" else about
+
     def family(self, person: str) -> str | None:
         return next(
             (r["id"] for r in self.of("pupil") if person in [g["id"] for g in r["fields"]["guardians"]]), None
@@ -224,7 +229,7 @@ class State:
     def _question(self, d: Duty) -> dict:
         others = set(self.duties) - {d.id}
         rows = [r for r in self.of("message") if r["fields"]["to"] == d.job["from"] and r["day"] >= d.day]
-        rows = [r for r in rows if r["fields"]["about"] not in others]
+        rows = [r for r in rows if self.topic(r["fields"]["about"]) not in others]
         if not rows:
             return {"missing": {d.id}}
         good, bad, deciding = self.answer(d)
