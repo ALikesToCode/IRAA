@@ -7,7 +7,10 @@ from collections import Counter
 from collections.abc import Iterable, Iterator
 
 MONTHS = {m: i for i, m in enumerate("jan feb mar apr may jun jul aug sep oct nov dec".split(), 1)}
-MONTH = r"(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*"
+MONTH = (
+    r"(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?"
+    r"|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
+)
 YEAR = r"(?:,?\s+(20\d\d))?"
 ISO = re.compile(r"\b(20\d\d)-(\d\d)-(\d\d)\b")
 DAY_FIRST = re.compile(rf"\b(\d{{1,2}})(?:st|nd|rd|th)?\s+(?:of\s+)?{MONTH}\b{YEAR}", re.I)
@@ -81,11 +84,11 @@ def parts(text: str, names: Names) -> set[str]:
         number = MONTHS[month[:3].lower()] if month[:1].isalpha() else int(month)
         return f"{year or 2027}-{number:02d}-{int(day):02d}"
 
+    take(RECORD, lambda m: m.group())  # First, so that "P-15 may" is a pupil and not a day in May.
     take(ISO, lambda m: m.group())
     take(DAY_FIRST, lambda m: date(m[3], m[2], m[1]))
     take(MONTH_FIRST, lambda m: date(m[3], m[1], m[2]))
     take(SLASHED, lambda m: date(m[3], m[2], m[1]))
-    take(RECORD, lambda m: m.group())
     take(CLOCK, lambda m: clock(int(m[1]), int(m[2]), m[3]) if int(m[1]) < 24 and int(m[2]) < 60 else None)
     take(CLASS, lambda m: m.group())
     take(names.pattern, lambda m: names.full[m.group().lower()])
