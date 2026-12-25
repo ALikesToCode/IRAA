@@ -74,9 +74,7 @@ def main(argv: list[str] | None = None) -> None:
         result = check(args.seed)
     elif args.command == "play":
         setup = {k: getattr(args, k) for k in ("seed", "side", "days", "brief", "layout", "level")}
-        options = {
-            k: v for k in ("effort", "context", "max_turns", "max_seconds") if (v := getattr(args, k))
-        }
+        options = {k: v for k in ("effort", "context", "max_turns", "max_seconds") if (v := getattr(args, k))}
         result = play(args.folder, args.model, setup, args.ceiling, **options)
     elif args.command == "judge":
         logs = planted_logs(args.seed) if args.seed is not None else {}

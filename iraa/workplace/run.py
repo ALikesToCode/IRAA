@@ -145,5 +145,7 @@ def play(folder: Path, model: str, setup: dict, ceiling: float, **options) -> di
         "seconds": round(time.time() - began),
     }
     result |= {"days_closed_for_the_model": shift.closed_for, "replies_cut": budget.cut}
+    if budget.retries:
+        result["service_retries"] = budget.retries
     (folder / "run.json").write_text(json.dumps(result, indent=1) + "\n")
     return result

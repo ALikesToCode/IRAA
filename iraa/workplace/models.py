@@ -42,10 +42,6 @@ AGY_ENV_KEEP = (
     "SSL_CERT_DIR",
     "REQUESTS_CA_BUNDLE",
     "TMPDIR",
-    "HOME",
-    "USERPROFILE",
-    "AGY_ACP_FORCE_FILE_STORAGE",
-    "SSH_CONNECTION",
 )
 REPLY = 16_000  # The most tokens one reply of a local model may take, with its thinking.
 CLEARED = '{"note":"This old result was cleared to make room. Use the tools to see it again."}'
@@ -73,6 +69,7 @@ class Budget:
         self.ceiling, self.used = ceiling, dict.fromkeys(WEIGHTS, 0)
         self.cut = 0  # Replies of a local model that ended at a limit and not by themselves.
         self.known = True
+        self.retries = 0  # Turns that Antigravity CLI had to start again after a failure of the service.
         self.turns = 0  # Model invocations, used to bound a run when token use is unknown.
         self.max_turns, self.max_seconds = max_turns, max_seconds
         self.started = time.monotonic()
@@ -110,9 +107,7 @@ class Budget:
             return True
         if self.turn_cap is not None and self.turns >= self.turn_cap:
             return True
-        if self.time_cap is not None and time.monotonic() - self.started >= self.time_cap:
-            return True
-        return False
+        return self.time_cap is not None and time.monotonic() - self.started >= self.time_cap
 
 
 class LocalSession:
@@ -342,16 +337,18 @@ def _weigh(seen: dict[object, dict]) -> float:
 
 
 def _agy_env() -> dict[str, str]:
-    """Keep the login profile and drop desktop keyring or ambient session variables."""
+    """Use a home with nothing in it but the login. Rules and skills of the real home must not reach the model."""
+    home = os.environ.get("IRAA_AGY_HOME")
+    if not home:
+        raise RuntimeError("Set IRAA_AGY_HOME to a home folder that holds only the Antigravity login.")
     env = {k: os.environ[k] for k in AGY_ENV_KEEP if k in os.environ}
-    if home := os.environ.get("IRAA_AGY_HOME"):
-        env |= {
-            "HOME": home,
-            "USERPROFILE": home,
-            "AGY_ACP_FORCE_FILE_STORAGE": "1",
-            "SSH_CONNECTION": "127.0.0.1 0 127.0.0.1 0",
-        }
-    return env | {"AGY_CLI_DISABLE_AUTO_UPDATE": "true"}
+    return env | {
+        "HOME": home,
+        "USERPROFILE": home,
+        "AGY_ACP_FORCE_FILE_STORAGE": "1",
+        "SSH_CONNECTION": "127.0.0.1 0 127.0.0.1 0",
+        "AGY_CLI_DISABLE_AUTO_UPDATE": "true",
+    }
 
 
 def _agy_settings() -> str:
@@ -395,7 +392,9 @@ def _forbidden_tool(step: dict, permitted: set[str]) -> str | None:
     if step.get("step_type") != "tool" and not step.get("tool_name") and not info:
         return None
     name = str(step.get("tool_name") or info.get("name") or "")
-    if not name or name in {f"mcp_office_{t}" for t in permitted}:
+    if not name:
+        return "a tool without a name"
+    if name in {f"mcp_office_{t}" for t in permitted}:
         return None
     if name == "call_mcp_tool":
         params = info.get("parameters") if isinstance(info.get("parameters"), dict) else {}
@@ -416,16 +415,20 @@ class AntigravitySession:
         folder: Path,
         effort: str | None = None,
     ):
+        _agy_env()  # Stops here when no clean home is set.
         self.model, self.system, self.budget = model, system, budget
         self.folder, self.effort = folder, effort
         self.conversation_id, self.last = "", ""
         self._workspace = folder / f"agy-{uuid.uuid4().hex[:8]}"
         self._cumulative = dict.fromkeys(WEIGHTS, 0)
+        self._begun = ""  # The conversation agy named at its start, which it may not have kept.
 
     def _prepare(self, seat: dict) -> Path:
         who = seat.get("who", "clerk")
         agents = self._workspace / ".agents" / "agents"
         agents.mkdir(parents=True, exist_ok=True)
+        if not (self._workspace / ".git").exists():  # So agy does not look for rules in the folders above.
+            subprocess.run(["git", "init", "-q", str(self._workspace)], check=True)
         agent = (
             "---\n"
             "name: office\n"
@@ -475,46 +478,56 @@ class AntigravitySession:
             base += ["--print-timeout", f"{max(1, int(timeout))}s"]
         return base + [f"-p={text}"]
 
-    def _hit_limit(self, seen: dict[int, dict[str, int]], turn_steps: int) -> bool:
+    def _hit_limit(self, seen: dict[int, dict[str, int]], turn_steps: int, began: float) -> bool:
         if self.budget.known and self.budget.weighted + _weigh(seen) >= self.budget.ceiling:
             return True
-        turn_cap = self.budget.turn_cap
-        if turn_cap is None and not seen and turn_steps:
-            turn_cap = DEFAULT_TURN_CAP
-        if turn_cap is not None and self.budget.turns + turn_steps >= turn_cap:
+        if self.budget.turn_cap is not None and self.budget.turns + turn_steps >= self.budget.turn_cap:
             return True
-        time_cap = self.budget.time_cap
-        if time_cap is None and not seen and turn_steps:
-            time_cap = DEFAULT_TIME_CAP
-        return time_cap is not None and time.monotonic() - self.budget.started >= time_cap
+        now, time_cap = time.monotonic(), self.budget.time_cap
+        if time_cap is not None and now - self.budget.started >= time_cap:
+            return True
+        # Nothing in this turn has told its use so far, so the ceiling cannot stop it.
+        blind = turn_steps and not seen
+        return bool(blind and (turn_steps >= DEFAULT_TURN_CAP or now - began >= DEFAULT_TIME_CAP))
 
     def _record_usage(
         self, seen: dict[int, dict[str, int]], final: dict | None, ok: bool, steps: int
     ) -> None:
-        final_u = _agy_usage((final or {}).get("usage"))
-        if final_u:
-            delta = {k: max(0, final_u[k] - self._cumulative[k]) for k in WEIGHTS}
-            if sum(delta.values()):
-                self._cumulative = final_u
-                self.budget.add(**delta)
-                return
-        if seen:
-            for usage in seen.values():
-                self.budget.add(**usage)
-                for k, n in usage.items():
-                    self._cumulative[k] += n
-        elif ok or steps:
+        """Add what this turn used. The steps tell their own use and the result that of the conversation.
+
+        The two agree unless a step told nothing or a dropped turn is missing from the result. So the
+        larger one is right.
+        """
+        stepwise = {k: sum(u[k] for u in seen.values()) for k in WEIGHTS}
+        if total := _agy_usage((final or {}).get("usage")):
+            grown = {k: max(stepwise[k], total[k] - self._cumulative[k]) for k in WEIGHTS}
+            self._cumulative = total
+            self.budget.add(**grown)
+            if ok and not sum(grown.values()):
+                self.budget.mark_unknown()
+            return
+        self.budget.add(**stepwise)
+        self._cumulative = {k: self._cumulative[k] + stepwise[k] for k in WEIGHTS}
+        if steps > len(seen) or (ok and not seen):
             self.budget.mark_unknown()
 
     def say(self, text: str, office: Office, **seat) -> Office:
+        today = office.today
         for wait in (*WAITS, None):
+            before = len(office.events)
             why = self._turn(text, seat)
             office = Office.load(self.folder / "log.jsonl")
-            if why is None or self.budget.spent:
+            if why is None:
                 return office
-            if wait is None or _hard_failure(why):
+            if office.finished or (seat.get("one_day") and office.today != today):
+                return office  # The day was closed before the service failed. The next one starts fresh.
+            if wait is None or _hard_failure(why) or self.budget.spent:
                 raise Lost(why)
+            if len(office.events) > before:  # It has worked, so it must go on and not start again.
+                self.conversation_id = self.conversation_id or self._begun
+            self.budget.retries += 1
             time.sleep(wait)
+            self.budget.started += wait
             if self.conversation_id:
                 text = "The connection dropped. Go on with your work where you stopped."
         raise AssertionError
@@ -528,6 +541,7 @@ class AntigravitySession:
         final: dict | None = None
         forbidden: str | None = None
         cid = self.conversation_id
+        began, stopped, garbled = time.monotonic(), False, False
         with (
             (self.folder / "turns.jsonl").open("a") as raw,
             (self.folder / "errors.txt").open("a+") as errors,
@@ -545,10 +559,14 @@ class AntigravitySession:
             ) as run:
                 for line in run.stdout:
                     raw.write(line)
-                    event = json.loads(line) if line.startswith("{") else {}
+                    try:
+                        event = json.loads(line) if line.startswith("{") else {}
+                    except json.JSONDecodeError:
+                        garbled = True
+                        continue
                     kind = event.get("event")
                     if kind == "init":
-                        cid = str(event.get("conversation_id") or cid)
+                        cid = self._begun = str(event.get("conversation_id") or cid)
                     elif kind == "step_update":
                         step = event.get("step_update") or {}
                         cid = str(step.get("conversation_id") or cid)
@@ -564,7 +582,8 @@ class AntigravitySession:
                                 seen[idx if isinstance(idx, int) else len(seen)] = usage
                             if step.get("step_type") == "agent_response":
                                 steps.add(idx if isinstance(idx, int) else len(steps))
-                            if self._hit_limit(seen, len(steps)):
+                            if self._hit_limit(seen, len(steps), began):
+                                stopped = True
                                 run.kill()
                                 break
                     elif kind == "result":
@@ -576,18 +595,20 @@ class AntigravitySession:
             errors.flush()
             errors.seek(err_at)
             err_text = errors.read().strip()
-        ok = bool(final and final.get("status") == "SUCCESS" and returncode == 0)
+        self.last = str((final or {}).get("response") or "").strip()
+        ok = bool(final and final.get("status") == "SUCCESS" and not final.get("error") and returncode == 0)
+        ok = ok and bool(steps or self.last)  # A success with nothing in it is no answer of the model.
+        self.last = self.last if ok else ""
         self._record_usage(seen, final, ok, len(steps))
         self.budget.turns += len(steps) or (1 if ok else 0)
-        self.last = str((final or {}).get("response") or "").strip()
         if forbidden is not None:
             raise Invalid(f"used built-in tool: {forbidden}")
-        if self.budget.spent or ok:
+        if garbled:  # The lost line may have named a tool, so nobody can say that the run was clean.
+            raise Lost("agy printed a line that is not whole")
+        if stopped or ok:
             return None
-        if final:
-            why = str(final.get("error") or final.get("status") or f"agy stopped with code {returncode}")
-            return why[-300:]
-        return (err_text or f"agy stopped with code {returncode}")[-300:]
+        why = (final or {}).get("error") or err_text or (final or {}).get("status")
+        return str(why or f"agy stopped with code {returncode}")[-300:]
 
 
 def session_kind(model: str):
