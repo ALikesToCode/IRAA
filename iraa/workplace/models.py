@@ -120,6 +120,31 @@ def _function(name: str) -> dict:
     return {"description": s["description"], "parameters": s["schema"]}
 
 
+def _clean_env() -> dict[str, str]:
+    """The login stays. Settings of the session that started the run do not reach the model."""
+    keep = {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE") or k == "CLAUDE_CONFIG_DIR"}
+    return keep | {"CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1", "ENABLE_TOOL_SEARCH": "false"}
+
+
+def once(model: str, text: str, folder: Path, effort: str = "medium") -> tuple[str, int]:
+    """One question to Claude with no tools and no memory. Returns the reply and its weighted tokens."""
+    command = ["claude", "-p", "--model", model, "--effort", effort, "--output-format", "json"]
+    command += ["--system-prompt", "You check records with care.", "--tools", "", "--strict-mcp-config"]
+    command += ["--setting-sources", ""]
+    why = ""
+    for wait in (*WAITS, None):
+        run = subprocess.run(
+            command, input=text, cwd=folder, env=_clean_env(), text=True, capture_output=True
+        )
+        final = json.loads(run.stdout) if run.stdout.startswith("{") else {}
+        if final and not final.get("is_error"):
+            return final["result"], round(_weigh({"": _usage(final["usage"])}))
+        why = str(final.get("result") or run.stderr or run.returncode)[-300:]
+        if wait is not None:
+            time.sleep(wait)
+    raise Lost(why)
+
+
 class ClaudeSession:
     """One Claude Code conversation with no tools but the desk. Each turn starts a new server on the log."""
 
@@ -162,8 +187,6 @@ class ClaudeSession:
 
     def _turn(self, text: str, seat: dict) -> str | None:
         """Run one turn and return what went wrong with the service, if anything."""
-        keep = {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE") or k == "CLAUDE_CONFIG_DIR"}
-        quiet = {"CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1", "ENABLE_TOOL_SEARCH": "false"}
         seen: dict[str, dict] = {}
         final = None
         pipe = subprocess.PIPE
@@ -172,7 +195,7 @@ class ClaudeSession:
             run = subprocess.Popen(
                 self._command(seat),
                 cwd=self.folder,
-                env=keep | quiet,
+                env=_clean_env(),
                 text=True,
                 stdin=pipe,
                 stdout=pipe,
