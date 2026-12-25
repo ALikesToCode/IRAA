@@ -47,7 +47,7 @@ def truth(report: dict) -> Counter[str]:
 
 def read(reply: str) -> Counter[str] | None:
     """The model's list, or None when the reply is not the JSON object that was asked for."""
-    match = re.search(r"\{.*\}", reply, re.S)
+    match = re.search(r"\{.*\}", reply, re.DOTALL)
     try:
         data = json.loads(match[0]) if match else None
     except json.JSONDecodeError:

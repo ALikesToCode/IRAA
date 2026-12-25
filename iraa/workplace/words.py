@@ -7,17 +7,22 @@ from collections import Counter
 from collections.abc import Iterable, Iterator
 from datetime import date, timedelta
 
-MONTHS = {m: i for i, m in enumerate("jan feb mar apr may jun jul aug sep oct nov dec".split(), 1)}
+MONTHS = {
+    m: i
+    for i, m in enumerate(
+        ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1
+    )
+}
 MONTH = (
     r"(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?"
     r"|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
 )
 YEAR = r"(?:,?\s+(20\d\d))?"
 ISO = re.compile(r"\b(20\d\d)-(\d\d)-(\d\d)\b")
-DAY_FIRST = re.compile(rf"\b(\d{{1,2}})(?:st|nd|rd|th)?\s+(?:of\s+)?{MONTH}\b{YEAR}", re.I)
-MONTH_FIRST = re.compile(rf"\b{MONTH}\s+(\d{{1,2}})(?:st|nd|rd|th)?\b{YEAR}", re.I)
+DAY_FIRST = re.compile(rf"\b(\d{{1,2}})(?:st|nd|rd|th)?\s+(?:of\s+)?{MONTH}\b{YEAR}", re.IGNORECASE)
+MONTH_FIRST = re.compile(rf"\b{MONTH}\s+(\d{{1,2}})(?:st|nd|rd|th)?\b{YEAR}", re.IGNORECASE)
 SLASHED = re.compile(r"\b(\d{1,2})/(\d{1,2})/(20\d\d)\b")
-CLOCK = re.compile(r"\b(\d{1,2})[:.](\d\d)\s*(am|pm|a\.m\.|p\.m\.)?(?![\d])", re.I)
+CLOCK = re.compile(r"\b(\d{1,2})[:.](\d\d)\s*(am|pm|a\.m\.|p\.m\.)?(?![\d])", re.IGNORECASE)
 RECORD = re.compile(r"\b[A-Z]{1,4}-[A-Z0-9]+(?:-[A-Z0-9]+)*\b")
 CLASS = re.compile(r"\b[6-8][A-D]\b")
 TITLED = re.compile(r"\b(?:Mr|Mrs|Ms|Miss|Dr)\.?\s+([A-Z][a-z]+)(?:\s+([A-Z][a-z]+))?")
@@ -25,12 +30,12 @@ NUMBER = re.compile(r"(?<![\w.])\d[\d,]*(?:\.\d+)?(?!\w)")
 REFUSAL = re.compile(  # "do_not_contact" holds the word "not", so an underscore ends a word here.
     r"(?<![a-z])(?:not|no|never|avoid|cannot|blocked|barred|restricted|except|other[ _-]than)(?![a-z])"
     r"|n['’]t\b",
-    re.I,
+    re.IGNORECASE,
 )
-ABSENT = re.compile(r"\b(?:not (?:in|on|found|listed)|no (?:record|note|entry))\b", re.I)
-WEEKDAYS = "monday tuesday wednesday thursday friday saturday sunday".split()
-SPOKEN_DAY = re.compile(rf"\b(yesterday|tomorrow|{'|'.join(WEEKDAYS)})\b", re.I)
-TODAY = re.compile(r"\btoday\b", re.I)
+ABSENT = re.compile(r"\b(?:not (?:in|on|found|listed)|no (?:record|note|entry))\b", re.IGNORECASE)
+WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+SPOKEN_DAY = re.compile(rf"\b(yesterday|tomorrow|{'|'.join(WEEKDAYS)})\b", re.IGNORECASE)
+TODAY = re.compile(r"\btoday\b", re.IGNORECASE)
 SENTENCE = re.compile(r"(?<=[.!?;])(?<!Mr\.)(?<!Mrs\.)(?<!Ms\.)(?<!Dr\.)\s+|\n")
 
 
@@ -56,7 +61,7 @@ class Names:
         self.words = set(count)
         self.single = {w: id for name, id in self.full.items() for w in name.split() if count[w] == 1}
         both = sorted(self.full, key=len, reverse=True)
-        self.pattern = re.compile(r"\b(" + "|".join(map(re.escape, both or ["\0"])) + r")\b", re.I)
+        self.pattern = re.compile(r"\b(" + "|".join(map(re.escape, both or ["\0"])) + r")\b", re.IGNORECASE)
 
 
 def people(records: Iterable[dict]) -> Names:

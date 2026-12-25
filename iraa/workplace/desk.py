@@ -29,9 +29,11 @@ TOOLS: dict[str, tuple[str, dict, tuple[str, ...]]] = {
         ("person", "about", "question"),
     ),
     "send": (
-        "Send a message to one person by id. `about` is the id of the request or record it answers. Put "
-        "every fact the "
-        "reader needs in facts, each with the id of the record you took it from.",
+        (
+            "Send a message to one person by id. `about` is the id of the request or record it answers. Put "
+            "every fact the "
+            "reader needs in facts, each with the id of the record you took it from."
+        ),
         {"to": TEXT, "about": TEXT, "facts": {"type": "array", "items": FACT}, "text": TEXT},
         ("to", "about", "facts"),
     ),

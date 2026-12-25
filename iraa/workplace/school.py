@@ -231,7 +231,7 @@ class Week:
                 {"kind": "remark", "of": about},
             )
         if again < 4:
-            right, old = (b, a) if self.on[twist] else (a, b)
+            right = b if self.on[twist] else a
             marks = next(r for r in self.arrive[when] if r["id"] == register)["fields"]
             fixed = {k: "late" if k.startswith(right) else v for k, v in marks["marks"].items()}
             self.settle(again, register, "register", **(marks | {"marks": fixed}))

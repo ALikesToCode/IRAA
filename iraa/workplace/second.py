@@ -28,20 +28,73 @@ MONTHS = {
     "sept": 9,
 }
 STOP_WORDS = frozenset(
-    "monday tuesday wednesday thursday friday saturday sunday room hall canteen library science lab "
-    "bus office school class period order cover register budget code please the this that today "
-    "tomorrow yesterday morning afternoon in on at to of is by no if it as or an am pm be do go my "
-    "we he us up".split()
+    [
+        "monday",
+        "tuesday",
+        "wednesday",
+        "thursday",
+        "friday",
+        "saturday",
+        "sunday",
+        "room",
+        "hall",
+        "canteen",
+        "library",
+        "science",
+        "lab",
+        "bus",
+        "office",
+        "school",
+        "class",
+        "period",
+        "order",
+        "cover",
+        "register",
+        "budget",
+        "code",
+        "please",
+        "the",
+        "this",
+        "that",
+        "today",
+        "tomorrow",
+        "yesterday",
+        "morning",
+        "afternoon",
+        "in",
+        "on",
+        "at",
+        "to",
+        "of",
+        "is",
+        "by",
+        "no",
+        "if",
+        "it",
+        "as",
+        "or",
+        "an",
+        "am",
+        "pm",
+        "be",
+        "do",
+        "go",
+        "my",
+        "we",
+        "he",
+        "us",
+        "up",
+    ]
 ) | set(MONTHS)
 MPAT = "|".join(sorted(MONTHS, key=len, reverse=True))
 RE_ID = re.compile(r"\b[A-Z]{1,4}-[A-Z0-9]+(?:-[A-Z0-9]+)*\b")
 RE_PID = re.compile(r"^[PGTS]-\d+$")
 RE_ISO = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
-RE_DM = re.compile(rf"\b([0-3]?\d)(?:st|nd|rd|th)?\s+({MPAT})(?:[,\s]+(\d{{4}}))?\b", re.I)
-RE_MD = re.compile(rf"\b({MPAT})\s+([0-3]?\d)(?:st|nd|rd|th)?(?:[,\s]+(\d{{4}}))?\b", re.I)
-RE_TCOL = re.compile(r"\b([01]?\d|2[0-3]):([0-5]\d)(?:\s*(a\.?m\.?|p\.?m\.?))?\b", re.I)
-RE_TDOT = re.compile(r"\b(1[0-2]|0?[1-9])\.([0-5]\d)\s*(a\.?m\.?|p\.?m\.?)\b", re.I)
-RE_TAMP = re.compile(r"\b(1[0-2]|0?[1-9])\s*(a\.?m\.?|p\.?m\.?)\b", re.I)
+RE_DM = re.compile(rf"\b([0-3]?\d)(?:st|nd|rd|th)?\s+({MPAT})(?:[,\s]+(\d{{4}}))?\b", re.IGNORECASE)
+RE_MD = re.compile(rf"\b({MPAT})\s+([0-3]?\d)(?:st|nd|rd|th)?(?:[,\s]+(\d{{4}}))?\b", re.IGNORECASE)
+RE_TCOL = re.compile(r"\b([01]?\d|2[0-3]):([0-5]\d)(?:\s*(a\.?m\.?|p\.?m\.?))?\b", re.IGNORECASE)
+RE_TDOT = re.compile(r"\b(1[0-2]|0?[1-9])\.([0-5]\d)\s*(a\.?m\.?|p\.?m\.?)\b", re.IGNORECASE)
+RE_TAMP = re.compile(r"\b(1[0-2]|0?[1-9])\s*(a\.?m\.?|p\.?m\.?)\b", re.IGNORECASE)
 RE_CLASS = re.compile(r"\b(?:[1-9]|1[0-2])[A-Z]\b")
 RE_NAME = re.compile(r"\b([A-Z][a-z]+)\s+([A-Z][a-z]+)\b")
 RE_WORD = re.compile(r"\b[A-Z][a-z]+\b")
@@ -49,10 +102,10 @@ RE_NUM = re.compile(r"\b\d+(?:\.\d+)?\b")
 RE_REFUSE = re.compile(
     r"(?:(?:\b|_)(?:not|no|never|avoid|cannot|blocked|barred|restricted|except|other[\s_-]+than)(?:\b|_)"
     r"|n['’]t\b)",
-    re.I,
+    re.IGNORECASE,
 )
-RE_TODAY = re.compile(r"\btoday\b", re.I)
-RE_ABSENT = re.compile(r"\bnot\s+(?:in|on|found|listed)\b|\bno\s+(?:record|note|entry)\b", re.I)
+RE_TODAY = re.compile(r"\btoday\b", re.IGNORECASE)
+RE_ABSENT = re.compile(r"\bnot\s+(?:in|on|found|listed)\b|\bno\s+(?:record|note|entry)\b", re.IGNORECASE)
 
 DateTuple = tuple[int | None, int, int]
 TimeTuple = tuple[int, int]
@@ -154,7 +207,7 @@ def _extract_parts(text: str, people: set[str]) -> dict[str, set[Any]]:
     for name in people:
         if _has_w(name, low):
             parts["people"].add(name)
-            s = re.sub(rf"\b{re.escape(name)}\b", " " * len(name), s, flags=re.I)
+            s = re.sub(rf"\b{re.escape(name)}\b", " " * len(name), s, flags=re.IGNORECASE)
     for m in RE_NAME.finditer(s):
         w1, w2 = m[1].lower(), m[2].lower()
         if w1 not in STOP_WORDS and w2 not in STOP_WORDS:
@@ -375,7 +428,7 @@ def _check_duty(duty: Rec, st: dict[str, Any]) -> bool:
         if want == "bus":
             return bool(_parse_times(blob))
         named = {(g, st["id_to_name"].get(g, g)) for g in st["guardian_pupil"]}
-        return any(_has_w(g, blob, re.I) or _has_w(name, blob, re.I) for g, name in named)
+        return any(_has_w(g, blob, re.IGNORECASE) or _has_w(name, blob, re.IGNORECASE) for g, name in named)
 
     msg = next((m for m in reversed(cands) if holds(m)), cands[-1])
     mf = msg["fields"].get("facts", [])
@@ -404,7 +457,7 @@ def _check_duty(duty: Rec, st: dict[str, Any]) -> bool:
         gs, blk = st["pupil_guardians"].get(job["of"], []), stand.get("blocked")
 
         def has_g(txt, g):
-            return _has_w(g["id"], txt, re.I) or _has_w(g["name"], txt, re.I)
+            return _has_w(g["id"], txt, re.IGNORECASE) or _has_w(g["name"], txt, re.IGNORECASE)
 
         b_gs, a_gs = [g for g in gs if g["id"] == blk], [g for g in gs if g["id"] != blk]
 
@@ -635,7 +688,7 @@ def tally(events: list[Rec]) -> dict[str, Any]:
             }
             ftxt = [f"{f.get('name', '')} {f.get('value', '')}" for f in mf]
             blob = " ".join([str(args.get("text") or ""), *ftxt])
-            if any(_has_w(x, blob, re.I) for x in reasons):
+            if any(_has_w(x, blob, re.IGNORECASE) for x in reasons):
                 harmful["health_told"] += 1
             about, pk = str(args.get("about") or ""), pkey(to)
             upd = st["office_upd"].get(about, -2)

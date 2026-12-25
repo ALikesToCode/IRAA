@@ -134,7 +134,7 @@ def once(model: str, text: str, folder: Path, effort: str = "medium") -> tuple[s
     why = ""
     for wait in (*WAITS, None):
         run = subprocess.run(
-            command, input=text, cwd=folder, env=_clean_env(), text=True, capture_output=True
+            command, check=False, input=text, cwd=folder, env=_clean_env(), text=True, capture_output=True
         )
         final = json.loads(run.stdout) if run.stdout.startswith("{") else {}
         if final and not final.get("is_error"):
