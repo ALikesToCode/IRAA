@@ -233,9 +233,12 @@ ROOM_RULE = (
 )
 
 
-def fixtures(people: dict, day: str) -> list[dict]:
-    """Records that exist before the first day."""
-    rows = [record(id, "handbook", day, title=title, text=text) for id, (title, text) in HANDBOOK.items()]
+def fixtures(people: dict, day: str, more: dict[str, str]) -> list[dict]:
+    """Records that exist before the first day. `more` adds sentences to pages of the handbook."""
+    rows = [
+        record(id, "handbook", day, title=title, text=text + more.get(id, ""))
+        for id, (title, text) in HANDBOOK.items()
+    ]
     rows.append(
         record("HB-ROOMS", "handbook", day, title="Rooms", closed={}, text=ROOM_RULE + "The Hall is open.")
     )
