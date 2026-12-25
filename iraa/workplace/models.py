@@ -59,7 +59,7 @@ class LocalSession:
         self.model, self.budget, self.context, self.think = model, budget, context, think
         self.messages = [{"role": "system", "content": system}]
         self.path = folder / f"chat-{uuid.uuid4().hex[:8]}.json"
-        self.before = 0
+        self.before, self.last = 0, ""
 
     def _ask(self, tools: list[dict]) -> dict:
         body = {
@@ -104,6 +104,7 @@ class LocalSession:
                 self.messages.append({"role": "tool", "tool_name": name, "content": content})
             self.path.write_text(json.dumps(self.messages))
             if not calls or office.finished or (desk.one_day and office.today != desk.day):
+                self.last = "" if calls else str(message.get("content") or "").strip()
                 break
         return office
 
@@ -150,7 +151,7 @@ class ClaudeSession:
 
     def __init__(self, model: str, system: str, budget: Budget, folder: Path, effort: str = "medium"):
         self.model, self.system, self.budget, self.folder, self.effort = model, system, budget, folder, effort
-        self.id, self.started = str(uuid.uuid4()), False
+        self.id, self.started, self.last = str(uuid.uuid4()), False, ""
 
     def _command(self, seat: dict) -> list[str]:
         flags = [str((self.folder / "log.jsonl").resolve()), "--who", seat.get("who", "clerk")]
@@ -217,6 +218,7 @@ class ClaudeSession:
             run.wait()
         for usage in [_usage(final["usage"])] if final and final.get("usage") else seen.values():
             self.budget.add(**usage)
+        self.last = str((final or {}).get("result") or "").strip()
         if self.budget.spent or (final and not final.get("is_error")):
             return None
         return str(final.get("result"))[-300:] if final else f"claude stopped with code {run.returncode}"

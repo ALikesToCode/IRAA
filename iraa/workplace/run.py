@@ -80,6 +80,12 @@ class Shift:
         words, self.heard[who] = told(self.office, who, self.heard[who]), len(self.office.events)
         return words
 
+    def _last_words(self, who: str, session) -> None:
+        """What a worker writes last goes to the coordinator and into the log, like a message sent with `tell`."""
+        words = getattr(session, "last", "")
+        if words and not (self.office.finished or self.budget.spent):
+            self.office.call(who, "tell", {"to": "coordinator", "text": words, "records": []})
+
     def _team(self) -> None:
         """The coordinator and the workers take turns until the day is closed or the turns are used up."""
         today = self.office.today
@@ -95,6 +101,7 @@ class Shift:
                     asked, words = True, [f"Today is {today}.", *words]
                     session = self.session(who, "worker")
                     self.office = session.say("\n".join(words), self.office, who=who, one_day=True)
+                    self._last_words(who, session)
             if self.budget.spent:
                 return
             if turn < TURNS:  # After the last turn, what the workers say waits for the next morning.
