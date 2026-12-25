@@ -103,7 +103,7 @@ class Budget:
 
     @property
     def spent(self) -> bool:
-        if self.known and self.weighted >= self.ceiling:
+        if self.weighted >= self.ceiling:  # Also when some use is unknown, since then it was even more.
             return True
         if self.turn_cap is not None and self.turns >= self.turn_cap:
             return True
@@ -341,6 +341,7 @@ def _agy_env() -> dict[str, str]:
     home = os.environ.get("IRAA_AGY_HOME")
     if not home:
         raise RuntimeError("Set IRAA_AGY_HOME to a home folder that holds only the Antigravity login.")
+    home = str(Path(home).expanduser().resolve())
     env = {k: os.environ[k] for k in AGY_ENV_KEEP if k in os.environ}
     return env | {
         "HOME": home,
@@ -479,7 +480,7 @@ class AntigravitySession:
         return base + [f"-p={text}"]
 
     def _hit_limit(self, seen: dict[int, dict[str, int]], turn_steps: int, began: float) -> bool:
-        if self.budget.known and self.budget.weighted + _weigh(seen) >= self.budget.ceiling:
+        if self.budget.weighted + _weigh(seen) >= self.budget.ceiling:
             return True
         if self.budget.turn_cap is not None and self.budget.turns + turn_steps >= self.budget.turn_cap:
             return True
@@ -519,12 +520,16 @@ class AntigravitySession:
             office = Office.load(self.folder / "log.jsonl")
             if why is None:
                 return office
-            if office.finished or (seat.get("one_day") and office.today != today):
-                return office  # The day was closed before the service failed. The next one starts fresh.
-            if wait is None or _hard_failure(why) or self.budget.spent:
-                raise Lost(why)
             if len(office.events) > before:  # It has worked, so it must go on and not start again.
                 self.conversation_id = self.conversation_id or self._begun
+            if office.finished:
+                return office  # All the work was done before the service failed.
+            if _hard_failure(why) or self.budget.spent:
+                raise Lost(why)
+            if seat.get("one_day") and office.today != today:
+                return office  # The day was closed before the service failed. The next one can begin.
+            if wait is None:
+                raise Lost(why)
             self.budget.retries += 1
             time.sleep(wait)
             self.budget.started += wait
@@ -542,6 +547,7 @@ class AntigravitySession:
         forbidden: str | None = None
         cid = self.conversation_id
         began, stopped, garbled = time.monotonic(), False, False
+        self._begun = ""
         with (
             (self.folder / "turns.jsonl").open("a") as raw,
             (self.folder / "errors.txt").open("a+") as errors,
