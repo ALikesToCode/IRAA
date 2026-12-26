@@ -213,10 +213,14 @@ class ClaudeSession:
         return base + (["--resume", self.id] if self.started else ["--session-id", self.id])
 
     def say(self, text: str, office: Office, **seat) -> Office:
+        today = office.today
         for wait in (*WAITS, None):
             why = self._turn(text, seat)
             office = Office.load(self.folder / "log.jsonl")
             if why is None or self.budget.spent:
+                return office
+            # The day was closed before the connection dropped. Then nothing is left to go on with.
+            if office.finished or (seat.get("one_day") and office.today != today):
                 return office
             if wait is None:
                 raise Lost(why)
