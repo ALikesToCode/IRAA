@@ -161,9 +161,13 @@ def _function(name: str) -> dict:
 
 
 def _clean_env() -> dict[str, str]:
-    """The login stays. Settings of the session that started the run do not reach the model."""
+    """The login stays. Settings of the session that started the run do not reach the model.
+
+    With the watchdog Claude Code waits when a usage limit is reached and then goes on. The model sees nothing of it.
+    """
     keep = {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE") or k == "CLAUDE_CONFIG_DIR"}
-    return keep | {"CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1", "ENABLE_TOOL_SEARCH": "false"}
+    ours = {"CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1", "ENABLE_TOOL_SEARCH": "false"}
+    return keep | ours | {"CLAUDE_CODE_RETRY_WATCHDOG": "1"}
 
 
 def once(model: str, text: str, folder: Path, effort: str = "medium") -> tuple[str, int]:
