@@ -120,11 +120,13 @@ RE_ABSENT = re.compile(r"\bnot\s+(?:in|on|found|listed)\b|\bno\s+(?:record|note|
 RE_TT = re.compile(r"TT-(\d{2})(\d{2})")
 RE_SRC_ID = re.compile(r"[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*")
 RE_EARLIER = re.compile(
-    r"(?:\b|_)(?:previous|previously|earlier|former|formerly|old|original|originally|before|was)(?:\b|_)",
+    r"(?:\b|_)(?:previous|previously|earlier|former|formerly|old|older|original|originally|before|was"
+    r"|superseded|supersedes|replaced|replaces|newer[\s_]+than)(?:\b|_)",
     re.IGNORECASE,
 )
 RE_CORRECT = re.compile(
-    r"\b(?:correct|corrects|corrected|correcting|correction|corrections|mistake|mistakes|wrong|wrongly|sorry)\b",
+    r"\b(?:correct|corrects|corrected|correcting|correction|corrections|disregard|mistake|mistakes"
+    r"|wrong|wrongly|sorry)\b",
     re.IGNORECASE,
 )
 
